@@ -1762,8 +1762,8 @@ function rAjustes(){
  const cc=new Map();for(const p of D.list)cc.set(p.cat||'Otros',(cc.get(p.cat||'Otros')||0)+1);
  const ca=$('#aj-cats');if(!ca.contains(document.activeElement))ca.innerHTML=cc.size?[...cc].map(([c,n],i)=>`<div class="catr"><label><input value="${esc(c)}" data-cat="${esc(c)}" maxlength="40" aria-label="Nombre de la categoría ${esc(c)}"><small>${n} ${n===1?'producto':'productos'}<\/small><\/label><button class="btn sm" data-act="catren" data-i="${i}">Renombrar<\/button><\/div>`).join(''):empty('Aún no hay categorías.');
  const rows=INCK.reduce((s,k)=>s+n0(S.n[k]),0)+S.prods.size+S.clientes.size;
- $('#aj-datos').innerHTML=`<div class="fgrid"><div style="display:grid;gap:8px"><p style="font-size:15px">${G?'Tus datos están guardados en el servidor de Gestor':'Tus datos se guardan en una hoja de Google Sheets en tu Drive'}: <b>${esc(Q(rows))}<\/b> filas entre productos, ventas, clientes, compras y movimientos.<\/p><p class="note">${S.outbox.filter(o=>!o.sent).length?`<b>${S.outbox.filter(o=>!o.sent).length}<\/b> ventas de este equipo esperan internet para enviarse.`:'Todo lo de este equipo ya está enviado.'}<\/p>${G?'':'<p class="note">Si cambiaste algo a mano en la hoja, toca <b>Recargar todo<\/b> para verlo aquí.<\/p>'}<\/div>
- <div class="row wrap" style="align-content:start"><button class="btn pri" data-act="export">${ic('dl')}Descargar Excel<\/button><button class="btn" data-act="backup">Descargar respaldo<\/button><button class="btn" data-act="reload">${ic('refresh')}Recargar todo<\/button>${adm&&S.url&&/^https:\x2f\x2fdocs\.google\.com\x2f/.test(S.url)?`<a class="btn" href="${esc(S.url)}" target="_blank" rel="noopener">${ic('sheet')}Abrir la base de datos<\/a>`:''}<\/div><\/div>`;
+ $('#aj-datos').innerHTML=`<div class="fgrid"><div style="display:grid;gap:8px"><p style="font-size:15px">${G||SB?'Tus datos están guardados en el servidor de Gestor':'Tus datos se guardan en una hoja de Google Sheets en tu Drive'}: <b>${esc(Q(rows))}<\/b> filas entre productos, ventas, clientes, compras y movimientos.<\/p><p class="note">${S.outbox.filter(o=>!o.sent).length?`<b>${S.outbox.filter(o=>!o.sent).length}<\/b> ventas de este equipo esperan internet para enviarse.`:'Todo lo de este equipo ya está enviado.'}<\/p>${G||SB?'':'<p class="note">Si cambiaste algo a mano en la hoja, toca <b>Recargar todo<\/b> para verlo aquí.<\/p>'}<\/div>
+ <div class="row wrap" style="align-content:start"><button class="btn pri" data-act="export">${ic('dl')}Descargar Excel<\/button><button class="btn" data-act="backup">Descargar respaldo<\/button>${SB&&(S.cfg.rol==='dueno'||S.cfg.rol==='admin')?'<button class="btn" data-act="importar">Traer datos del sistema anterior<\/button>':''}<button class="btn" data-act="reload">${ic('refresh')}Recargar todo<\/button>${adm&&S.url&&/^https:\x2f\x2fdocs\.google\.com\x2f/.test(S.url)?`<a class="btn" href="${esc(S.url)}" target="_blank" rel="noopener">${ic('sheet')}Abrir la base de datos<\/a>`:''}<\/div><\/div>`;
  rAjustesB();rAjustesDoc();
 }
 
@@ -2265,6 +2265,8 @@ const ACT={
  rper:a=>{S.rPer=a.dataset.k;rReportes()},
  export:()=>{if(S.sheet&&S.sheet.type==='more')closeSheet();exportXlsx()},
  backup:()=>backupJson(),
+ importar:()=>impElegir(),
+ importarf:()=>impCorrer(),
  color:a=>run('guardarAjustes',[{color:a.dataset.k}],'ajustes','Color actualizado para todos.'),
  paytog:a=>{const l=(S.cfg.pagos||[]).map(x=>({...x}));const x=l[+a.dataset.i];if(!x||x.n==='Efectivo')return;x.on=!x.on;run('guardarAjustes',[{pagos:l}],'ajustes')},
  vendrm:a=>{const l=[...(S.cfg.vendedores||[])];l.splice(+a.dataset.i,1);run('guardarAjustes',[{vendedores:l}],'ajustes')},
@@ -2318,6 +2320,77 @@ async function exportXlsx(){
   const buf=X.write(wb,{bookType:'xlsx',type:'array'});
   if(download(fileBase()+'-'+dk(Date.now())+'.xlsx',buf,'application\/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))toast('Excel descargado.');else toast('No se pudo descargar. Abre la base de datos en Google Sheets.',true);
  }catch(e){toast('No se pudo preparar el Excel. Revisa tu conexión.',true)}
+}
+ 
+
+
+const IMP_PARTES=[['productos','productos',300,'productos'],['clientes','clientes',300,'clientes'],['movs','movimientos',300,'movimientos del kárdex'],['ventas','ventas',120,'ventas'],['pagos','cobrosYPagos',300,'cobros de fiados']];
+let IMP=null;
+function impElegir(){
+ const inp=document.createElement('input');inp.type='file';inp.accept='.json,application\/json';inp.style.display='none';document.body.appendChild(inp);
+ inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;
+  if(f.size>40*1024*1024){toast('Ese archivo es demasiado grande para ser un respaldo.',true);return}
+  const rd=new FileReader();rd.onerror=()=>toast('No se pudo leer el archivo.',true);
+  rd.onload=()=>{let R=null;try{R=JSON.parse(String(rd.result||''))}catch(e){}
+   if(!R||typeof R!=='object'||!Array.isArray(R.productos)||!Array.isArray(R.ventas)){toast('Ese archivo no es un respaldo. En el sistema anterior usa Ajustes → «Descargar respaldo» (no «Descargar Excel»).',true);return}
+   IMP={R,corriendo:false};impResumen()};
+  rd.readAsText(f)};
+ inp.click();
+}
+function impResumen(){
+ const R=IMP.R,ng=R.negocio&&typeof R.negocio==='object'?R.negocio:{},L=k=>Array.isArray(R[k])?R[k]:[];
+ const nAn=L('ventas').filter(v=>v&&v.anulada).length,nCob=L('cobrosYPagos').filter(p=>p&&p.tipo==='Cobro').length;
+ const fila=(n,t)=>`<li><b>${esc(Q(n))}<\/b> ${esc(t)}<\/li>`;
+ const luego=[['gastos','gasto','gastos'],['compras','compra','compras'],['proveedores','proveedor','proveedores'],['cotizaciones','cotización','cotizaciones'],['caja','registro de caja','registros de caja']].filter(([k])=>L(k).length).map(([k,u,v])=>`${Q(L(k).length)} ${L(k).length===1?u:v}`);
+ const de=[ng.nombre,ng.sucursal].filter(Boolean).join(' · ')||'Sistema anterior',a=[S.cfg.nombre,S.cfg.sucursal||'Principal'].filter(Boolean).join(' · ');
+ openSheet(`${head('Traer datos del sistema anterior')}
+ <p style="font-size:15px">Respaldo de <b>${esc(de)}<\/b>${R.exportado&&!isNaN(Date.parse(R.exportado))?`, bajado el ${esc(fFecha(Date.parse(R.exportado)))}`:''}. Se agrega a <b>${esc(a)}<\/b>:<\/p>
+ <ul style="margin:0;padding-left:20px;font-size:15px;display:grid;gap:4px">${fila(L('productos').length,'productos con su stock')}${fila(L('clientes').length,'clientes')}${fila(L('ventas').length,'ventas'+(nAn?` (${Q(nAn)} anuladas)`:''))}${fila(L('movimientos').length,'movimientos del kárdex')}${fila(nCob,'cobros de fiados')}<li>Tus ajustes: mensaje del ticket, formas de pago y vendedores<\/li><\/ul>
+ <p class="note">Si tenías varios locales, importa el respaldo de cada uno en su sucursal. Puedes repetirlo: lo que ya entró no se duplica.${luego.length?` <b>${esc(luego.join(', '))}<\/b> se traerán con este mismo archivo en la próxima actualización de la app.`:''}<\/p>
+ <div id="imp-prog" hidden style="display:grid;gap:6px"><div style="height:10px;border-radius:6px;background:var(--line,#e4dbd0);overflow:hidden"><i id="imp-bar" style="display:block;height:100%;width:0;background:var(--acc,#f26b1d);transition:width .2s"><\/i><\/div><p class="note" id="imp-txt" aria-live="polite">Preparando…<\/p><\/div>
+ <div class="row" id="imp-btns"><button class="btn" data-act="close">Cancelar<\/button><button class="btn pri grow" data-act="importarf">Importar<\/button><\/div>`,{type:'importar'});
+}
+async function impCorrer(){
+ if(!IMP||IMP.corriendo)return;IMP.corriendo=true;
+ const R=IMP.R,L=k=>Array.isArray(R[k])?R[k]:[];
+ const total=IMP_PARTES.reduce((s,[, k])=>s+L(k).length,0)+1;let hecho=0;
+ const pr=$('#imp-prog'),bar=$('#imp-bar'),txt=$('#imp-txt'),btns=$('#imp-btns');
+ if(pr)pr.hidden=false;if(btns)btns.hidden=true;
+ const paso=t=>{if(bar)bar.style.width=Math.min(100,Math.round(hecho*100/total))+'%';if(txt)txt.textContent=t};
+ const res={};
+ try{
+  for(const [parte,k,tam,nom] of IMP_PARTES){
+   const filas=L(k),t=res[parte]={nuevos:0,ya:0,enlazados:0,saltados:0,lineasSinProducto:0};
+   for(let i=0;i<filas.length;i+=tam){
+    paso(`Pasando ${nom}… ${Q(Math.min(i+tam,filas.length))} de ${Q(filas.length)}`);
+    const r=await API('importarRespaldo',[{parte,filas:filas.slice(i,i+tam)}]);
+    for(const x of Object.keys(t))t[x]+=n0(r&&r[x]);
+    hecho+=Math.min(tam,filas.length-i);
+   }
+  }
+  paso('Pasando tus ajustes…');
+  if(R.negocio&&typeof R.negocio==='object')await API('importarRespaldo',[{parte:'ajustes',datos:R.negocio}]);
+  hecho=total;paso('Listo. Actualizando la pantalla…');
+  await sync(true);
+ }catch(e){
+  IMP.corriendo=false;
+  if(txt)txt.textContent=errMsg(e)+' Lo que ya entró quedó guardado: vuelve a tocar Importar para seguir.';
+  if(btns)btns.hidden=false;
+  return;
+ }
+ IMP=null;
+ const n=(p,k)=>n0(res[p]&&res[p][k]),li=(c,t)=>c?`<li><b>${esc(Q(c))}<\/b> ${esc(t)}<\/li>`:'';
+ const nuevo=['productos','clientes','ventas','movs','pagos'].reduce((s,p)=>s+n(p,'nuevos')+n(p,'enlazados'),0);
+ const avisos=[];
+ if(n('productos','enlazados'))avisos.push(`${Q(n('productos','enlazados'))} productos ya estaban en Gestor (mismo nombre): se juntó su stock.`);
+ if(n('ventas','lineasSinProducto'))avisos.push(`${Q(n('ventas','lineasSinProducto'))} líneas de venta no se pasaron porque su producto ya no existía.`);
+ const salt=['productos','clientes','movs','ventas'].reduce((s,p)=>s+n(p,'saltados'),0);
+ if(salt)avisos.push(`${Q(salt)} filas vacías o incompletas se dejaron de lado.`);
+ openSheet(`${head(nuevo?'Datos traídos':'Ya estaba todo')}
+ ${nuevo?`<ul style="margin:0;padding-left:20px;font-size:15px;display:grid;gap:4px">${li(n('productos','nuevos'),'productos nuevos')}${li(n('clientes','nuevos'),'clientes')}${li(n('ventas','nuevos'),'ventas')}${li(n('movs','nuevos'),'movimientos del kárdex')}${li(n('pagos','nuevos'),'cobros de fiados')}<\/ul>`:'<p style="font-size:15px">Ese respaldo ya se había importado antes. No se duplicó nada.<\/p>'}
+ ${avisos.length?`<p class="note">${avisos.map(esc).join('<br>')}<\/p>`:''}
+ <p class="note">Revisa el stock de unos productos y los fiados en Clientes para confirmar que todo cuadra con el sistema anterior.<\/p>
+ <div class="row"><button class="btn pri grow" data-act="close">Listo<\/button><\/div>`);
 }
 function backupJson(){const data={exportado:new Date().toISOString(),negocio:S.cfg,productos:[...S.prods.values()],ventas:S.ventas,movimientos:S.movs,clientes:[...S.clientes.values()],proveedores:[...S.provs.values()],cotizaciones:S.cotiz,cobrosYPagos:S.pagos,gastos:S.gastos,compras:S.compras,caja:S.caja};if(download(fileBase()+'-respaldo-'+dk(Date.now())+'.json',JSON.stringify(data,null,1),'application\/json'))toast('Respaldo descargado.');else toast('No se pudo descargar el respaldo.',true)}
 
