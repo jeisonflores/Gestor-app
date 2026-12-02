@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soporte · Gestor</title>
+<style>:root{--bg:#fbf8f5;--card:#ffffff;--tx:#17120e;--mu:#5f5953;--ln:#e7e1da;--or:#ff6a13;--ort:#b84300;--orb:#fff1e8;--ok:#1d7a45;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121010;--card:#1c1917;--tx:#f3efea;--mu:#b6aea6;--ln:#34302c;--or:#ff7d33;--ort:#ff9a5c;--orb:#33200f;--ok:#5cc98a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121010;--card:#1c1917;--tx:#f3efea;--mu:#b6aea6;--ln:#34302c;--or:#ff7d33;--ort:#ff9a5c;--orb:#33200f;--ok:#5cc98a;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.62 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{background:#17120e;color:#fff;border-bottom:4px solid var(--or)}
+.top .in{max-width:780px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.top a{color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+.top svg{width:36px;height:36px;flex:none}
+main{max-width:780px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:clamp(28px,6vw,38px);line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+.ver{color:var(--mu);margin:0 0 22px;font-size:15px}
+h2{font-size:21px;line-height:1.3;margin:34px 0 10px;scroll-margin-top:16px}
+h3{font-size:18px;margin:22px 0 6px}
+p,li{max-width:70ch}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+a{color:var(--ort);text-underline-offset:2px}
+.res{background:var(--orb);border:1px solid color-mix(in srgb,var(--or) 35%,transparent);border-radius:16px;padding:16px 18px;margin:0 0 24px}
+.res h2{margin:0 0 8px;font-size:19px}
+.res ul{margin:0}
+.idx{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:14px 18px;margin:0 0 8px}
+.idx ol{margin:6px 0 0;columns:2;column-gap:28px}
+@media (max-width:560px){.idx ol{columns:1}}
+.tb{width:100%;border-collapse:collapse;margin:10px 0 6px;font-size:15.5px;background:var(--card);border:1px solid var(--ln);border-radius:12px;overflow:hidden;display:block;overflow-x:auto}
+.tb th,.tb td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--ln)}
+.tb th{background:color-mix(in srgb,var(--ln) 45%,transparent);font-weight:700}
+.tb tr:last-child td{border-bottom:0}
+.paso{display:grid;gap:12px;counter-reset:p;padding:0;list-style:none}
+.paso li{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px 16px 14px 58px;position:relative;max-width:none;counter-increment:p}
+.paso li::before{content:counter(p);position:absolute;left:16px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--or);color:#17120e;font-weight:800;display:grid;place-items:center}
+.nota{border-left:4px solid var(--or);padding:4px 0 4px 14px;color:var(--mu)}
+.btn{display:inline-block;background:var(--or);color:#17120e;font-weight:800;text-decoration:none;padding:12px 18px;border-radius:12px;margin:6px 0}
+footer{border-top:1px solid var(--ln);margin-top:40px;padding-top:18px;color:var(--mu);font-size:15px}
+footer a{margin-right:14px}
+
+body{font-size:16px}
+main{padding:18px 16px 40px}
+.top{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Soporte y ayuda</h1>
+<p class="ver">Respondemos por correo, normalmente en 1 a 2 días hábiles.</p>
+<section class="res">
+<h2>Escríbenos</h2>
+<p><a href="mailto:CORREO-DE-GESTOR@gmail.com">CORREO-DE-GESTOR@gmail.com</a> — escribe desde el correo de tu cuenta y cuéntanos qué pasó (si puedes, con una captura de pantalla).</p>
+</section>
+
+<h2>No me llega el código</h2>
+<ul>
+<li>Espera un minuto y revisa las carpetas <b>Spam</b>, <b>Promociones</b> o <b>Notificaciones</b>.</li>
+<li>Revisa que el correo esté bien escrito. Si no, toca «Usar otro correo».</li>
+<li>Puedes pedir un código nuevo cada 60 segundos con «Reenviar código». El código vence en 15 minutos.</li>
+</ul>
+
+<h2>Olvidé mi contraseña</h2>
+<p>En la pantalla de ingreso toca «¿Olvidaste tu contraseña?», escribe tu correo y pon el código que te llegue. Al crear la nueva contraseña se cierran tus sesiones en otros equipos.</p>
+
+<h2>Sucursales y RUC</h2>
+<p>Cada sucursal es un establecimiento de tu RUC. El <b>código de establecimiento</b> lo ves en tu Ficha RUC de SUNAT, en «Establecimientos anexos»; el domicilio fiscal es el 0000. Las boletas y facturas se emiten con el RUC de la empresa, no con tu DNI.</p>
+
+<h2>Eliminar tu cuenta</h2>
+<p>En la app: <b>Perfil → Eliminar mi cuenta</b>. Te pediremos tu contraseña y que escribas ELIMINAR. Se borran tu cuenta y tus datos personales; las empresas donde eras el único dueño pasan a la papelera y se borran del todo en 30 días. Si ya no tienes la app, escríbenos desde el correo de tu cuenta.</p>
+
+<h2>Tu seguridad</h2>
+<p><b>Nunca</b> te pediremos tu contraseña de Gestor ni tu Clave SOL por correo, WhatsApp o llamada. Si alguien te la pide a nombre de Gestor, no la des y avísanos.</p>
+<footer><p>© 2026 Jeison Teodomiro Flores Rojas · Chiclayo, Lambayeque, Perú · <a href="mailto:CORREO-DE-GESTOR@gmail.com">CORREO-DE-GESTOR@gmail.com</a></p></footer>
+</main>
+</body>
+</html>

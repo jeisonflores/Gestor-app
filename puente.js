@@ -1,0 +1,73 @@
+/* Gestor · puente entre la pantalla del negocio y Supabase (app móvil).
+   La pantalla del negocio es la misma de la ferretería: todo lo que pide al servidor pasa por API(fn, args).
+   Aquí eso se convierte en supabase.rpc('negocio_api', …) con la sesión de la cuenta. La base de datos revisa
+   en cada pedido que seas miembro de la empresa y de la sucursal, y lo que tu rol puede hacer. */
+(function () {
+  'use strict';
+  var cfg = window.GESTOR_SB || {};
+  var q = new URLSearchParams(location.search);
+  var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  var empresa = q.get('e') || '';
+  var sucursal = q.get('s') || '';
+  function volver(ruta) { location.replace('./index.html#/' + (ruta || 'inicio')); }
+  window.__SB_VOLVER = volver;
+  if (!cfg.url || !cfg.key || !window.supabase || !UUID.test(empresa) || !UUID.test(sucursal)) {
+    volver('inicio');
+    return;
+  }
+  var cap = window.Capacitor;
+  var Pref = cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.Preferences;
+  var almacen = {
+    getItem: function (k) {
+      if (Pref) return Pref.get({ key: k }).then(function (r) { return r.value; });
+      try { return Promise.resolve(localStorage.getItem(k)); } catch (e) { return Promise.resolve(null); }
+    },
+    setItem: function (k, v) {
+      if (Pref) return Pref.set({ key: k, value: v });
+      try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ }
+      return Promise.resolve();
+    },
+    removeItem: function (k) {
+      if (Pref) return Pref.remove({ key: k });
+      try { localStorage.removeItem(k); } catch (e) { /* nada */ }
+      return Promise.resolve();
+    }
+  };
+  var sb = window.supabase.createClient(cfg.url, cfg.key, {
+    auth: { storage: almacen, storageKey: 'gestor-sesion', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+  });
+  // cada sucursal guarda su propia copia en el equipo (ventas sin internet incluidas)
+  window.__NEG = sucursal.replace(/-/g, '').slice(0, 12);
+  var RED = /Failed to fetch|NetworkError|Load failed|fetch failed|network|ERR_INTERNET/i;
+  window.__SB_API = function (fn, args) {
+    return sb.rpc('negocio_api', { p_empresa: empresa, p_sucursal: sucursal, p_fn: fn, p_args: args || [] }).then(function (r) {
+      if (!r.error) return r.data;
+      var m = String(r.error.message || r.error.code || 'server');
+      if (!r.error.code && RED.test(m + ' ' + (r.error.details || ''))) throw new Error('network ' + m);
+      if (/\bSESION\b|JWT|PGRST30[0-3]/.test(m + ' ' + (r.error.code || ''))) {
+        setTimeout(function () { volver('ingreso'); }, 1200);
+        throw new Error('SESION');
+      }
+      if (/SIN_NEGOCIO/.test(m)) setTimeout(function () { volver('inicio'); }, 2500);
+      throw new Error(m);
+    }, function (e) {
+      throw new Error('network ' + ((e && e.message) || ''));
+    });
+  };
+  // botón para volver a la cuenta (en iPhone no hay botón «atrás»)
+  document.addEventListener('DOMContentLoaded', function () {
+    var barra = document.querySelector('header.top .top-in');
+    if (!barra) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sb-volver';
+    b.setAttribute('aria-label', 'Volver a mi cuenta');
+    b.textContent = '‹';
+    b.addEventListener('click', function () { volver('inicio'); });
+    var st = document.createElement('style');
+    st.textContent = '.sb-volver{flex:none;width:40px;height:40px;margin-right:6px;border:0;border-radius:12px;background:rgba(255,255,255,.12);' +
+      'color:#fff;font:700 28px/1 system-ui,sans-serif;cursor:pointer}header.top{padding-top:env(safe-area-inset-top,0px)}';
+    document.head.appendChild(st);
+    barra.insertBefore(b, barra.firstChild);
+  });
+})();
