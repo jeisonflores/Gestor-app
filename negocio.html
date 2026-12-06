@@ -2336,7 +2336,16 @@ async function exportXlsx(){
  
 
 
-const IMP_PARTES=[['productos','productos',300,'productos'],['clientes','clientes',300,'clientes'],['movs','movimientos',300,'movimientos del kárdex'],['ventas','ventas',120,'ventas'],['pagos','cobrosYPagos',300,'cobros de fiados']];
+
+const IMP_PARTES=[['productos','productos',300,'productos'],['clientes','clientes',300,'clientes'],['provs','proveedores',300,'proveedores'],['movs','movimientos',300,'movimientos del kárdex'],['ventas','ventas',120,'ventas'],['pagos','cobrosYPagos',300,'cobros de fiados',l=>l.filter(p=>p&&p.tipo==='Cobro')],['gastos','gastos',300,'gastos'],['compras','compras',300,'compras'],['pagosprov','cobrosYPagos',300,'pagos a proveedores',l=>l.filter(p=>p&&p.tipo==='Pago')],['cotiz','cotizaciones',100,'cotizaciones'],['caja','caja',100,'turnos de caja',impTurnos]];
+
+function impTurnos(l){
+ const ap=new Map(),ci=new Map(),mv=new Map();
+ for(const c of l){if(!c||typeof c!=='object')continue;const k=String(c.ap||'');
+  if(c.tipo==='Apertura')ap.set(String(c.id),c);else if(c.tipo==='Cierre')ci.set(k,c);else if(c.tipo==='Ingreso'||c.tipo==='Retiro'){if(!mv.has(k))mv.set(k,[]);mv.get(k).push(c)}}
+ return [...ap.values()].filter(a=>ci.has(String(a.id))).map(a=>({ap:a,movs:mv.get(String(a.id))||[],cierre:ci.get(String(a.id))}));
+}
+const impFilas=(R,[, k,, , f])=>{const l=Array.isArray(R[k])?R[k]:[];return f?f(l):l};
 let IMP=null;
 function impElegir(){
  const inp=document.createElement('input');inp.type='file';inp.accept='.json,application\/json';inp.style.display='none';document.body.appendChild(inp);
@@ -2352,27 +2361,27 @@ function impElegir(){
 function impResumen(){
  const R=IMP.R,ng=R.negocio&&typeof R.negocio==='object'?R.negocio:{},L=k=>Array.isArray(R[k])?R[k]:[];
  const nAn=L('ventas').filter(v=>v&&v.anulada).length,nCob=L('cobrosYPagos').filter(p=>p&&p.tipo==='Cobro').length;
- const fila=(n,t)=>`<li><b>${esc(Q(n))}<\/b> ${esc(t)}<\/li>`;
- const luego=[['gastos','gasto','gastos'],['compras','compra','compras'],['proveedores','proveedor','proveedores'],['cotizaciones','cotización','cotizaciones'],['caja','registro de caja','registros de caja']].filter(([k])=>L(k).length).map(([k,u,v])=>`${Q(L(k).length)} ${L(k).length===1?u:v}`);
+ const fila=(n,t)=>`<li><b>${esc(Q(n))}<\/b> ${esc(t)}<\/li>`,si=(n,t)=>n?fila(n,t):'';
+ const N=parte=>impFilas(R,IMP_PARTES.find(x=>x[0]===parte)).length;
  const de=[ng.nombre,ng.sucursal].filter(Boolean).join(' · ')||'Sistema anterior',a=[S.cfg.nombre,S.cfg.sucursal||'Principal'].filter(Boolean).join(' · ');
  openSheet(`${head('Traer datos del sistema anterior')}
  <p style="font-size:15px">Respaldo de <b>${esc(de)}<\/b>${R.exportado&&!isNaN(Date.parse(R.exportado))?`, bajado el ${esc(fFecha(Date.parse(R.exportado)))}`:''}. Se agrega a <b>${esc(a)}<\/b>:<\/p>
- <ul style="margin:0;padding-left:20px;font-size:15px;display:grid;gap:4px">${fila(L('productos').length,'productos con su stock')}${fila(L('clientes').length,'clientes')}${fila(L('ventas').length,'ventas'+(nAn?` (${Q(nAn)} anuladas)`:''))}${fila(L('movimientos').length,'movimientos del kárdex')}${fila(nCob,'cobros de fiados')}<li>Tus ajustes: mensaje del ticket, formas de pago y vendedores<\/li><\/ul>
- <p class="note">Si tenías varios locales, importa el respaldo de cada uno en su sucursal. Puedes repetirlo: lo que ya entró no se duplica.${luego.length?` <b>${esc(luego.join(', '))}<\/b> se traerán con este mismo archivo en la próxima actualización de la app.`:''}<\/p>
+ <ul style="margin:0;padding-left:20px;font-size:15px;display:grid;gap:4px">${fila(L('productos').length,'productos con su stock')}${fila(L('clientes').length,'clientes')}${fila(L('ventas').length,'ventas'+(nAn?` (${Q(nAn)} anuladas)`:''))}${fila(L('movimientos').length,'movimientos del kárdex')}${fila(nCob,'cobros de fiados')}${si(N('provs'),'proveedores')}${si(N('gastos'),'gastos')}${si(N('compras'),'compras')}${si(N('pagosprov'),'pagos a proveedores')}${si(N('cotiz'),'cotizaciones')}${si(N('caja'),'turnos de caja cerrados')}<li>Tus ajustes: mensaje del ticket, formas de pago y vendedores<\/li><\/ul>
+ <p class="note">Si tenías varios locales, importa el respaldo de cada uno en su sucursal. Puedes repetirlo: lo que ya entró no se duplica.<\/p>
  <div id="imp-prog" hidden style="display:grid;gap:6px"><div style="height:10px;border-radius:6px;background:var(--line,#e4dbd0);overflow:hidden"><i id="imp-bar" style="display:block;height:100%;width:0;background:var(--acc,#f26b1d);transition:width .2s"><\/i><\/div><p class="note" id="imp-txt" aria-live="polite">Preparando…<\/p><\/div>
  <div class="row" id="imp-btns"><button class="btn" data-act="close">Cancelar<\/button><button class="btn pri grow" data-act="importarf">Importar<\/button><\/div>`,{type:'importar'});
 }
 async function impCorrer(){
  if(!IMP||IMP.corriendo)return;IMP.corriendo=true;
- const R=IMP.R,L=k=>Array.isArray(R[k])?R[k]:[];
- const total=IMP_PARTES.reduce((s,[, k])=>s+L(k).length,0)+1;let hecho=0;
+ const R=IMP.R;
+ const total=IMP_PARTES.reduce((s,x)=>s+impFilas(R,x).length,0)+1;let hecho=0;
  const pr=$('#imp-prog'),bar=$('#imp-bar'),txt=$('#imp-txt'),btns=$('#imp-btns');
  if(pr)pr.hidden=false;if(btns)btns.hidden=true;
  const paso=t=>{if(bar)bar.style.width=Math.min(100,Math.round(hecho*100/total))+'%';if(txt)txt.textContent=t};
  const res={};
  try{
-  for(const [parte,k,tam,nom] of IMP_PARTES){
-   const filas=L(k),t=res[parte]={nuevos:0,ya:0,enlazados:0,saltados:0,lineasSinProducto:0};
+  for(const x of IMP_PARTES){
+   const [parte,,tam,nom]=x,filas=impFilas(R,x),t=res[parte]={nuevos:0,ya:0,enlazados:0,saltados:0,lineasSinProducto:0};
    for(let i=0;i<filas.length;i+=tam){
     paso(`Pasando ${nom}… ${Q(Math.min(i+tam,filas.length))} de ${Q(filas.length)}`);
     const r=await API('importarRespaldo',[{parte,filas:filas.slice(i,i+tam)}]);
@@ -2392,16 +2401,16 @@ async function impCorrer(){
  }
  IMP=null;
  const n=(p,k)=>n0(res[p]&&res[p][k]),li=(c,t)=>c?`<li><b>${esc(Q(c))}<\/b> ${esc(t)}<\/li>`:'';
- const nuevo=['productos','clientes','ventas','movs','pagos'].reduce((s,p)=>s+n(p,'nuevos')+n(p,'enlazados'),0);
+ const nuevo=IMP_PARTES.reduce((s,[p])=>s+n(p,'nuevos')+n(p,'enlazados'),0);
  const avisos=[];
  if(n('productos','enlazados'))avisos.push(`${Q(n('productos','enlazados'))} productos ya estaban en Gestor (mismo nombre): se juntó su stock.`);
  if(n('ventas','lineasSinProducto'))avisos.push(`${Q(n('ventas','lineasSinProducto'))} líneas de venta no se pasaron porque su producto ya no existía.`);
- const salt=['productos','clientes','movs','ventas'].reduce((s,p)=>s+n(p,'saltados'),0);
+ const salt=['productos','clientes','provs','movs','ventas','gastos','compras','cotiz'].reduce((s,p)=>s+n(p,'saltados'),0);
  if(salt)avisos.push(`${Q(salt)} filas vacías o incompletas se dejaron de lado.`);
  openSheet(`${head(nuevo?'Datos traídos':'Ya estaba todo')}
- ${nuevo?`<ul style="margin:0;padding-left:20px;font-size:15px;display:grid;gap:4px">${li(n('productos','nuevos'),'productos nuevos')}${li(n('clientes','nuevos'),'clientes')}${li(n('ventas','nuevos'),'ventas')}${li(n('movs','nuevos'),'movimientos del kárdex')}${li(n('pagos','nuevos'),'cobros de fiados')}<\/ul>`:'<p style="font-size:15px">Ese respaldo ya se había importado antes. No se duplicó nada.<\/p>'}
+ ${nuevo?`<ul style="margin:0;padding-left:20px;font-size:15px;display:grid;gap:4px">${li(n('productos','nuevos'),'productos nuevos')}${li(n('clientes','nuevos'),'clientes')}${li(n('ventas','nuevos'),'ventas')}${li(n('movs','nuevos'),'movimientos del kárdex')}${li(n('pagos','nuevos'),'cobros de fiados')}${li(n('provs','nuevos'),'proveedores')}${li(n('gastos','nuevos'),'gastos')}${li(n('compras','nuevos'),'compras')}${li(n('pagosprov','nuevos'),'pagos a proveedores')}${li(n('cotiz','nuevos'),'cotizaciones')}${li(n('caja','nuevos'),'turnos de caja')}<\/ul>`:'<p style="font-size:15px">Ese respaldo ya se había importado antes. No se duplicó nada.<\/p>'}
  ${avisos.length?`<p class="note">${avisos.map(esc).join('<br>')}<\/p>`:''}
- <p class="note">Revisa el stock de unos productos y los fiados en Clientes para confirmar que todo cuadra con el sistema anterior.<\/p>
+ <p class="note">Revisa el stock de unos productos, los fiados en Clientes y lo que debes en Proveedores para confirmar que todo cuadra con el sistema anterior.<\/p>
  <div class="row"><button class="btn pri grow" data-act="close">Listo<\/button><\/div>`);
 }
 function backupJson(){const data={exportado:new Date().toISOString(),negocio:S.cfg,productos:[...S.prods.values()],ventas:S.ventas,movimientos:S.movs,clientes:[...S.clientes.values()],proveedores:[...S.provs.values()],cotizaciones:S.cotiz,cobrosYPagos:S.pagos,gastos:S.gastos,compras:S.compras,caja:S.caja};if(download(fileBase()+'-respaldo-'+dk(Date.now())+'.json',JSON.stringify(data,null,1),'application\/json'))toast('Respaldo descargado.');else toast('No se pudo descargar el respaldo.',true)}
