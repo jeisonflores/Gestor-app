@@ -8,6 +8,8 @@
 <script src="./vendor/supabase.js"></script>
 <script>window.GESTOR_SB={"url":"https://licjeywdhqvhptmpgesq.supabase.co","key":"sb_publishable_3cv2KwV6CqWlbaH3xtkHAw_ToTb_fnO"};</script>
 <script src="./puente.js"></script>
+<script src="./vendor/barcode.js"></script>
+<script src="./escaner.js"></script>
 <title>Ferretería Nelly Sucursal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -628,6 +630,7 @@ body.g-vend #v-ajustes .ajg{display:none}
 
 <link rel="stylesheet" href="./tema/base.css">
 <link rel="stylesheet" href="./tema/negocio.css">
+<link rel="stylesheet" href="./tema/caja.css">
 <script src="./tema/gx.js" defer></script>
 </head>
 <body>
@@ -1113,7 +1116,7 @@ function rebuild(){
  const anul=new Map();for(const r of R.anul)if(r&&r[0]!=='')anul.set(String(r[0]),{t:n0(r[1]),por:String(r[2]||''),motivo:String(r[3]||'')});
  S.anul=new Set(anul.keys());
  const prods=new Map();
- for(const r of R.productos){if(!r||r[0]===''||r[0]==null)continue;const id=String(r[0]);prods.set(id,{id,nombre:String(r[1]),cat:String(r[2]||'Otros'),unidad:String(r[3]||'Unidad'),presentacion:r[4]===''||r[4]==null?null:String(r[4]),stockInicial:n0(r[5]),stockMin:n0(r[6]),precioCompra:num(r[7]),precioVenta:num(r[8]),activo:!(r[9]===false||String(r[9]).toUpperCase()==='FALSE'),creado:n0(r[10])})}
+ for(const r of R.productos){if(!r||r[0]===''||r[0]==null)continue;const id=String(r[0]);prods.set(id,{id,nombre:String(r[1]),cat:String(r[2]||'Otros'),unidad:String(r[3]||'Unidad'),presentacion:r[4]===''||r[4]==null?null:String(r[4]),stockInicial:n0(r[5]),stockMin:n0(r[6]),precioCompra:num(r[7]),precioVenta:num(r[8]),activo:!(r[9]===false||String(r[9]).toUpperCase()==='FALSE'),creado:n0(r[10]),cb:String(r[12]==null?'':r[12]).trim().toUpperCase()})}
  S.prods=prods;
  const cl=new Map();for(const r of R.clientes)if(r&&r[0]!=='')cl.set(String(r[0]),{id:String(r[0]),nombre:String(r[1]||''),tipoDoc:String(r[2]||''),numDoc:String(r[3]||''),tel:String(r[4]||''),dir:String(r[5]||''),notas:String(r[6]||''),creado:n0(r[7])});
  S.clientes=cl;
@@ -1173,11 +1176,11 @@ function sync(full){
 let flushing=false;
 async function flush(){
  if(G&&!GTOK())return;
- if(flushing||!S.outbox.some(o=>!o.sent))return;flushing=true;setConn();
+ if(flushing||!S.outbox.some(o=>!o.sent)){emiProcesar();return}flushing=true;setConn();
  try{for(const o of S.outbox){if(o.sent)continue;
    try{const r=await API('registrarVenta',[o.d]);o.sent=true;o.numero=r&&r.numero||o.numero||'';saveOutbox();rebuild();refreshDoc()}
    catch(e){if(e.code==='data'){S.outbox=S.outbox.filter(x=>x!==o);saveOutbox();rebuild();render();toast('Una venta no se pudo guardar porque un producto o cliente ya no existe. Regístrala otra vez.',true)}else{S.online=e.code==='offline'?false:S.online;break}}}
- }finally{flushing=false;await sync();setConn()}
+ }finally{flushing=false;await sync();setConn();emiProcesar()}
 }
 async function loadLogo(){
  const v=n0(S.cfg.logoVer);
@@ -1518,7 +1521,7 @@ function rVender(){
 }
 function rPosGrid(){
  const q=$('#q-pos').value;
- const ps=D.list.filter(p=>(!S.posCat||p.cat===S.posCat)&&match(p.nombre+' '+(p.cat||''),q));
+ const ps=D.list.filter(p=>(!S.posCat||p.cat===S.posCat)&&match(p.nombre+' '+(p.cat||'')+' '+(p.cb||''),q));
  const inCart=new Map(S.cart.filter(c=>c.p).map(c=>[c.p,c.q]));
  $('#pos-grid').innerHTML=ps.length?ps.map(p=>`<button class="tag" data-act="add" data-id="${esc(p.id)}" data-oos="${p.s<=0}">${inCart.has(p.id)?`<span class="inc">${esc(Q(inCart.get(p.id)))}<\/span>`:''}<span class="tn">${esc(p.nombre)}<\/span>${p.pv!=null?`<span class="tp">${esc(S$(p.pv))} <small>\/ ${esc(uL(p.unidad,1))}<\/small><\/span>`:'<span class="tp none">Sin precio<\/span>'}<span class="ts ${p.st}">${p.s<=0?'Agotado':'Quedan '+esc(Q(p.s))+' '+esc(uL(p.unidad,p.s))}<\/span><\/button>`).join(''):empty(D.list.length?'No encontré productos con esa búsqueda.':'Aún no hay productos.');
 }
@@ -1562,9 +1565,9 @@ function updCart(){
  $('#cash').hidden=cot||S.pay!=='Efectivo';$('#cred').hidden=cot||!cred;
  const rec=num($('#tk-rec').value);$('#tk-vu').textContent=rec!=null&&T.t>0?(rec>=T.t?S$(rec-T.t):'Falta '+S$(T.t-rec)):'—';
  if(cred){const ac=n0(num($('#tk-ac').value));$('#tk-saldo').textContent=T.t>0?(ac>T.t?'Lo de a cuenta no puede ser mayor al total.':'Queda debiendo '+S$(Math.max(0,r2(T.t-ac)))+(S.cli&&S.cli.id?'':' · elige un cliente guardado')):''}
- const sell=$('#tk-sell');
- sell.textContent=cot?(S.cot&&!S.cot.convertir?'Guardar cambios':'Guardar cotización'):(cred?'Registrar venta al crédito':'Registrar venta');
- sell.disabled=!T.ok||S.busy||!S.got||(!cot&&T.libres>0)||(!cot&&cred&&(!(S.cli&&S.cli.id)||n0(num($('#tk-ac').value))>T.t));
+ const sell=$('#tk-sell');emiSync(T);const emT=!cot&&EMI&&S.emi.tipo!=='nv'?S.emi.tipo:'';
+ sell.textContent=cot?(S.cot&&!S.cot.convertir?'Guardar cambios':'Guardar cotización'):(cred?'Registrar venta al crédito':'Registrar venta')+(emT?' y emitir '+(emT==='01'?'factura':'boleta'):'');
+ sell.disabled=!T.ok||S.busy||!S.got||(!cot&&T.libres>0)||(!cot&&cred&&(!(S.cli&&S.cli.id)||n0(num($('#tk-ac').value))>T.t))||(!cot&&!!emiFalta(T));
  const note=$('#tk-note');const nt=S.online===false?(cot?'Sin internet: la cotización se guarda cuando vuelva la conexión.':'Sin internet: la venta se guarda en este equipo y se envía sola al volver la conexión.'):'';note.textContent=nt;note.hidden=!nt;
  const n=S.cart.length;$('#cartbar').hidden=!n||S.route!=='vender';$('#cb-t').innerHTML=n?`${cot?'Cotización · ':''}${n} ${n===1?'producto':'productos'} · <b>${esc(S$(T.t))}<\/b>`:'';
  saveCart();
@@ -1580,7 +1583,7 @@ function rStock(){
  $('#f-st').innerHTML=[['todos','Todos'],['ok','Disponible'],['bajo','Reponer'],['agotado','Agotado'],['np','Sin precio'],...(arch.length?[['arch','Archivados']]:[])].map(([k,l])=>`<button class="chip" data-act="stf" data-f="${k}" aria-pressed="${S.stF===k}">${l} (${cnt[k]})<\/button>`).join('');
  $('#s-sum').textContent=`${D.list.length} productos · valor a precio de venta ${S$(D.valorVenta)} · inversión registrada ${S$(D.valorCompra)}`;
  const q=$('#q-stk').value,c=sel.value;
- const ps=(S.stF==='arch'?arch:D.list).filter(p=>(!c||p.cat===c)&&match(p.nombre+' '+(p.cat||''),q)&&(S.stF==='todos'||S.stF==='arch'||(S.stF==='np'?p.pv==null:p.st===S.stF)));
+ const ps=(S.stF==='arch'?arch:D.list).filter(p=>(!c||p.cat===c)&&match(p.nombre+' '+(p.cat||'')+' '+(p.cb||''),q)&&(S.stF==='todos'||S.stF==='arch'||(S.stF==='np'?p.pv==null:p.st===S.stF)));
  $('#s-body').innerHTML=ps.length?ps.map(p=>{const m=p.pv!=null&&p.pc!=null?p.pv-p.pc:null;return `<tr data-act="prod" data-id="${esc(p.id)}"><td class="pn">${esc(p.nombre)}<small>${esc(p.cat||'')}${p.presentacion?' · '+esc(p.presentacion):''}<\/small><\/td><td class="sk" data-l="Stock"><b class="num">${esc(Q(p.s))}<\/b> ${esc(uL(p.unidad,p.s))}${gauge(p)}<\/td><td class="r" data-l="P. compra">${esc(S$(p.pc))}<\/td><td class="r" data-l="P. venta">${p.pv!=null?esc(S$(p.pv)):'<span class="st np">Sin precio<\/span>'}<\/td><td class="r" data-l="Ganancia x und.">${m!=null?esc(S$(m))+' <small class="sub">'+esc(p.pv>0?Math.round(m/p.pv*100)+'%':'')+'<\/small>':'—'}<\/td><td class="r w2" data-l="Vendido 30 d">${esc(Q(p.q30))} ${esc(uL(p.unidad,p.q30))}<\/td><td data-l="Estado">${stChip(p.st)}<\/td><\/tr>`}).join(''):`<tr><td colspan="7" class="full">${empty('No hay productos con este filtro.')}<\/td><\/tr>`;
 }
 function perRange(k){const now=Date.now(),t0=sod(now);
@@ -1790,7 +1793,7 @@ function sheetProd(id,refresh){
  const html=`${head(p.nombre,(p.cat||'')+(p.presentacion?' · '+p.presentacion:''))}
  <div class="pbig"><b>${esc(Q(p.s))}<\/b><span>${esc(uL(p.unidad,p.s))} en stock<\/span>${stChip(p.st)}${p.activo===false?'<span class="st np">Archivado<\/span>':''}<\/div>${gauge(p)}
  <dl class="facts"><div><dt>Precio de venta<\/dt><dd>${p.pv!=null?esc(S$(p.pv))+' \/ '+esc(uL(p.unidad,1)):'Sin precio'}<\/dd><\/div><div><dt>Precio de compra<\/dt><dd>${esc(S$(p.pc))}<\/dd><\/div>
-  <div><dt>Ganancia por ${esc(u1(p.unidad))}<\/dt><dd>${m!=null?esc(S$(m))+(p.pv>0?' · '+Math.round(m/p.pv*100)+'%':''):'—'}<\/dd><\/div><div><dt>Stock mínimo<\/dt><dd>${esc(Q(p.min))} ${esc(uL(p.unidad,p.min))}<\/dd><\/div>
+  <div><dt>Ganancia por ${esc(u1(p.unidad))}<\/dt><dd>${m!=null?esc(S$(m))+(p.pv>0?' · '+Math.round(m/p.pv*100)+'%':''):'—'}<\/dd><\/div><div><dt>Stock mínimo<\/dt><dd>${esc(Q(p.min))} ${esc(uL(p.unidad,p.min))}<\/dd><\/div>${p.cb?`<div><dt>Código de barras<\/dt><dd>${esc(p.cb)}<\/dd><\/div>`:''}
   <div><dt>Vendido en 30 días<\/dt><dd>${esc(Q(p.q30))} ${esc(uL(p.unidad,p.q30))}<\/dd><\/div><div><dt>Alcanza para<\/dt><dd>${p.cob!=null?'~'+Math.max(0,Math.round(p.cob))+' días':p.q30>0?'Ya no queda':'Sin ventas aún'}<\/dd><\/div>
   <div><dt>Valor a precio de venta<\/dt><dd>${p.pv!=null&&p.s>0?esc(S$(p.s*p.pv)):'—'}<\/dd><\/div><div><dt>Sugerido pedir<\/dt><dd>${p.sug?esc(Q(p.sug))+' '+esc(uL(p.unidad,p.sug)):'Nada por ahora'}<\/dd><\/div><\/dl>
  <div class="row wrap"><button class="btn pri" data-act="entrada" data-id="${esc(id)}">${ic('in')}Registrar entrada<\/button><button class="btn" data-act="ajuste" data-id="${esc(id)}">Ajustar stock<\/button><button class="btn" data-act="editp" data-id="${esc(id)}">Editar<\/button><\/div>
@@ -1817,6 +1820,7 @@ function prodFields(p,isNew){const cats=[...new Set([...CATS,...D.cats])];
  <label class="fld">Categoría<input name="cat" list="cats-dl" maxlength="40" required value="${esc(p.cat||'')}"><\/label><datalist id="cats-dl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}<\/datalist>
  <label class="fld">Se vende por<select name="unidad">${UNITS.map(u=>`<option${(p.unidad||'Unidad')===u?' selected':''}>${u}<\/option>`).join('')}<\/select><\/label>
  <label class="fld full">Presentación <small>(opcional, ej.: caja de 25 kg)<\/small><input name="presentacion" maxlength="60" value="${esc(p.presentacion||'')}"><\/label>
+ ${SB?`<label class="fld full">Código de barras <small>(opcional)<\/small><span class="cbrow"><input name="cb" maxlength="40" autocomplete="off" autocapitalize="characters" value="${esc(p.cb||p.codigoBarras||'')}" placeholder="Escanéalo o escríbelo">${ESC?`<button type="button" class="btn" data-act="cbscan">${ic('scan')}Escanear<\/button>`:''}<\/span><\/label>`:''}
  ${isNew?`<label class="fld">Stock inicial<input name="ini" inputmode="decimal" required value="${esc(p.stockInicial??0)}"><\/label>`:''}
  <label class="fld">Stock mínimo <small>(avisa para reponer)<\/small><input name="min" inputmode="decimal" value="${isNew?'':esc(p.stockMin??0)}" placeholder="${isNew?'Automático: '+esc(n0(S.cfg.minPct??20))+'% del inicial':''}"><\/label>
  <label class="fld">Precio de venta (S\/)<input name="pv" inputmode="decimal" value="${p.precioVenta!=null?esc(p.precioVenta):''}" placeholder="Pendiente"><\/label>
@@ -2054,6 +2058,7 @@ async function saveForm(f){
   else if(kind==='edit'||kind==='new'){const nombre=T('nombre'),cat=T('cat');if(!nombre)return fail('Escribe el nombre.');if(!cat)return fail('Escribe la categoría.');
    const pv=num(fd.get('pv')),pc=num(fd.get('pc'));let min=num(fd.get('min'));if((pv!=null&&pv<0)||(pc!=null&&pc<0)||(min!=null&&min<0))return fail('Los números no pueden ser negativos.');
    const data={nombre,cat,unidad:String(fd.get('unidad')||'Unidad'),presentacion:T('presentacion'),stockMin:min,precioVenta:pv,precioCompra:pc};
+   if(SB){const cb=cbNorm(fd.get('cb'));if(cb&&!cbValido(cb))return fail('El código de barras lleva de 4 a 40 letras o números.');const o=cb?porCodigo(cb):null;if(o&&o.id!==id)return fail('Ese código de barras ya lo tiene '+o.nombre+'.');data.codigoBarras=cb}
    if(kind==='edit'){data.id=id;if(min==null)data.stockMin=0;await call('guardarProducto',[data],'editar');closeSheet();toast('Producto actualizado.')}
    else{const ini=num(fd.get('ini'));if(ini==null||ini<0)return fail('Escribe el stock inicial (0 o más).');if(D.list.some(p=>norm(p.nombre)===norm(nombre)))return fail('Ya existe un producto con ese nombre.');if(min==null)data.stockMin=Math.round(ini*n0(S.cfg.minPct??20)/100);data.stockInicial=ini;await call('guardarProducto',[data],'editar');closeSheet();toast('Producto agregado.')}}
   else if(kind==='negnuevo')await guardarNegNuevo(f,fd,fail);
@@ -2131,10 +2136,13 @@ function doSell(force){
  const d={id:uid('v'),t:Date.now(),items,total:T.t,metodo:S.pay,clienteId:S.cli&&S.cli.id||'',cliente:S.cli?S.cli.nombre:null,recibido:rec!=null&&rec>=T.t?r2(rec):null,vendedor:S.yo};
  if(cred&&ac>0)d.aCuenta={monto:r2(ac),metodo:S.acPay};
  if(S.cot&&S.cot.convertir)d.cotId=S.cot.id;
+ if(emiFalta(T))return toast(emiFalta(T),true);
+ const em=emiPedido(d.id);
  S.outbox.push({k:'venta',d});saveOutbox();
- resetCart();rebuild();render();
+ resetCart();emiReset();rebuild();render();
  const v=S.ventas.find(x=>x.id===d.id);
- shareSheet(docVenta(v),{title:'Venta registrada',sub:S.online===false?'Sin internet: se enviará sola al volver la conexión':'El stock ya se descontó en todos los equipos',fresh:true,freshBtn:'Nueva venta'});
+ if(em)emiHoja(em);
+ else shareSheet(docVenta(v),{title:'Venta registrada',sub:S.online===false?'Sin internet: se enviará sola al volver la conexión':'El stock ya se descontó en todos los equipos',fresh:true,freshBtn:'Nueva venta'});
  flush();
 }
 async function doCot(){
@@ -2942,6 +2950,279 @@ Object.assign(ACT,{
  dictar:()=>{abrirPanel(true);if(SR&&!A.micNo)escuchar();else dictarTeclado()}
 });
 document.addEventListener('submit',e=>{const f=e.target;if(f&&(f.id==='as-form'||f.id==='asp-form')){e.preventDefault();const i=f.querySelector('input');const t=i.value;i.value='';A.dict=null;tip('');procesar(t)}});
+
+
+
+
+ICON.scan='<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M7.5 8.5v7M10.5 8.5v7M13.5 8.5v7M16.5 8.5v7"\/>';
+const ESC=window.GxEscaner&&typeof window.GxEscaner.disponible==='function'&&window.GxEscaner.disponible()?window.GxEscaner:null;
+const EMI=SB&&typeof window.__SB_SUNAT==='function';
+const cbNorm=v=>String(v||'').trim().toUpperCase().replace(/\s+/g,'');
+const cbValido=v=>/^[0-9A-Z.\-]{4,40}$/.test(v);
+
+ 
+function porCodigo(c){
+ c=cbNorm(c);if(c.length<4||!D)return null;
+ const alt=new Set([c]);if(/^0\d{12}$/.test(c))alt.add(c.slice(1));if(/^\d{12}$/.test(c))alt.add('0'+c);
+ for(const p of D.list)if(p.cb&&alt.has(p.cb))return p;
+ return null}
+
+ 
+S.posTab=ESC&&LS.get('fn-postab','cat')==='scan'?'scan':'cat';
+let escCam=null;
+function escAviso(t,bien,cb){
+ const m=$('#pos-scan-msg');
+ if(!m||S.posTab!=='scan'){toast(t,!bien);return}
+ m.className='scan-msg '+(bien?'ok':'mal');
+ m.innerHTML=`<span>${esc(t)}<\/span>${cb?`<button type="button" class="btn sm" data-act="cbnuevo" data-cb="${esc(cb)}">${ic('plus')}Crear producto<\/button>`:''}`;
+}
+function scanAdd(code){
+ if(!S.got)return false;
+ const c=cbNorm(code),p=porCodigo(c);
+ if(!p){escAviso('El código '+c+' no está en tus productos.',false,cbValido(c)?c:'');return false}
+ addToCart(p.id);
+ const l=S.cart.find(x=>x.p===p.id);
+ escAviso(p.nombre+' · '+Q(l?num(l.q):1)+' '+uL(p.unidad,l?num(l.q):1)+(p.pv!=null?' · '+S$(p.pv):''),true);
+ return true}
+function escPosSync(){
+ const tabs=$('#pos-tabs');if(!tabs)return;
+ tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===S.posTab)));
+ const scan=S.posTab==='scan',q=$('#q-pos').value.trim();
+ $('#pos-scan').hidden=!scan;
+ $('#pos-cats').style.display=scan?'none':'';
+ $('#pos-grid').style.display=scan&&!q?'none':'';
+ const on=scan&&S.route==='vender'&&!document.hidden;
+ if(on&&!escCam){
+  escCam=ESC.montar($('#pos-cam'),{texto:'Apunta al código: cada lectura suma 1',
+   alLeer:scanAdd,pausado:()=>!$('#ov').hidden||($('#ticket').classList.contains('open')&&innerWidth<900)});
+ }else if(!on&&escCam){escCam.parar();escCam=null;$('#pos-cam').innerHTML=''}
+}
+function escInit(){
+ if(!ESC)return;
+ const fila=$('#q-pos')&&$('#q-pos').closest('.row');
+ if(fila&&!$('#pos-tabs')){
+  const tabs=document.createElement('div');
+  tabs.className='seg pos-tabs';tabs.id='pos-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Cómo agregar productos');
+  tabs.innerHTML=`<button type="button" data-act="postab" data-t="scan">${ic('scan')}Escanear<\/button><button type="button" data-act="postab" data-t="cat">${ic('box')}Catálogo<\/button>`;
+  fila.parentNode.insertBefore(tabs,fila);
+  const panel=document.createElement('div');
+  panel.id='pos-scan';panel.className='pos-scan';panel.hidden=true;
+  panel.innerHTML='<div id="pos-cam"><\/div><div class="scan-msg" id="pos-scan-msg" aria-live="polite"><span>También sirve una pistola lectora: lee el código y se agrega solo.<\/span><\/div>';
+  fila.parentNode.insertBefore(panel,fila.nextSibling);
+ }
+ const fs=$('#q-stk')&&$('#q-stk').closest('label');
+ if(fs&&!$('#stk-scan')){
+  const w=document.createElement('div');w.className='row';fs.parentNode.insertBefore(w,fs);w.appendChild(fs);fs.classList.add('grow');
+  const b=document.createElement('button');b.type='button';b.id='stk-scan';b.className='btn';b.dataset.act='stkscan';b.setAttribute('aria-label','Buscar producto con la cámara');
+  b.innerHTML=`${ic('scan')}<span>Escanear<\/span>`;w.appendChild(b);
+ }
+ new MutationObserver(escPosSync).observe(document.body,{attributes:true,attributeFilter:['data-route']});
+ document.addEventListener('visibilitychange',escPosSync);
+ $('#q-pos').addEventListener('input',escPosSync);
+ escPosSync();
+}
+function stockScan(code){
+ const c=cbNorm(code),p=porCodigo(c);
+ if(p){sheetProd(p.id);return}
+ openSheet(`${head('Código sin producto',c)}<p style="font-size:16px">Ningún producto tiene el código <b>${esc(c)}<\/b>. Puedes crearlo ahora, o abrir un producto, tocar <b>Editar<\/b> y escanear el código ahí.<\/p>
+ <div class="row"><button class="btn" data-act="close">Cerrar<\/button>${cbValido(c)?`<button class="btn pri grow" data-act="cbnuevo" data-cb="${esc(c)}">${ic('plus')}Crear producto<\/button>`:''}<\/div>`,{type:'confirm'});
+}
+Object.assign(ACT,{
+ postab:a=>{S.posTab=a.dataset.t==='scan'?'scan':'cat';LS.set('fn-postab',S.posTab);escPosSync()},
+ stkscan:()=>{if(!ESC)return;ESC.abrir({titulo:'Buscar producto por su código'}).then(c=>{if(c)stockScan(c)})},
+ cbnuevo:a=>{const c=a.dataset.cb;closeSheet();sheetNew({codigoBarras:c})},
+ cbscan:a=>{if(!ESC)return;const f=a.closest('form');ESC.abrir({titulo:'Escanear el código del producto'}).then(c=>{if(!c||!f||!document.contains(f))return;
+  const v=cbNorm(c),i=f.querySelector('[name=cb]');i.value=v;const o=porCodigo(v);
+  if(o&&o.id!==f.dataset.id)toast('Ojo: ese código ya lo tiene '+o.nombre+'.',true);else toast('Código leído: '+v)})},
+});
+
+ 
+const KB={s:'',t:0};
+document.addEventListener('keydown',e=>{
+ const t=e.target,ahora=Date.now();
+ if(t&&t.id==='q-pos'&&e.key==='Enter'){
+  const v=t.value.trim();if(!v)return;
+  const p=porCodigo(v);
+  if(p){e.preventDefault();t.value='';rPosGrid();scanAdd(v);escPosSync();return}
+  const vis=$$('#pos-grid [data-act="add"]');
+  if(vis.length===1){e.preventDefault();addToCart(vis[0].dataset.id);t.value='';rPosGrid();escPosSync();return}
+  if(!vis.length&&/^\d{8,14}$/.test(v)){e.preventDefault();t.value='';rPosGrid();scanAdd(v);escPosSync()}
+  return}
+ if(t&&t.id==='q-stk'&&e.key==='Enter'){const p=porCodigo(t.value);if(p){e.preventDefault();t.value='';rStock();sheetProd(p.id)}return}
+ const escribe=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);
+ if(escribe||!$('#ov').hidden||(S.route!=='vender'&&S.route!=='stock'))return;
+ if(e.key==='Enter'){const c=KB.s;KB.s='';if(c.length>=4&&ahora-KB.t<120){e.preventDefault();if(S.route==='vender')scanAdd(c);else stockScan(c)}return}
+ if(e.key&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){KB.s=ahora-KB.t>120?e.key:KB.s+e.key;KB.t=ahora}
+},true);
+
+ 
+const TIPO_C={'01':'Factura','03':'Boleta'};
+const EMI_MSG={
+ SUNAT_EMPRESA:'Primero completa el RUC y la razón social en Configuración SUNAT.',
+ SUNAT_CLIENTE_RUC:'La factura necesita el RUC del cliente (11 dígitos).',
+ SUNAT_CLIENTE_DOC:'Revisa el documento del cliente. Las boletas de más de S\/ 700 necesitan DNI.',
+ SUNAT_CLIENTE_NOMBRE:'Falta el nombre o la razón social del cliente.',
+ SUNAT_YA_EMITIDO:'Esa venta ya tiene su comprobante.',
+ SUNAT_PENDIENTE:'Esa venta ya tiene un comprobante pendiente: reenvíalo desde Comprobantes.',
+ SUNAT_CREDENCIALES:'En producción faltan el usuario y la clave SOL o el certificado digital.',
+ SUNAT_SERIE:'No hay una serie disponible para esta sucursal.',
+ CERT_FALTA:'Falta el certificado digital para firmar.',CERT_VENCIDO:'El certificado digital ya venció.',
+ ROL:'Tu rol no permite emitir comprobantes.',NO_EXISTE:'No encontramos esa venta en el servidor.',
+ ESTADO:'Esa venta está anulada.',SIN_LLAVE:'El servidor todavía no tiene su llave de cifrado. Avísale al administrador de Gestor.',
+ DESCIFRAR:'No se pudieron leer las credenciales guardadas: vuelve a subirlas en Configuración SUNAT.',
+ NO_SESION:'Tu sesión terminó. Vuelve a ingresar.',DATOS:'Revisa los datos del cliente.',
+};
+const emiMsg=c=>EMI_MSG[c]||'No se pudo emitir ahora. Inténtalo desde Comprobantes.';
+const emiNum=c=>c.serie+'-'+String(c.numero).padStart(8,'0');
+const emiOk=c=>c&&(c.estado==='Aceptado'||c.estado==='Observado');
+S.emi={tipo:EMI?(LS.get('fn-emitipo','nv')||'nv'):'nv',cli:''};
+S.emiq=EMI?LS.get('fn-emiq',[]):[];
+const EMIR=new Map();
+const emiGuardar=()=>LS.set('fn-emiq',S.emiq);
+
+function emiInit(){
+ if(!EMI||$('#tk-emi'))return;
+ const b=document.createElement('div');b.className='emi';b.id='tk-emi';
+ b.innerHTML=`<div class="seg emi-seg" role="group" aria-label="Comprobante de la venta"><button type="button" data-act="emitipo" data-t="nv">Nota de venta<\/button><button type="button" data-act="emitipo" data-t="03">Boleta<\/button><button type="button" data-act="emitipo" data-t="01">Factura<\/button><\/div>
+ <div class="emi-f" id="emi-f" hidden><div class="emi-g"><input id="emi-num" inputmode="numeric" maxlength="12" autocomplete="off" aria-label="DNI o RUC del cliente"><input id="emi-nom" maxlength="200" autocomplete="off" placeholder="Nombre o razón social" aria-label="Nombre o razón social"><\/div>
+ <input id="emi-dir" maxlength="200" autocomplete="off" placeholder="Dirección (opcional)" aria-label="Dirección del cliente"><p class="emi-st" id="emi-st" aria-live="polite"><\/p><\/div>`;
+ $('#tk-venta').prepend(b);
+ let ult='';
+ $('#emi-num').addEventListener('input',e=>{
+  const n=e.target.value.replace(/\s/g,'');updCart();
+  if(!(/^\d{8}$/.test(n)||(/^\d{11}$/.test(n)&&rucValido(n)))||n===ult)return;ult=n;
+  const st=$('#emi-st');st.textContent='Buscando…';st.className='emi-st';
+  buscarDoc(n).then(r=>{if($('#emi-num').value.replace(/\s/g,'')!==n)return;
+   if(r.ok){$('#emi-nom').value=r.nombre||'';if(r.direccion)$('#emi-dir').value=r.direccion;st.textContent='✓ '+(r.tipo||'')+' encontrado'+(rucMal(r)?' · ojo: el RUC no está activo o habido':'');st.className='emi-st '+(rucMal(r)?'mal':'ok')}
+   else{st.textContent=docMsg(r);st.className='emi-st mal'}
+   updCart()})});
+ $('#emi-nom').addEventListener('input',()=>updCart());
+}
+ 
+function emiTd(n){if(!n)return '0';if(/^\d{8}$/.test(n))return '1';if(/^\d{11}$/.test(n))return '6';if(/^[A-Z0-9]{8,12}$/.test(n))return '4';return ''}
+function emiDatos(){
+ const n=$('#emi-num')?$('#emi-num').value.replace(/\s/g,'').toUpperCase():'';
+ return {n,td:emiTd(n),nom:($('#emi-nom')?$('#emi-nom').value:'').trim().replace(/\s+/g,' '),dir:($('#emi-dir')?$('#emi-dir').value:'').trim()}}
+ 
+function emiFalta(T){
+ if(!EMI||S.mode==='cot'||S.emi.tipo==='nv')return '';
+ const d=emiDatos();
+ if(S.emi.tipo==='01'){
+  if(S.pay==='Crédito')return 'La factura al crédito todavía se emite desde Comprobantes. Elige otra forma de pago o Nota de venta.';
+  if(!(d.td==='6'&&rucValido(d.n)))return 'Escribe el RUC del cliente (11 números).';
+  if(d.nom.length<2)return 'Falta la razón social del cliente.';
+  return ''}
+ if(!d.n)return T.t>700?'Las boletas de más de S\/ 700 necesitan el DNI del cliente.':'';
+ if(!d.td||(d.td==='6'&&!rucValido(d.n)))return 'Revisa el número: DNI de 8 o RUC de 11.';
+ if(T.t>700&&d.td==='0')return 'Las boletas de más de S\/ 700 necesitan el DNI del cliente.';
+ if(d.nom.length<2)return 'Escribe el nombre del cliente.';
+ return ''}
+ 
+function emiSync(T){
+ const b=$('#tk-emi');if(!b)return;
+ b.querySelectorAll('.emi-seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.t===S.emi.tipo)));
+ const f=$('#emi-f'),con=S.emi.tipo!=='nv';f.hidden=!con;if(!con)return;
+ const cid=S.cli&&S.cli.id||'';
+ if(cid!==S.emi.cli){S.emi.cli=cid;const c=cid?S.clientes.get(cid):null;
+  if(c&&c.numDoc){$('#emi-num').value=c.numDoc;$('#emi-nom').value=c.nombre||'';$('#emi-dir').value=c.dir||''}
+  else if(S.cli&&!cid&&S.cli.nombre&&!$('#emi-nom').value)$('#emi-nom').value=S.cli.nombre}
+ const fac=S.emi.tipo==='01';
+ $('#emi-num').placeholder=fac?'RUC del cliente':T.t>700?'DNI del cliente (obligatorio)':'DNI (opcional)';
+ $('#emi-num').maxLength=fac?11:12;
+ $('#emi-dir').hidden=!fac&&!$('#emi-dir').value;
+ const st=$('#emi-st'),falta=emiFalta(T);
+ if(falta){st.textContent=falta;st.className='emi-st mal'}
+ else if(!/✓/.test(st.textContent)||st.classList.contains('mal')){st.textContent=fac?'Se emite la factura al registrar la venta.':'Se emite la boleta al registrar la venta.';st.className='emi-st'}
+}
+function emiReset(){S.emi.cli='';for(const k of ['#emi-num','#emi-nom','#emi-dir'])if($(k))$(k).value='';if($('#emi-st'))$('#emi-st').textContent=''}
+ 
+function emiPedido(ventaId){
+ if(!EMI||S.mode==='cot'||S.emi.tipo==='nv')return null;
+ const d=emiDatos();
+ const cliente=d.td==='0'||!d.n?{tipo_doc:'0',num_doc:'',nombre:d.nom||'CLIENTES VARIOS'}:{tipo_doc:d.td,num_doc:d.n,nombre:d.nom,direccion:d.dir||null};
+ const q={v:ventaId,tipo:S.emi.tipo,cliente,estado:'cola',t:Date.now()};
+ S.emiq.push(q);emiGuardar();return q}
+ACT.emitipo=a=>{S.emi.tipo=a.dataset.t;LS.set('fn-emitipo',S.emi.tipo);S.emi.cli='~';updCart();if(S.emi.tipo!=='nv'&&$('#emi-num')&&!$('#emi-num').value)setTimeout(()=>$('#emi-num').focus(),30)};
+
+let emiCorre=false;
+async function emiProcesar(){
+ if(!EMI||emiCorre||!S.emiq.length)return;
+ if(S.online===false){for(const q of S.emiq){q.estado='espera';emiPintar(q)}return}
+ emiCorre=true;let hubo=false;
+ try{
+  for(const q of [...S.emiq]){
+   const o=S.outbox.find(x=>x.d&&x.d.id===q.v);
+   if(o&&!o.sent)continue;
+   q.estado='enviando';emiPintar(q);
+   const r=await window.__SB_SUNAT('emitir',{tipo:q.tipo,venta_id:q.v,cliente:q.cliente});
+   if(!r.ok&&r.error==='RED'){q.estado='espera';emiPintar(q);break}
+   S.emiq=S.emiq.filter(x=>x!==q);emiGuardar();hubo=true;
+   q.res=r;q.estado=r.ok?'listo':'error';EMIR.set(q.v,q);
+   emiPintar(q);
+   if(r.ok&&emiOk(r.comprobante))emiArchivos(q);
+   if(!emiAbierta(q.v))toast(r.ok?TIPO_C[q.tipo]+' '+emiNum(r.comprobante)+(emiOk(r.comprobante)?' aceptada por SUNAT.':' guardada: '+r.comprobante.estado):TIPO_C[q.tipo]+' no emitida: '+emiMsg(r.error),!(r.ok&&emiOk(r.comprobante)));
+  }
+ }finally{emiCorre=false}
+ if(hubo)sync();
+}
+const emiAbierta=v=>!!(S.sheet&&S.sheet.type==='emi'&&S.sheet.v===v);
+ 
+function emiArchivos(q){
+ const c=q.res.comprobante;q.urls=q.urls||{};
+ for(const f of ['80','a4'])if(!q.urls[f])window.__SB_SUNAT('pdf',{id:c.id,formato:f}).then(r=>{if(r&&r.ok){q.urls[f]=r.url;emiPintar(q)}});
+}
+function emiSaludo(){const h=new Date().getHours();return h<12?'buenos días':h<19?'buenas tardes':'buenas noches'}
+function emiTextoWa(c,url){
+ const tipo=(TIPO_C[c.tipo]||'Comprobante').toLowerCase()+' electrónica',cli=c.cliente&&c.cliente.nombre&&!/^CLIENTES VARIOS$/i.test(c.cliente.nombre)?c.cliente.nombre:'';
+ if(typeof saludoWA==='function')return saludoWA({tipo,numero:emiNum(c),total:Number(c.total),cliente:cli,url})+'\n¡Gracias por su preferencia!';
+ return `Hola, ${emiSaludo()}${cli?', '+cli:''}. Le saluda ${S.cfg.nombre||NOMBRE0()}. Le enviamos su ${tipo} ${emiNum(c)} por ${S$(Number(c.total))}. Puede verla o descargarla aquí: ${url}\n¡Gracias por su preferencia!`}
+function emiPintar(q){
+ if(!q||!emiAbierta(q.v))return;
+ const box=$('#emi-res');if(!box)return;
+ const nom=TIPO_C[q.tipo]||'Comprobante';
+ if(q.estado==='cola'||q.estado==='enviando'||q.estado==='espera'){
+  const off=q.estado==='espera'||S.online===false;
+  box.className='emi-res pend';
+  box.innerHTML=`<div class="emi-sp${off?' off':''}" aria-hidden="true"><\/div><div><b>${off?nom+' en espera':'Emitiendo la '+nom.toLowerCase()+'…'}<\/b><small>${off?'Sin internet: se emite sola cuando vuelva la conexión.':'SUNAT responde en unos segundos.'}<\/small><\/div>`;
+  return}
+ const r=q.res||{};
+ if(!r.ok){
+  box.className='emi-res mal';
+  const cfg=r.error==='SUNAT_EMPRESA'||r.error==='SUNAT_CREDENCIALES'||/^CERT_/.test(r.error||'');
+  box.innerHTML=`<div><b>${esc(nom)} no emitida<\/b><small>${esc(emiMsg(r.error))}<\/small><\/div><button class="btn sm" data-act="emiir" data-r="${cfg?'sunat':'comprobantes'}">${cfg?'Configurar SUNAT':'Ir a Comprobantes'}<\/button>`;
+  return}
+ const c=r.comprobante,ok=emiOk(c),u=q.urls||{};
+ const v=S.ventas.find(x=>x.id===q.v),cl=v&&v.clienteId?S.clientes.get(v.clienteId):null;
+ const lnk=(f,txt,cls)=>u[f]?`<a class="btn ${cls||''}" href="${esc(u[f])}" target="_blank" rel="noopener">${txt}<\/a>`:`<button class="btn ${cls||''}" disabled>${txt}<small> · preparando…<\/small><\/button>`;
+ if(ok){
+  box.className='emi-res ok';
+  box.innerHTML=`<div class="emi-ok"><span class="emi-chk" aria-hidden="true">${ic('check')}<\/span><div><b>${esc(nom)} ${esc(emiNum(c))}<\/b><small>Aceptada por SUNAT · ${esc(c.cliente&&c.cliente.nombre||'')} · ${esc(S$(Number(c.total)))}<\/small>${c.ambiente!=='produccion'?'<small class="emi-beta">Modo pruebas (SUNAT Beta): sin valor legal.<\/small>':''}<\/div><\/div>
+  <div class="share">${u.a4?`<a class="btn wa" href="${esc(waLink(cl?cl.tel:'',emiTextoWa(c,u.a4)))}" target="_blank" rel="noopener">${ic('wa')}<span class="bl">WhatsApp${cl&&waNum(cl.tel)?`<small>a ${esc(String(cl.nombre||'').split(' ')[0])}<\/small>`:''}<\/span><\/a>`:`<button class="btn wa" disabled>${ic('wa')}WhatsApp<small> · preparando…<\/small><\/button>`}
+  ${lnk('80',ic('print')+'Ticket 80 mm')}${lnk('a4',ic('pdf')+'PDF A4')}${u['58']?lnk('58',ic('print')+'Ticket 58 mm'):`<button class="btn" data-act="emi58" data-v="${esc(q.v)}">${ic('print')}Ticket 58 mm<\/button>`}<\/div>
+  <p class="note">WhatsApp se abre con el saludo y el enlace listos: tú decides si lo envías.<\/p>`;
+  return}
+ box.className='emi-res '+(c.estado==='Rechazado'?'mal':'pend');
+ box.innerHTML=`<div><b>${esc(nom)} ${esc(emiNum(c))}: ${c.estado==='Rechazado'?'SUNAT la rechazó':'SUNAT no respondió'}<\/b><small>${esc(c.ultimo_error||c.cdr_mensaje||'')}<\/small><small>${c.estado==='Rechazado'?'Corrige los datos y emítela otra vez desde Comprobantes.':'Quedó guardada con su número: reenvíala, no se repite ni se pierde.'}<\/small><\/div>
+ ${c.estado==='Rechazado'?'<button class="btn sm" data-act="emiir" data-r="comprobantes">Ir a Comprobantes<\/button>':`<button class="btn pri sm" data-act="emire" data-v="${esc(q.v)}">Reenviar a SUNAT<\/button>`}`;
+}
+function emiHoja(q){
+ const off=S.online===false;
+ openSheet(`${head('Venta registrada',off?'Sin internet: se enviará sola al volver la conexión':'El stock ya se descontó en todos los equipos')}
+ <div class="emi-res pend" id="emi-res"><\/div>
+ <div class="row wrap"><button class="btn ghost sm" data-act="eminv" data-v="${esc(q.v)}">Ver la nota de venta<\/button><\/div>
+ <div class="row"><button class="btn pri grow" data-act="close" autofocus>Nueva venta<\/button><\/div>`,{type:'emi',v:q.v});
+ emiPintar(q);
+}
+Object.assign(ACT,{
+ eminv:a=>{const v=S.ventas.find(x=>x.id===a.dataset.v);if(v)shareSheet(docVenta(v),{title:'Nota de venta',sub:'Documento interno, no es comprobante de pago'})},
+ emiir:a=>{if(window.__SB_VOLVER)window.__SB_VOLVER(a.dataset.r==='sunat'?'sunat':'comprobantes')},
+ emi58:a=>{const q=EMIR.get(a.dataset.v);if(!q||!q.res||!q.res.ok)return;a.disabled=true;a.innerHTML=ic('print')+'Preparando…';
+  window.__SB_SUNAT('pdf',{id:q.res.comprobante.id,formato:'58'}).then(r=>{if(r&&r.ok){q.urls['58']=r.url;emiPintar(q)}else{a.disabled=false;a.innerHTML=ic('print')+'Ticket 58 mm';toast('No se pudo preparar el ticket.',true)}})},
+ emire:a=>{const q=EMIR.get(a.dataset.v);if(!q||!q.res||!q.res.ok)return;a.disabled=true;a.textContent='Reenviando…';
+  window.__SB_SUNAT('reenviar',{id:q.res.comprobante.id}).then(r=>{if(r&&r.ok){q.res=r;emiPintar(q);if(emiOk(r.comprobante)){emiArchivos(q);sync()}}else{a.disabled=false;a.textContent='Reenviar a SUNAT';toast(r&&r.error==='RED'?'Sin internet: inténtalo cuando vuelva la conexión.':emiMsg(r&&r.error),true)}})},
+});
+if(EMI){setInterval(()=>{if(!document.hidden)emiProcesar()},15000);addEventListener('online',()=>setTimeout(emiProcesar,1500))}
+escInit();emiInit();
 
  
 function rAjustesB(){

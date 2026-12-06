@@ -1,0 +1,54 @@
+/* Gestor · caja rápida (negocio.html): pestañas Escanear/Catálogo, cámara en la caja y el bloque de
+   boleta/factura del ticket. Mismo tema claro: cobalto para elegir, esmeralda para lo que salió bien. */
+#pos-scan[hidden], #emi-f[hidden], #emi-dir[hidden] { display: none !important; }
+
+.pos-tabs { display: flex; width: 100%; margin: 2px 0 10px; border-radius: 14px; }
+.pos-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; font-size: 16px; }
+.pos-tabs .ic { width: 20px; height: 20px; }
+
+.pos-scan { display: grid; gap: 8px; margin: 10px 0 12px; }
+.scan-msg {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  min-height: 44px; padding: 8px 12px; border-radius: 14px; font-weight: 600; font-size: 15px;
+  background: var(--gx-perla, #f6f8fb); color: var(--gx-texto-2, #475569); border: 1px solid var(--gx-linea, #e2e8f0);
+}
+.scan-msg.ok { background: var(--gx-esmeralda-fondo, #ecfdf5); color: var(--gx-esmeralda, #047857); border-color: #a7f3d0; }
+.scan-msg.mal { background: var(--gx-alerta-fondo, #fff1f2); color: var(--gx-alerta, #be123c); border-color: #fecdd3; }
+
+#stk-scan { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.cbrow { display: flex; gap: 8px; }
+.cbrow input { flex: 1; min-width: 0; }
+.cbrow .btn { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+
+/* bloque de comprobante en el ticket */
+.emi { display: grid; gap: 8px; }
+.emi-seg { display: flex; width: 100%; }
+.emi-seg button { flex: 1; padding: 8px 6px; font-size: 14px; }
+.emi-f { display: grid; gap: 8px; }
+.emi-g { display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr); gap: 8px; }
+.emi input {
+  width: 100%; min-height: 44px; border: 1.5px solid var(--gx-linea, #e2e8f0); border-radius: 12px; padding: 0 12px;
+  font: 600 15px var(--gx-texto-f, system-ui); color: var(--ink, #0b1b3a); background: #fff;
+}
+.emi input:focus { outline: none; border-color: var(--gx-cobalto, #1d4ed8); box-shadow: 0 0 0 3px var(--gx-celeste-fondo, #e8efff); }
+.emi-st { margin: 0; font-size: 13px; color: var(--mu, #475569); }
+.emi-st:empty { display: none; }
+.emi-st.ok { color: var(--gx-esmeralda, #047857); }
+.emi-st.mal { color: var(--gx-alerta, #be123c); font-weight: 600; }
+
+/* resultado después de cobrar */
+.emi-res { display: grid; gap: 12px; padding: 14px; border-radius: 18px; border: 1px solid var(--gx-linea, #e2e8f0); background: var(--gx-perla, #f6f8fb); }
+.emi-res > div:first-child { display: flex; gap: 12px; align-items: center; }
+.emi-res b { display: block; font: 700 18px var(--gx-titulos, system-ui); color: var(--ink, #0b1b3a); }
+.emi-res small { display: block; color: var(--mu, #475569); font-size: 14px; margin-top: 2px; }
+.emi-res.ok { background: var(--gx-esmeralda-fondo, #ecfdf5); border-color: #a7f3d0; }
+.emi-res.mal { background: var(--gx-alerta-fondo, #fff1f2); border-color: #fecdd3; }
+.emi-res.pend { background: var(--gx-celeste-fondo, #e8efff); border-color: #c7d7fe; }
+.emi-res .note { margin: 0; }
+.emi-res .share .btn small { display: inline; font-size: 12px; margin: 0; }
+.emi-chk { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--gx-esmeralda, #047857); color: #fff; }
+.emi-chk .ic { width: 26px; height: 26px; stroke: #fff; }
+.emi-beta { color: var(--gx-pendiente, #b45309) !important; font-weight: 600; }
+.emi-sp { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 4px solid #c7d7fe; border-top-color: var(--gx-cobalto, #1d4ed8); animation: emiGira .8s linear infinite; }
+.emi-sp.off { animation: none; border-color: #fcd34d; }
+@keyframes emiGira { to { transform: rotate(360deg); } }

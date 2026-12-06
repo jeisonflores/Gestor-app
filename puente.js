@@ -59,6 +59,24 @@
       return { ok: false, motivo: 'error' };
     });
   }
+  // Boletas y facturas desde la caja: la función del servidor «sunat» (la misma de Comprobantes) arma el XML,
+  // lo firma, lo envía a SUNAT y guarda el CDR. Responde { ok, comprobante | url } o { ok: false, error }.
+  window.__SB_SUNAT = function (accion, datos) {
+    var cuerpo = Object.assign({ accion: accion, empresa: empresa, sucursal: sucursal }, datos || {});
+    return sb.functions.invoke('sunat', { body: cuerpo }).then(function (r) {
+      if (r.data && typeof r.data === 'object' && !r.error) return r.data;
+      var ctx = r.error && r.error.context;
+      if (ctx && typeof ctx.json === 'function') {
+        return ctx.json().then(function (j) {
+          if (j && j.error === 'NO_SESION') setTimeout(function () { volver('ingreso'); }, 1200);
+          return j && typeof j === 'object' ? j : { ok: false, error: 'SERVIDOR' };
+        }, function () { return { ok: false, error: 'SERVIDOR' }; });
+      }
+      var m = String((r.error && r.error.message) || '');
+      if (RED.test(m) || /FunctionsFetchError|Failed to send/i.test((r.error && r.error.name) + ' ' + m)) return { ok: false, error: 'RED' };
+      return { ok: false, error: 'SERVIDOR' };
+    }, function () { return { ok: false, error: 'RED' }; });
+  };
   window.__SB_API = function (fn, args) {
     if (fn === 'consultarDoc' || fn === 'probarDoc') return consultarDoc(fn, args);
     return sb.rpc('negocio_api', { p_empresa: empresa, p_sucursal: sucursal, p_fn: fn, p_args: args || [] }).then(function (r) {
