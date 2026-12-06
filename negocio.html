@@ -3198,8 +3198,7 @@ function emiPintar(q){
   box.className='emi-res ok';
   box.innerHTML=`<div class="emi-ok"><span class="emi-chk" aria-hidden="true">${ic('check')}<\/span><div><b>${esc(nom)} ${esc(emiNum(c))}<\/b><small>Aceptada por SUNAT · ${esc(c.cliente&&c.cliente.nombre||'')} · ${esc(S$(Number(c.total)))}<\/small>${c.ambiente!=='produccion'?'<small class="emi-beta">Modo pruebas (SUNAT Beta): sin valor legal.<\/small>':''}<\/div><\/div>
   <div class="share">${u.a4?`<a class="btn wa" href="${esc(waLink(cl?cl.tel:'',emiTextoWa(c,u.a4)))}" target="_blank" rel="noopener">${ic('wa')}<span class="bl">WhatsApp${cl&&waNum(cl.tel)?`<small>a ${esc(String(cl.nombre||'').split(' ')[0])}<\/small>`:''}<\/span><\/a>`:`<button class="btn wa" disabled>${ic('wa')}WhatsApp<small> · preparando…<\/small><\/button>`}
-  ${lnk('80',ic('print')+'Ticket 80 mm')}${lnk('a4',ic('pdf')+'PDF A4')}${u['58']?lnk('58',ic('print')+'Ticket 58 mm'):`<button class="btn" data-act="emi58" data-v="${esc(q.v)}">${ic('print')}Ticket 58 mm<\/button>`}<\/div>
-  <p class="note">WhatsApp se abre con el saludo y el enlace listos: tú decides si lo envías.<\/p>`;
+  ${lnk('80',ic('print')+'Ticket 80 mm')}${lnk('a4',ic('pdf')+'PDF A4')}${u['58']?lnk('58',ic('print')+'Ticket 58 mm'):`<button class="btn" data-act="emi58" data-v="${esc(q.v)}">${ic('print')}Ticket 58 mm<\/button>`}<\/div>`;
   return}
  box.className='emi-res '+(c.estado==='Rechazado'?'mal':'pend');
  box.innerHTML=`<div><b>${esc(nom)} ${esc(emiNum(c))}: ${c.estado==='Rechazado'?'SUNAT la rechazó':'SUNAT no respondió'}<\/b><small>${esc(c.ultimo_error||c.cdr_mensaje||'')}<\/small><small>${c.estado==='Rechazado'?'Corrige los datos y emítela otra vez desde Comprobantes.':'Quedó guardada con su número: reenvíala, no se repite ni se pierde.'}<\/small><\/div>
