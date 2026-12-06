@@ -1,7 +1,7 @@
 /* Gestor · piezas del tema claro 3D, compartidas por la app (index.html) y la pantalla del negocio (negocio.html).
-   - GX.higgs(...): el espacio 16:9 para el video del Inicio. Si existe media/higgsfield.mp4
-     (o .webm) lo reproduce en bucle y sin sonido, fijo (el usuario no lo puede pausar, mover,
-     descargar ni cambiar); si no, muestra el recuadro de espera.
+   - GX.videoFijo(): el recuadro 16:9 con el video de presentación (media/higgsfield.mp4 o .webm), en bucle,
+     sin sonido y fijo (el usuario no lo puede pausar, mover, descargar ni cambiar). Sale en el ingreso y el registro.
+   - GX.higgs(...): banner del asistente en el Inicio del negocio (sin video).
    - Tarjetas 3D: las que llevan la clase gx-3d se inclinan siguiendo al mouse (en celular quedan con la
      inclinación fija y flotan suave). La caja (vender) no lleva animaciones, para cobrar rápido. */
 (function () {
@@ -31,22 +31,20 @@
     return svg;
   }
 
-  // opciones: { etiqueta, mensaje, accion: { texto, href } }
-  function higgs(op) {
-    op = op || {};
-    var caja = el('section', 'gx-higgs');
-    caja.setAttribute('aria-label', 'Video o avatar de Higgsfield AI');
+  // Recuadro 16:9 con el video de presentación (media/higgsfield.mp4 o .webm), en bucle, sin sonido y fijo:
+  // sin controles, sin descargar, sin pantalla completa ni ventana flotante, no responde a toques y se reanuda solo.
+  // alListo se llama cuando el video ya cargó (para ocultar el recuadro de espera).
+  function videoFijo(alListo) {
     var v = el('div', 'gx-higgs-v');
     var ph = el('div', 'gx-higgs-ph');
     ph.appendChild(iconoPlay());
-    ph.appendChild(el('strong', null, 'Video / avatar Higgsfield AI'));
-    ph.appendChild(el('span', null, '16:9 · MP4 o WebM en bucle'));
+    ph.appendChild(el('strong', null, 'Gestor'));
+    ph.appendChild(el('span', null, 'Vende, factura y controla tu negocio'));
     v.appendChild(ph);
     var video = document.createElement('video');
     video.muted = true; video.loop = true; video.playsInline = true; video.autoplay = !quieto;
     video.setAttribute('muted', ''); video.setAttribute('playsinline', ''); video.setAttribute('preload', 'metadata');
-    video.setAttribute('aria-label', 'Video de bienvenida');
-    // fijo: sin controles, sin descargar, sin pantalla completa ni ventana flotante, no se arrastra ni se pausa
+    video.setAttribute('aria-label', 'Video de presentación de Gestor');
     video.controls = false;
     video.disablePictureInPicture = true;
     video.setAttribute('disablepictureinpicture', '');
@@ -55,8 +53,9 @@
     video.setAttribute('draggable', 'false');
     video.setAttribute('tabindex', '-1');
     video.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+    var listo = false;
     video.addEventListener('pause', function () {
-      if (!quieto && !document.hidden && caja.classList.contains('con-video')) {
+      if (listo && !quieto && !document.hidden && video.isConnected) {
         var pr = video.play(); if (pr && pr.catch) pr.catch(function () {});
       }
     });
@@ -67,11 +66,21 @@
       video.appendChild(s);
     });
     video.addEventListener('loadeddata', function () {
-      caja.classList.add('con-video');
+      listo = true;
+      v.classList.add('con-video');
+      if (alListo) alListo();
       if (!quieto) { var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); }
     });
     v.appendChild(video);
-    caja.appendChild(v);
+    return v;
+  }
+
+  // Banner del Inicio del negocio (asistente). Ya no lleva video dentro de la app, para no gastar datos ni batería:
+  // el video de presentación solo sale en el ingreso y el registro.
+  // opciones: { etiqueta, mensaje, accion: { texto, href } }
+  function higgs(op) {
+    op = op || {};
+    var caja = el('section', 'gx-higgs gx-higgs-solo');
     var t = el('div', 'gx-higgs-t');
     if (op.etiqueta) t.appendChild(el('span', 'gx-pill', op.etiqueta));
     if (op.mensaje) t.appendChild(el('p', null, op.mensaje));
@@ -140,7 +149,7 @@
     }
   }
 
-  window.GX = { higgs: higgs };
+  window.GX = { higgs: higgs, videoFijo: videoFijo };
   if (document.documentElement.hasAttribute('data-gx-negocio')) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', negocio);
     else negocio();
