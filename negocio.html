@@ -3001,16 +3001,18 @@ const hayMic=()=>!!(SRN||SR);
 const hayVoz=()=>!!(TTSN||TTS);
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 
-const VOZ_H=/(juan|jorge|diego|carlos|andres|pablo|alvaro|enrique|miguel|raul|gonzalo|tomas|lorenzo|alex|dario|mateo|federico|jose|roberto|santiago|luis|marcelo|manuel|rodrigo|alonso|javier|mario|victor|emilio|sebastian|male|hombre|masculin|x-eed|x-eef|x-esd|x-esf|google espanol [35]\b|google espanol de estados unidos [34]\b|^google espanol$)/i;
+const VOZ_H=/(juan|jorge|diego|carlos|andres|pablo|alvaro|enrique|miguel|raul|gonzalo|tomas|lorenzo|alex|dario|mateo|federico|jose|roberto|santiago|luis|marcelo|manuel|rodrigo|alonso|javier|mario|victor|emilio|sebastian|male|hombre|masculin|x-eed|x-eef|x-esd|x-esf|google espanol [35]\b|google espanol de estados unidos [34]\b|^google espanol$|\b(eddy|reed|rocko|grandpa)\b)/i;
 const VOZ_M=/(paulina|monica|lucia|elvira|sabina|helena|laura|camila|dalia|paloma|marisol|ximena|elena|isabela|female|mujer|femenin|flo\b|sandy|shelley|grandma|marta|carmen|ines|valeria|renata|esperanza|soledad|angelica|dolores|francisca|jimena|sofia|catalina|salome|belkys|andrea|lorena|teresa|karla|yolanda|margarita|tania|karina|ramona|valentina|paola|x-eea|x-eec|x-eee|x-esc|x-sfb|google)/i;
 
 const VOZ_RARA=/(eloquence|novelty|\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bahh|bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|kathy|ralph|fred)\b)/i;
+
+function generoVoz(v){const nm=String(v.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''),k=TTSN?String(v.voiceURI||'')+' '+nm:nm;return VOZ_H.test(k)?'hombre':VOZ_M.test(k)?'mujer':''}
 function rankVoz(v,hombre){const l=String(v.lang||'').toLowerCase().replace('_','-'),nm=String(v.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''),uri=String(v.voiceURI||'');
  let s=l==='es-pe'?100:/^es-(419|us|mx|co|ec|bo|cl|ar|uy|py|ve|cr|pa|gt|hn|ni|sv|do|pr)$/.test(l)?70:l==='es-es'?5:35;
  if(/(enhanced|premium|mejorada|natural|neural|online|siri)/i.test(nm+' '+uri))s+=30;
  if(VOZ_RARA.test(nm+' '+uri))s-=60;
- const k=TTSN?uri+' '+nm:nm;
- if(VOZ_H.test(k))s+=hombre?40:-30;else if(VOZ_M.test(k))s+=hombre?-30:40;
+ const g=generoVoz(v);
+ if(g==='hombre')s+=hombre?40:-30;else if(g==='mujer')s+=hombre?-30:40;
  if(TTSN&&v.localService)s+=5;   
  return s}
 let VOCES_W=[],VOCES_N=null;
@@ -3023,8 +3025,9 @@ cargarVocesNativas(0);
 function vocesEs(){const hombre=A.voz.genero!=='mujer';const l=TTSN?(VOCES_N||[]):vocesWeb();
  return l.filter(v=>/^es([-_]|$)/i.test(v.lang)).sort((a,b)=>rankVoz(b,hombre)-rankVoz(a,hombre))}
 function vozElegida(){const l=vocesEs();return l.find(v=>v.voiceURI===A.voz.uri)||l[0]||null}
-function vozEtiqueta(v){if(!TTSN)return v.name+' ('+v.lang+')';const k=String(v.voiceURI||'')+' '+String(v.name||'');
- return (VOZ_H.test(k)?'Voz de hombre':VOZ_M.test(k)?'Voz de mujer':'Voz')+' · '+v.lang+' · '+String(v.voiceURI||'').replace(/^[a-z]{2}-[a-z]{2}-x-/i,'')+(v.localService===false?' (con internet)':'')}
+function vozEtiqueta(v){const g=generoVoz(v);
+ if(!TTSN){const n=String(v.name||'').replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*$/,'').trim()||String(v.name||'');return n+(g?' · '+g:'')+' · '+v.lang}
+ return (g==='hombre'?'Voz de hombre':g==='mujer'?'Voz de mujer':'Voz')+' · '+v.lang+' · '+String(v.voiceURI||'').replace(/^[a-z]{2}-[a-z]{2}-x-/i,'')+(v.localService===false?' (con internet)':'')}
 function paraVoz(t){return String(t||'').replace(/S\x2f\s?(\d[\d,]*)(?:\.(\d\d))?/g,(m,a,b)=>a.replace(/,/g,'')+(b&&b!=='00'?' con '+b:'')+' soles').replace(/\b1\x2f2"/g,'de media').replace(/\b3\x2f8"/g,'de tres octavos').replace(/\b1\x2f4"/g,'de un cuarto').replace(/\b5\x2f8"/g,'de cinco octavos').replace(/\b3\x2f4"/g,'de tres cuartos').replace(/(\d)"/g,'$1 pulgadas').replace(/\bNV-0*(\d+)/g,'nota $1').replace(/\bCOT-0*(\d+)/g,'cotización $1').replace(/[«»*_#•▪►✓✔]/g,'').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,'').replace(/(^|\n)\s*[-–]\s+/g,'$1').replace(/(\S?)\s*\n+\s*/g,(m,c)=>c?(/[.!?…,:;]/.test(c)?c+' ':c+'. '):' ').replace(/\.{4,}/g,'...').replace(/\bc\x2fu\b/g,'cada uno').replace(/\b1 und\./g,'1 unidad').replace(/\bund\./g,'unidades').replace(/\b1 kg\b/g,'1 kilo').replace(/\bkg\b/g,'kilos').replace(/(\d) m\b/g,'$1 metros').replace(/(\d) mm\b/g,'$1 milímetros').replace(/\s+·\s+/g,', ').replace(/(\S) x (\d)/g,'$1 por $2')}
 const nubeLista=()=>!!(S.srv&&S.cfg.ia&&S.cfg.ia.voz&&A.voz.nube!==false&&S.online!==false);
 
@@ -3247,15 +3250,15 @@ function rAsist(){asEstado();asCart();asLog();updMic();
 function rPanel(){asEstado();asCart();asLog();updMic();
  const ch=$('#asp-chips');if(ch&&!ch.childElementCount)ch.innerHTML=CHIPS().slice(0,4).map(x=>`<button class="chip" data-act="aschip" data-t="${esc(x)}">${esc(x)}<\/button>`).join('')}
 function abrirPanel(v){const p=$('#asp');if(!p)return;p.hidden=!v;document.body.classList.toggle('asp-on',!!v);if(v)rPanel()}
-function sheetVoz(){const vs=vocesEs(),cur=vozElegida(),ia=S.cfg.ia||{};
+function sheetVoz(){const vs=vocesEs(),cur=vozElegida(),ia=S.cfg.ia||{},sinH=vs.length>0&&!vs.some(v=>generoVoz(v)==='hombre');
  openSheet(`<form data-form="voz" style="display:grid;gap:12px">${head('Voz y nombre del asistente','Se guarda en este equipo')}
   <label class="fld">Nombre del asistente<input name="nombre" maxlength="20" value="${esc(A.voz.nombre||'Asistente')}" placeholder="Asistente"><\/label>
   <label class="ck"><input type="checkbox" name="hablar"${A.voz.hablar?' checked':''}> Responder en voz alta<\/label>
   <label class="fld">Voz<select name="genero"><option value="hombre"${A.voz.genero!=='mujer'?' selected':''}>De hombre<\/option><option value="mujer"${A.voz.genero==='mujer'?' selected':''}>De mujer<\/option><\/select><\/label>
   ${ia.voz?`<label class="ck"><input type="checkbox" name="nube"${A.voz.nube!==false?' checked':''}> Usar la voz natural de ${ia.vozProv==='openai'?'OpenAI':'Google'} (suena como una persona; usa internet)<\/label>`:''}
-  ${vs.length?`<label class="fld">Voz del equipo ${ia.voz?'<small>(si no hay internet)<\/small>':''}<select name="uri"><option value="">La más natural disponible<\/option>${vs.map(v=>`<option value="${esc(v.voiceURI)}"${A.voz.uri&&cur&&cur.voiceURI===v.voiceURI?' selected':''}>${esc(v.name)} (${esc(v.lang)})<\/option>`).join('')}<\/select><\/label>`:'<p class="sub">Este equipo no tiene voces en español instaladas.<\/p>'}
+  ${vs.length?`<label class="fld">Voz del equipo ${ia.voz?'<small>(si no hay internet)<\/small>':''}<select name="uri"><option value="">La más natural disponible<\/option>${vs.map(v=>`<option value="${esc(v.voiceURI)}"${A.voz.uri&&cur&&cur.voiceURI===v.voiceURI?' selected':''}>${esc(vozEtiqueta(v))}<\/option>`).join('')}<\/select><\/label>`:`<p class="sub">Este equipo no tiene voces en español instaladas.${ia.voz?'':' La voz natural sí funciona: el dueño la activa en Ajustes → Asistente con IA.'}<\/p>`}
+  ${sinH?`<p class="note" id="voz-sinh">${IOS&&!TTSN?'Apple solo deja a las páginas web usar las voces que trae el iPhone, y aquí todas son de mujer':'Este equipo no trae voz de hombre en español'}${ia.voz?'. Con internet habla la voz natural.':'. La voz natural sí tiene voz de hombre: el dueño la activa en Ajustes → Asistente con IA.'}<\/p>`:''}
   <label class="fld">Velocidad<input type="range" name="vel" min="0.8" max="1.15" step="0.05" value="${num(A.voz.vel)||0.95}"><\/label>
-  <p class="note">En iPhone hay voces mucho más naturales: Ajustes → Accesibilidad → Contenido leído → Voces → Español → descarga «Juan (Mejorada)» o «Jorge (Mejorada)» y elígela aquí.${ia.voz?'':' El dueño también puede activar la voz natural (OpenAI o Google) en Ajustes → Asistente con IA.'}<\/p>
   <div class="row"><button type="button" class="btn" data-act="vozprobar">${ic('vol')}Probar<\/button><button class="btn pri grow">Guardar<\/button><\/div><\/form>`,{type:'voz'})}
 function guardarVoz(f){const fd=new FormData(f);A.voz={...A.voz,hablar:!!fd.get('hablar'),uri:String(fd.get('uri')||''),vel:num(fd.get('vel'))||0.95,genero:fd.get('genero')==='mujer'?'mujer':'hombre',nube:fd.has('nube')?!!fd.get('nube'):A.voz.nube,nombre:String(fd.get('nombre')||'').trim().slice(0,20)||'Asistente'};LS.set('fn-voz',A.voz);updMic();rAsistSi()}
 
