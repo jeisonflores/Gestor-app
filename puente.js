@@ -61,6 +61,14 @@
   }
   // Boletas y facturas desde la caja: la función del servidor «sunat» (la misma de Comprobantes) arma el XML,
   // lo firma, lo envía a SUNAT y guarda el CDR. Responde { ok, comprobante | url } o { ok: false, error }.
+  // notas de crédito y débito de la sucursal entre dos instantes (ms), para que Reportes las reste o sume
+  window.__SB_NOTAS = function (desde, hasta) {
+    var dia = function (ms) { return new Date(Math.max(0, ms) - 5 * 3600e3).toISOString().slice(0, 10); };
+    return sb.from('comprobantes_electronicos').select('tipo, total, estado').eq('empresa_id', empresa).eq('sucursal_id', sucursal)
+      .in('tipo', ['07', '08']).not('estado', 'in', '("Rechazado","Anulado")')
+      .gte('fecha_emision', dia(desde)).lte('fecha_emision', dia(hasta - 1)).limit(5000)
+      .then(function (r) { if (r.error) throw r.error; return r.data || []; });
+  };
   window.__SB_SUNAT = function (accion, datos) {
     var cuerpo = Object.assign({ accion: accion, empresa: empresa, sucursal: sucursal }, datos || {});
     return sb.functions.invoke('sunat', { body: cuerpo }).then(function (r) {

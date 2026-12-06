@@ -52,3 +52,38 @@
 .emi-sp { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 4px solid #c7d7fe; border-top-color: var(--gx-cobalto, #1d4ed8); animation: emiGira .8s linear infinite; }
 .emi-sp.off { animation: none; border-color: #fcd34d; }
 @keyframes emiGira { to { transform: rotate(360deg); } }
+
+/* aviso de caja cerrada en Vender */
+.caja-aviso { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 10px 12px; border-radius: 14px;
+  background: #fff7ed; border: 1px solid #fdba74; color: #7c2d12; }
+.caja-aviso[hidden] { display: none; }
+.caja-aviso p { margin: 0; flex: 1; font-size: 14px; line-height: 1.35; }
+.caja-aviso .btn { flex: none; min-height: 44px; background: #b45309; border-color: #b45309; color: #fff; font-weight: 600; }
+
+/* venta completa: descuento por línea, tipo de IGV, desglose y observaciones */
+.ln .dsl { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: #475569; white-space: nowrap; }
+.ln .dsl .in-d { width: 52px; min-height: 40px; padding: 0 8px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 15px; text-align: right; background: #fff; }
+.ln .dsl .in-d:not(:placeholder-shown) { border-color: #047857; background: #ecfdf5; }
+.ln .dsl .in-d.need { border-color: #be123c; background: #fff1f2; }
+.pill.afe { font-size: 11px; }
+.pill.afe.a10 { background: #e8efff; color: #1d4ed8; }
+.pill.afe.a20 { background: #f3e8ff; color: #6d28d9; }
+.pill.afe.a30 { background: #f1f5f9; color: #334155; }
+.desg { display: grid; grid-template-columns: 1fr auto; row-gap: 3px; font-size: 14px; color: #475569; padding: 6px 2px 2px; }
+.desg[hidden] { display: none; }
+.desg b { font-weight: 600; color: #0f172a; text-align: right; }
+.desg b.dsc { color: #047857; }
+.fld.obs textarea { min-height: 44px; border: 1px solid #cbd5e1; border-radius: 12px; padding: 8px 10px; font: inherit; font-size: 15px; resize: vertical; }
+#pos-libre { flex: none; white-space: nowrap; }
+@media (max-width: 420px) { #pos-libre span { display: none; } }
+
+/* factura al crédito en la caja */
+.emi-cu { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--gx-linea, #e2e8f0); border-radius: 12px; background: #fff; }
+.emi-cu[hidden] { display: none; }
+.emi-cu > b { font-size: 13px; color: var(--gx-cobalto, #1d4ed8); }
+.emi-cug { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; }
+.emi-cug label { display: grid; gap: 2px; font-size: 12px; color: var(--mu, #475569); }
+.emi-cug select, .emi-cug input { min-height: 40px; padding: 6px 8px; border: 1px solid var(--gx-linea, #e2e8f0); border-radius: 10px; background: #fff; font: inherit; font-size: 14px; color: inherit; min-width: 0; }
+.emi-cul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 13px; }
+.emi-cul:empty { display: none; }
+.emi-cul li { display: flex; justify-content: space-between; gap: 8px; }
