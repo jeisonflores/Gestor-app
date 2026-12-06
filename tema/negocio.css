@@ -155,7 +155,9 @@ body[data-route=vender] .gx-3d, body[data-route=vender] .gx-flota { animation: n
 .ai .chip { color: var(--ink); border-color: var(--gx-linea); }
 .ai-f input, .ai-out { background: #f4f7fb; color: var(--ink); border-color: var(--gx-linea); }
 .toast { background: var(--gx-texto); color: #fff; }
-.asb { background: var(--gx-boton); color: #fff; box-shadow: 0 14px 28px -10px var(--gx-cobalto); }
+/* sin botón flotante del asistente: tapaba la vista y se presionaba sin querer. Se abre desde el menú
+   (Asistente) y desde Inicio. */
+.asb { display: none !important; }
 .sheet { border-radius: 22px 22px 0 0; }
 @media (min-width: 700px) { .sheet { border-radius: 22px; } }
 .g-nueva { background: var(--gx-cobalto); color: #fff; }
