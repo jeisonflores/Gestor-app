@@ -161,3 +161,97 @@ body[data-route=vender] .gx-3d, body[data-route=vender] .gx-flota { animation: n
 .sheet { border-radius: 22px 22px 0 0; }
 @media (min-width: 700px) { .sheet { border-radius: 22px; } }
 .g-nueva { background: var(--gx-cobalto); color: #fff; }
+
+/* =====================================================================================================
+   Pulido multiplataforma (2026-12-06): Android, iPhone y PC
+   ===================================================================================================== */
+
+/* ---------- paleta fija: el antiguo «Color del sistema» de la ferretería ya no pinta nada de naranja ---------- */
+:root {
+  --or: var(--gx-cobalto) !important;
+  --orl: var(--gx-cobalto) !important;
+  --ort: var(--gx-cobalto) !important;
+  --orb: var(--gx-celeste-fondo) !important;
+  --onor: #ffffff !important;
+}
+.card:has(#aj-color) { display: none; }
+
+/* ---------- barra de arriba: una sola línea, botón «volver a mi cuenta» visible ---------- */
+header.top.top { padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); }
+.brand { min-width: 0; }
+.brand > span, .brand > div { min-width: 0; }
+.brand b { display: block; }
+.brand b, .brand small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-in .sb-volver {
+  width: 44px; height: 44px; margin-right: 2px; border-radius: 12px;
+  background: var(--gx-celeste-fondo); color: var(--gx-cobalto); font: 700 30px/1 system-ui, sans-serif;
+}
+.top-in .sb-volver:hover { background: #dbe6ff; }
+/* celulares angostos: el botón «‹» ya ocupa la izquierda; el logo se oculta para que el nombre entre completo */
+@media (max-width: 420px) {
+  .top-in { gap: 8px; }
+  .top-in .logo { display: none; }
+  .brand b { font-size: 19px; }
+}
+.top .me { min-height: 44px; min-width: 44px; justify-content: center; border-radius: 12px; }
+
+/* ---------- cifras: completas, en una línea y alineadas (gx.js las achica si no entran) ---------- */
+.num, .kpi b, .tag .tp, .tot b, .vc .t, .vc .h, .ln-s, .pbig b, .facts dd, .rcpt .rl b, .cartbar b, .tbl .r, .hb b, .li2 b, .rk .q { font-variant-numeric: tabular-nums; }
+.kpi b { overflow: hidden; }
+.tag .tp { white-space: nowrap; overflow: hidden; }
+.tag .tp small { display: block; margin-top: 3px; }
+.tot { gap: 12px; }
+.tot span { flex: none; }
+.tot b { flex: 1 1 auto; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; }
+.vc .t { overflow: hidden; }
+/* hora de cada venta en una línea */
+.vc > button { grid-template-columns: auto minmax(0, 1fr) auto; }
+.vc .h { white-space: nowrap; font-size: 14px; }
+/* etiqueta «Sin boleta/factura» sin cortarse en la lista de ventas */
+.vc .d small { white-space: normal; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.vc .d small .pill { white-space: nowrap; }
+
+/* barra de la venta (celular): total en su propia línea, completo */
+@media (max-width: 899px) {
+  .cartbar { min-height: 64px; bottom: var(--gx-tabbar, calc(80px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))); }
+  .cartbar #cb-t { flex: 1 1 auto; min-width: 0; display: block; line-height: 1.2; font-size: 14px; }
+  .cartbar b { display: block; white-space: nowrap; overflow: hidden; font-size: 22px; line-height: 1.15; }
+  .cartbar .btn { flex: none; }
+  body[data-route=vender] main { padding-bottom: calc(184px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
+}
+
+/* ---------- PC: el menú lateral nunca se corta en pantallas bajas ---------- */
+@media (min-width: 900px) {
+  .rail { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  main { margin-inline: auto; width: 100%; }
+}
+@media (min-width: 1600px) {
+  main { max-width: 1440px; }
+}
+
+/* ---------- toques cómodos en celular y tablet (mínimo 44 × 44 px) ---------- */
+@media (pointer: coarse), (max-width: 899px) {
+  .chip, .btn.sm, .pays .chip { min-height: 44px; }
+  .icbtn { width: 44px; height: 44px; }
+  .qty button { width: 44px; height: 44px; }
+  .qty input { min-height: 44px; }
+  .ln-t button { min-width: 40px; min-height: 40px; display: grid; place-items: center; margin: -8px -8px 0 0; }
+  .chip.vchip { display: inline-flex; align-items: center; gap: 2px; padding-right: 2px; }
+  .chip.vchip button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: inherit; border-radius: 99px; }
+  .itm button { min-width: 44px; min-height: 44px; }
+  button.li2, .rk { min-height: 44px; }
+  .top .brand { min-height: 44px; }
+  a.lk { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+  .ch { margin-bottom: 4px; }
+  /* separa los botones que no se deben tocar por error */
+  .tk-f .row { gap: 12px; }
+}
+
+/* ---------- con el teclado abierto: sin barras fijas encima del campo ---------- */
+body.gx-teclado .tabbar, body.gx-teclado .cartbar { display: none !important; }
+body.gx-teclado main { padding-bottom: 24px !important; }
+html { scroll-padding-top: calc(80px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))); scroll-padding-bottom: calc(150px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
+
+/* ---------- avisos: uno a la vez, encima del menú de abajo y sin tapar los botones ---------- */
+.toast { text-align: center; line-height: 1.35; width: max-content; max-width: min(520px, calc(100vw - 32px)); pointer-events: none; }
+@media (min-width: 900px) and (pointer: fine) { a.lk { display: inline-flex; align-items: center; min-height: 36px; } }

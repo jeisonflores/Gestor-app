@@ -149,7 +149,96 @@
     }
   }
 
-  window.GX = { higgs: higgs, videoFijo: videoFijo };
+  // ---------- cifras que siempre entran en su tarjeta ----------
+  // Montos grandes (S/ 115,602.30) se achican lo justo para entrar completos en su tarjeta o botón, sin cortarse
+  // ni partirse en dos líneas. Se revisa al dibujar, al girar el celular y al cambiar el tamaño de la ventana.
+  var CIFRAS = '.kpi b, .tag .tp, .tot b, .pbig b, .vc .t, .cartbar b, .cash .vu b, .facts dd, .rcpt .rt, .orbe-card b.cifra, [data-cifra]';
+  var MIN_PX = 13;
+  // por tandas (todas las lecturas juntas y luego todas las escrituras) para no trabar la caja
+  function ajustarTodas(ls) {
+    var i, e, m = [];
+    for (i = 0; i < ls.length; i++) if (ls[i].style.fontSize) ls[i].style.fontSize = '';
+    for (i = 0; i < ls.length; i++) {
+      e = ls[i];
+      if (!e.offsetParent) continue;
+      var ancho = e.clientWidth;
+      if (ancho && e.scrollWidth > ancho + 0.5) m.push([e, ancho, e.scrollWidth, parseFloat(getComputedStyle(e).fontSize) || 16]);
+    }
+    for (i = 0; i < m.length; i++) m[i][0].style.fontSize = Math.max(MIN_PX, Math.floor(m[i][3] * m[i][1] / m[i][2] * 10) / 10) + 'px';
+    // repaso fino (raro): el texto pequeño (S/, «/ und.») no siempre se achica en la misma proporción
+    for (var k = 0; k < 4 && m.length; k++) {
+      m = m.filter(function (x) { return x[0].scrollWidth > x[0].clientWidth + 0.5 && parseFloat(x[0].style.fontSize) > MIN_PX; });
+      for (i = 0; i < m.length; i++) m[i][0].style.fontSize = Math.max(MIN_PX, parseFloat(m[i][0].style.fontSize) - 1) + 'px';
+    }
+  }
+  var pendiente = 0;
+  function ajustarCifras() {
+    if (pendiente) return;
+    pendiente = requestAnimationFrame(function () {
+      pendiente = 0;
+      ajustarTodas(document.querySelectorAll(CIFRAS));
+    });
+  }
+  function vigilarCifras() {
+    if (window.MutationObserver) {
+      new MutationObserver(ajustarCifras).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+    window.addEventListener('resize', ajustarCifras, { passive: true });
+    window.addEventListener('orientationchange', ajustarCifras);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustarCifras);
+    ajustarCifras();
+  }
+
+  // ---------- teclado del celular ----------
+  // Con el teclado abierto se esconden el menú inferior y la barra de la venta (no tapan el campo) y el campo
+  // con el cursor se centra en lo que queda de pantalla.
+  function vigilarTeclado() {
+    var vv = window.visualViewport;
+    var escribiendo = function (t) {
+      return t && t.matches && t.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]),textarea,select');
+    };
+    var alto0 = vv ? vv.height : window.innerHeight;
+    var revisar = function () {
+      var alto = vv ? vv.height : window.innerHeight;
+      if (alto > alto0) alto0 = alto;
+      var abierto = escribiendo(document.activeElement) && alto < alto0 - 120;
+      document.body.classList.toggle('gx-teclado', !!abierto);
+    };
+    if (vv) vv.addEventListener('resize', revisar);
+    window.addEventListener('resize', revisar);
+    window.addEventListener('orientationchange', function () { alto0 = 0; setTimeout(revisar, 400); });
+    document.addEventListener('focusin', function (ev) {
+      if (!escribiendo(ev.target) || !matchMedia('(pointer: coarse)').matches) return;
+      setTimeout(function () {
+        revisar();
+        var t = ev.target;
+        if (document.activeElement !== t || !t.getBoundingClientRect) return;
+        var r = t.getBoundingClientRect();
+        var alto = vv ? vv.height : window.innerHeight;
+        if (r.top < 70 || r.bottom > alto - 20) t.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }, 350);
+    });
+    document.addEventListener('focusout', function () { setTimeout(revisar, 120); });
+  }
+
+  // la barra de la venta va justo encima del menú inferior, mida lo que mida (fuente, áreas seguras)
+  function medirMenu() {
+    var t = document.querySelector('.tabbar');
+    if (!t) return;
+    var poner = function () {
+      var h = t.offsetHeight;
+      if (h) document.documentElement.style.setProperty('--gx-tabbar', h + 'px');
+    };
+    poner();
+    window.addEventListener('resize', poner, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(poner).observe(t);
+  }
+
+  function arrancar() { vigilarCifras(); vigilarTeclado(); medirMenu(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar);
+  else arrancar();
+
+  window.GX = { higgs: higgs, videoFijo: videoFijo, ajustarCifras: ajustarCifras };
   if (document.documentElement.hasAttribute('data-gx-negocio')) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', negocio);
     else negocio();
