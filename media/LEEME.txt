@@ -1,0 +1,7 @@
+Espacio para el video o avatar de Higgsfield AI (aparece en Inicio de la app y en Inicio del negocio).
+
+Pon aquí el archivo con este nombre exacto:
+  higgsfield.mp4   (H.264, 16:9, sin sonido o con sonido que no se usa, idealmente menos de 4 MB)
+  higgsfield.webm  (opcional, se usa primero si está)
+
+Se reproduce en bucle y en silencio. Si no hay archivo, se ve el recuadro de espera.

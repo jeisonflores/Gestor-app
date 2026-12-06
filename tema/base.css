@@ -1,0 +1,119 @@
+/* Gestor · tema claro "Aurora Clara" (aprobado el 2026-12-06). Lo usan la app (index.html) y la pantalla
+   del negocio (negocio.html). Fondo claro blanco/gris perla, azul cobalto + verde esmeralda, contraste alto
+   para leer al sol. Las fuentes van dentro de la app (sin internet también se ven). */
+@font-face {
+  font-family: "Inter";
+  src: url("./fuentes/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("./fuentes/space-grotesk.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  /* paleta definitiva: un solo token por color */
+  --gx-cobalto: #1d4ed8;
+  --gx-cobalto-2: #2563eb;
+  --gx-cobalto-osc: #1e3a8a;
+  --gx-celeste: #38bdf8;
+  --gx-celeste-2: #0ea5e9;
+  --gx-celeste-fondo: #e8efff;
+  --gx-esmeralda: #047857;
+  --gx-esmeralda-fondo: #ecfdf5;
+  --gx-pendiente: #b45309;
+  --gx-pendiente-fondo: #fff7ed;
+  --gx-alerta: #be123c;
+  --gx-alerta-fondo: #fff1f2;
+  --gx-texto: #0b1b3a;
+  --gx-texto-2: #475569;
+  --gx-blanco: #ffffff;
+  --gx-perla: #f6f8fb;
+  --gx-perla-2: #f1f4f8;
+  --gx-linea: #e2e8f0;
+  --gx-titulos: "Space Grotesk", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --gx-texto-f: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* vidrio y profundidad */
+  --gx-vidrio: rgb(255 255 255 / 82%);
+  --gx-sombra: 0 28px 50px -28px rgb(29 78 216 / 30%), 0 2px 6px rgb(15 23 42 / 5%), inset 0 1px 0 #fff;
+  --gx-sombra-alta: 0 36px 60px -28px rgb(29 78 216 / 45%), 0 2px 6px rgb(15 23 42 / 5%);
+  --gx-aurora:
+    radial-gradient(900px 600px at 85% -10%, rgb(14 165 233 / 13%), transparent 60%),
+    radial-gradient(700px 500px at 10% 110%, rgb(16 185 129 / 9%), transparent 60%),
+    linear-gradient(180deg, #ffffff, #f1f4f8);
+  --gx-boton: linear-gradient(135deg, #1d4ed8, #2563eb);
+  color-scheme: light;
+}
+
+/* ---------- espacio para el video o avatar de Higgsfield AI (16:9) ---------- */
+.gx-higgs {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: stretch;
+  padding: 18px;
+  border-radius: 22px;
+  border: 1px solid var(--gx-linea);
+  background: linear-gradient(135deg, #eaf1ff, #e7f7fd);
+  box-shadow: var(--gx-sombra);
+  color: var(--gx-texto);
+  font-family: var(--gx-texto-f);
+}
+.gx-higgs-v {
+  position: relative;
+  flex: 1 1 260px;
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 75%);
+}
+.gx-higgs-v video {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none;
+}
+.gx-higgs.con-video .gx-higgs-v video { display: block; }
+.gx-higgs.con-video .gx-higgs-ph { display: none; }
+.gx-higgs-ph {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  border: 2px dashed #93b4f5; border-radius: 18px; text-align: center; padding: 12px;
+}
+.gx-higgs-ph svg { width: 44px; height: 44px; }
+.gx-higgs-ph strong { font-size: 15px; }
+.gx-higgs-ph span { font-size: 13px; color: var(--gx-cobalto); font-weight: 600; }
+.gx-higgs-t {
+  flex: 1 1 220px; display: flex; flex-direction: column; justify-content: center; gap: 10px;
+}
+.gx-higgs-t .gx-pill {
+  align-self: flex-start; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px;
+  background: #dbeafe; color: var(--gx-cobalto-osc);
+}
+.gx-higgs-t p {
+  margin: 0; font-family: var(--gx-titulos); font-size: clamp(19px, 2.4vw, 24px); line-height: 1.25; font-weight: 600;
+}
+.gx-higgs-t a {
+  align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px;
+  border-radius: 12px; background: var(--gx-esmeralda); color: #fff; font-weight: 700; font-size: 15px; text-decoration: none;
+}
+
+/* ---------- tarjetas 3D: inclinación suave que sigue al dedo o al mouse ---------- */
+.gx-3d {
+  transform: perspective(900px) rotateX(var(--gx-rx, 3deg)) rotateY(var(--gx-ry, -4deg)) translateY(var(--gx-ty, 0));
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+  will-change: transform;
+}
+.gx-3d.gx-activa { --gx-ty: -6px; box-shadow: var(--gx-sombra-alta) !important; }
+@keyframes gx-flota { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+.gx-flota { animation: gx-flota 6s ease-in-out infinite; }
+.gx-flota:nth-child(2) { animation-delay: -1.5s; }
+.gx-flota:nth-child(3) { animation-delay: -3s; }
+.gx-flota:nth-child(4) { animation-delay: -4.5s; }
+@keyframes gx-orbe { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-10px) rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .gx-3d { transform: none !important; transition: none !important; }
+  .gx-flota { animation: none !important; }
+}

@@ -1,0 +1,161 @@
+/* Gestor · tema claro 3D para la pantalla del negocio (negocio.html): Inicio, Vender (caja), Stock (inventario),
+   Cotizaciones, Caja, Reportes, Ajustes y las demás. Se carga DESPUÉS de los estilos de la pantalla, así que
+   solo cambia colores, fuentes y profundidad: la distribución y el funcionamiento son los mismos.
+   Siempre claro (aunque el teléfono esté en modo oscuro), para leer bien al sol. */
+:root, :root[data-theme=dark], :root[data-theme=light] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --sf: #f4f7fb;
+  --sf2: #e8eef6;
+  --ln: var(--gx-linea);
+  --ink: var(--gx-texto);
+  --mu: var(--gx-texto-2);
+  --or: var(--gx-cobalto);
+  --orl: var(--gx-cobalto);
+  --ort: var(--gx-cobalto);
+  --orb: var(--gx-celeste-fondo);
+  --onor: #ffffff;
+  --on: #ffffff;
+  --hd: #ffffff;
+  --ok: var(--gx-esmeralda);
+  --wa: var(--gx-pendiente);
+  --bd: var(--gx-alerta);
+  --okb: var(--gx-esmeralda-fondo);
+  --wab: var(--gx-pendiente-fondo);
+  --bdb: var(--gx-alerta-fondo);
+  --fd: var(--gx-titulos);
+  --ft: var(--gx-texto-f);
+}
+body {
+  background: var(--gx-aurora);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--ft);
+}
+h1, h2, h3 { letter-spacing: -0.02em; }
+
+/* ---------- barra superior: vidrio blanco ---------- */
+.top {
+  background: rgb(255 255 255 / 86%);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: var(--ink);
+  border-bottom: 1px solid var(--gx-linea);
+}
+.brand small, .sync { color: var(--mu); }
+.me { color: var(--ink); border-color: var(--gx-linea); background: #fff; }
+.lockb { color: var(--mu); border-color: var(--gx-linea); }
+.logo { background: linear-gradient(135deg, var(--gx-cobalto), var(--gx-celeste)); border-radius: 12px; box-shadow: 0 8px 20px -8px var(--gx-cobalto); color: #fff; }
+.logo.img { background: #fff; }
+.logo:not(.img) svg path[fill="#17120e"] { fill: #fff; }
+.logo:not(.img) svg circle { fill: var(--gx-cobalto); }
+.tape { height: 3px; background: linear-gradient(90deg, var(--gx-cobalto), var(--gx-celeste), var(--gx-esmeralda)); }
+
+/* ---------- menú lateral y menú inferior ---------- */
+@media (min-width: 900px) {
+  .rail {
+    background: rgb(255 255 255 / 72%);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    border-right: 1px solid var(--gx-linea);
+  }
+  .rail a, .rail button.rl { color: #334155; border-radius: 14px; }
+  .rail a:hover, .rail button.rl:hover { background: #eef3ff; }
+  .rail [aria-current=page] { background: var(--gx-celeste-fondo); color: var(--gx-cobalto); box-shadow: none; }
+  .rail .sell { background: var(--gx-boton); color: #fff; box-shadow: 0 14px 28px -12px var(--gx-cobalto); }
+  .rail .sell:hover { background: var(--gx-boton) !important; }
+}
+.tabbar { background: rgb(255 255 255 / 92%); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top-color: var(--gx-linea); }
+.tabbar [aria-current=page] { color: var(--gx-cobalto); }
+.tabbar .sell { color: var(--mu); }
+.tabbar .sell[aria-current=page] { color: var(--gx-cobalto); }
+.tabbar .sell span.ico, .tabbar .sell .ic { color: #fff !important; }
+.tabbar .sell span.ico { background: var(--gx-boton); box-shadow: 0 8px 18px -8px var(--gx-cobalto); }
+
+/* ---------- tarjetas de vidrio ---------- */
+.card {
+  background: var(--gx-vidrio);
+  border: 1px solid var(--gx-linea);
+  border-radius: 22px;
+  box-shadow: var(--gx-sombra);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.kpi {
+  position: relative;
+  overflow: hidden;
+  background: var(--gx-vidrio);
+  border: 1px solid var(--gx-linea);
+  border-radius: 20px;
+  box-shadow: var(--gx-sombra);
+}
+.kpi b { font-family: var(--gx-titulos); letter-spacing: -0.02em; }
+/* la KPI principal ("Ventas de hoy", "Debe haber en caja") lleva el orbe 3D */
+.kpi.lead { background: var(--gx-vidrio); color: var(--ink); }
+.kpi.lead span, .kpi.lead small { color: var(--mu); }
+.kpi.lead b { color: var(--gx-cobalto-osc); position: relative; }
+.kpi.lead::after {
+  content: "";
+  position: absolute; right: -34px; top: -34px; width: 80px; height: 80px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0, #7dd3fc 20%, #2563eb 62%, #1e3a8a 100%);
+  box-shadow: 0 30px 50px -14px rgb(37 99 235 / 55%);
+  animation: gx-orbe 6s ease-in-out infinite;
+  pointer-events: none;
+  opacity: 0.92;
+}
+.kpi.lead > * { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .kpi.lead::after { animation: none; } }
+#gx-higgs-neg { margin-bottom: 16px; }
+
+/* ---------- botones y controles ---------- */
+.btn { border-radius: 12px; }
+.btn.pri { background: var(--gx-boton); border-color: transparent; color: #fff; box-shadow: 0 12px 24px -14px var(--gx-cobalto); }
+.btn.pri:hover { background: var(--gx-boton); filter: brightness(1.06); }
+.btn.ghost { color: var(--gx-cobalto); }
+.chip[aria-pressed=true], .seg button[aria-pressed=true] { background: var(--gx-cobalto); border-color: var(--gx-cobalto); color: #fff; }
+input:focus, select:focus, textarea:focus { border-color: var(--gx-cobalto); box-shadow: 0 0 0 3px rgb(29 78 216 / 16%); outline: none; }
+.quick button { background: var(--gx-vidrio); border-color: var(--gx-linea); border-radius: 16px; box-shadow: 0 14px 28px -22px rgb(29 78 216 / 45%); }
+.quick button:hover { background: #fff; }
+.quick .ic { color: var(--gx-cobalto); }
+.bar i, .hb .tr i { background: linear-gradient(180deg, var(--gx-cobalto-2), var(--gx-celeste)); }
+.tbl th { border-bottom-color: var(--gx-linea); }
+.rgrp h3 { border-bottom-color: var(--gx-cobalto); }
+.cjl .tt { border-top-color: var(--gx-cobalto); }
+.share .wa { color: #06210f; }
+
+/* ---------- caja (Vender): sin animaciones, rápida; cobrar en verde esmeralda ---------- */
+.tag { background: #fff; border-color: var(--gx-linea); border-radius: 16px; box-shadow: 0 10px 22px -20px rgb(15 23 42 / 40%); }
+.tag:hover { border-color: var(--gx-cobalto); box-shadow: 0 0 0 1px var(--gx-cobalto); }
+.tag .tp { color: var(--ink); }
+.tag .inc { background: var(--gx-cobalto); color: #fff; }
+.ticket {
+  background: rgb(255 255 255 / 94%);
+  border: 1px solid var(--gx-linea);
+  border-top: 4px solid var(--gx-cobalto);
+  border-radius: 20px;
+  box-shadow: var(--gx-sombra);
+}
+.tk-f { background: #f4f7fb; border-radius: 0 0 20px 20px; }
+.tot b { color: var(--ink); }
+#tk-sell { background: var(--gx-esmeralda); border-color: var(--gx-esmeralda); color: #fff; box-shadow: 0 12px 24px -12px var(--gx-esmeralda); font-size: 17px; min-height: 52px; }
+#tk-sell:hover { background: #036b4d; filter: none; }
+#tk-sell:disabled { background: #94a3b8; border-color: #94a3b8; box-shadow: none; }
+.cash .vu b { color: var(--gx-esmeralda); }
+.qty button { background: #eef3ff; color: var(--gx-cobalto); }
+@media (max-width: 899px) {
+  .cartbar { background: var(--gx-cobalto); color: #fff; box-shadow: 0 -10px 30px -14px rgb(29 78 216 / 60%); }
+  .cartbar b { color: #fff; }
+  .cartbar .btn.pri { background: var(--gx-esmeralda); }
+  .ticket { border-radius: 0; }
+}
+body[data-route=vender] .gx-3d, body[data-route=vender] .gx-flota { animation: none; transform: none; }
+
+/* ---------- avisos, asistente, ventanas ---------- */
+.ai { background: var(--gx-vidrio); color: var(--ink); border-color: var(--gx-linea); }
+.ai .chip { color: var(--ink); border-color: var(--gx-linea); }
+.ai-f input, .ai-out { background: #f4f7fb; color: var(--ink); border-color: var(--gx-linea); }
+.toast { background: var(--gx-texto); color: #fff; }
+.asb { background: var(--gx-boton); color: #fff; box-shadow: 0 14px 28px -10px var(--gx-cobalto); }
+.sheet { border-radius: 22px 22px 0 0; }
+@media (min-width: 700px) { .sheet { border-radius: 22px; } }
+.g-nueva { background: var(--gx-cobalto); color: #fff; }
