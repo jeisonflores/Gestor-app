@@ -176,24 +176,34 @@ body[data-route=vender] .gx-3d, body[data-route=vender] .gx-flota { animation: n
 }
 .card:has(#aj-color) { display: none; }
 
-/* ---------- barra de arriba: una sola línea, botón «volver a mi cuenta» visible ---------- */
+/* ---------- barra de arriba: una sola línea; tu nombre (a la derecha) abre «Mi cuenta» ---------- */
 header.top.top { padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); }
 .brand { min-width: 0; }
 .brand > span, .brand > div { min-width: 0; }
 .brand b { display: block; }
 .brand b, .brand small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.top-in .sb-volver {
-  width: 44px; height: 44px; margin-right: 2px; border-radius: 12px;
-  background: var(--gx-celeste-fondo); color: var(--gx-cobalto); font: 700 30px/1 system-ui, sans-serif;
-}
-.top-in .sb-volver:hover { background: #dbe6ff; }
-/* celulares angostos: el botón «‹» ya ocupa la izquierda; el logo se oculta para que el nombre entre completo */
 @media (max-width: 420px) {
   .top-in { gap: 8px; }
-  .top-in .logo { display: none; }
   .brand b { font-size: 19px; }
 }
-.top .me { min-height: 44px; min-width: 44px; justify-content: center; border-radius: 12px; }
+.top .me { min-height: 44px; min-width: 44px; justify-content: center; border-radius: 999px; padding: 4px 14px 4px 5px; }
+.top .me:hover { background: var(--gx-celeste-fondo); }
+.top .me .me-av {
+  display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--gx-cobalto); color: #fff; font-size: 14px; font-weight: 800; letter-spacing: .02em;
+}
+.top .me .me-av .ic { width: 19px; height: 19px; }
+/* celular: solo el círculo con tus iniciales */
+@media (max-width: 480px) { .top .me { padding: 4px; border-color: transparent; background: none; } }
+
+/* con cuentas, la clave de dueño, el color y la lista de vendedores no se usan (cada uno entra con su correo y su rol) */
+.ajg > div:has(#aj-pin) { display: none; }
+
+/* «Más opciones» agrupado: boletas y guías, tu negocio, tu cuenta */
+.more .more-g { margin: 18px 0 2px; padding: 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mu); }
+.more .more-g:first-child { margin-top: 2px; }
+.more button > span { display: grid; gap: 2px; text-align: left; }
+.more button small { font-size: 14px; font-weight: 500; color: var(--mu); }
 
 /* ---------- cifras: completas, en una línea y alineadas (gx.js las achica si no entran) ---------- */
 .num, .kpi b, .tag .tp, .tot b, .vc .t, .vc .h, .ln-s, .pbig b, .facts dd, .rcpt .rl b, .cartbar b, .tbl .r, .hb b, .li2 b, .rk .q { font-variant-numeric: tabular-nums; }

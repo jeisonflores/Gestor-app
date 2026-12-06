@@ -1479,13 +1479,17 @@ function applyCfg(){
  const c=COLORS[S.cfg.color]||COLORS.naranja,st=document.documentElement.style,ld=a=>`light-dark(${a[0]},${a[1]})`;
  st.setProperty('--or',ld(c.or));st.setProperty('--ort',ld(c.ort));st.setProperty('--orb',ld(c.orb));st.setProperty('--onor',ld(c.on));st.setProperty('--orl',c.or[1]);
  $('#b-name').textContent=S.cfg.nombre||NOMBRE0();
- $('#b-sub').textContent=G?(S.cfg.sucursal?'Sucursal '+S.cfg.sucursal+' · ':'')+'Gestor':(S.cfg.sucursal?'Sucursal '+S.cfg.sucursal:'Sucursal')+' · Ventas e inventario';
+ const sn=String(S.cfg.sucursal||'').trim();$('#b-sub').textContent=G?(sn?'Sucursal '+sn+' · ':'')+'Gestor':SB?(sn?(/^sucursal\b/i.test(sn)?sn:'Sucursal '+sn):'Local principal'):(sn?'Sucursal '+sn:'Sucursal')+' · Ventas e inventario';
  if(G){document.title=(S.cfg.nombre?S.cfg.nombre+' · ':'')+'Gestor';const br=$('.brand');if(br)br.setAttribute('aria-label',(S.cfg.nombre||'Gestor')+', inicio')}
  const lg=$('#logo');lg.innerHTML=logoHtml();lg.classList.toggle('img',!!(S.logo&&S.logo.data));
  updLock();updYo();
 }
 function updLock(){const b=$('#lockb');if(!b)return;b.hidden=!S.cfg.hasPin;b.innerHTML=ic(S.pin?'unlock':'lock');b.title=S.pin?'Modo dueño activo (toca para salir)':'Entrar como dueño';b.classList.toggle('on',!!S.pin)}
-function updYo(){const b=$('#me');if(!b)return;b.innerHTML=`${ic('user')}<span><\/span>`;$('span',b).textContent=S.yo||'¿Quién eres?'}
+function updYo(){const b=$('#me');if(!b)return;
+ 
+ if(SB){const n=String(S.yo||'').trim(),ini=n.split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
+  b.innerHTML=`<b class="me-av" aria-hidden="true">${ini?esc(ini):ic('user')}<\/b><span><\/span>`;$('span',b).textContent=n||'Mi cuenta';b.setAttribute('aria-label','Mi cuenta'+(n?': '+n:''));b.title='Mi cuenta';return}
+ b.innerHTML=`${ic('user')}<span><\/span>`;$('span',b).textContent=S.yo||'¿Quién eres?'}
 
  
 function rInicio(){
@@ -2070,7 +2074,16 @@ function preciosPrev(f){
 }
 
  
-function sheetMore(){openSheet(`${head('Más opciones')}<div class="more">${[['asist','bot','Asistente'],['cotiz','quote','Cotizaciones'],['clientes','users','Clientes y fiados'],['caja','cash','Caja'],['compras','truck','Compras'],['provs','factory','Proveedores'],['gastos','wallet','Gastos'],['kardex','list','Kárdex'],['reportes','chart','Reportes'],['ajustes','gear','Ajustes'],['ayuda','help','Ayuda']].map(([r,i,l])=>`<button data-act="go" data-r="${r}">${ic(i)}${esc(l)}<\/button>`).join('')}${SB?`<button data-act="emiir" data-r="comprobantes">${ic('receipt')}Comprobantes SUNAT<\/button><button data-act="emiir" data-r="indicadores">${ic('chart')}Indicadores del día<\/button>`:''}<button data-act="export">${ic('dl')}Descargar Excel<\/button><\/div>`,{type:'more'})}
+function sheetMore(){
+ const go=([r,i,l])=>`<button data-act="go" data-r="${r}">${ic(i)}${esc(l)}<\/button>`,xl=`<button data-act="export">${ic('dl')}Descargar Excel<\/button>`;
+ const NEG=[['asist','bot','Asistente'],['cotiz','quote','Cotizaciones'],['clientes','users','Clientes y fiados'],['caja','cash','Caja'],['compras','truck','Compras'],['provs','factory','Proveedores'],['gastos','wallet','Gastos'],['kardex','list','Kárdex'],['reportes','chart','Reportes']],AJ=[['ajustes','gear','Ajustes'],['ayuda','help','Ayuda']];
+ 
+ const sb=([r,i,l,d])=>`<button data-act="emiir" data-r="${r}">${ic(i)}<span>${esc(l)}${d?`<small>${esc(d)}<\/small>`:''}<\/span><\/button>`,g=t=>`<p class="more-g">${esc(t)}<\/p>`;
+ const body=SB?g('Boletas, facturas y guías')+[['comprobantes','receipt','Comprobantes SUNAT'],['guias','route','Guías de remisión'],['indicadores','chart','Indicadores del día']].map(sb).join('')
+  +g('Tu negocio')+NEG.map(go).join('')
+  +g('Tu cuenta')+sb(['cuenta','user','Mi cuenta','Tus datos, empresa y sucursal'])+AJ.map(go).join('')+xl
+  :[...NEG,...AJ].map(go).join('')+xl;
+ openSheet(`${head('Más opciones')}<div class="more">${body}<\/div>`,{type:'more'})}
 
  
 const formFail=(f,m)=>{const e=$('.err',f);if(e){e.textContent=m;e.hidden=false}else toast(m,true)};
@@ -2160,7 +2173,7 @@ function doSell(force){
  if(cred&&!(S.cli&&S.cli.id)){sheetCliPick();toast('Para vender al crédito elige un cliente guardado.',true);return}
  const ac=cred?n0(num($('#tk-ac').value)):0;if(ac>T.t)return toast('Lo de a cuenta no puede ser mayor al total.',true);
  if(T.over.length&&!force){confirmSheet('Más de lo que hay en stock',`${esc(T.over.map(p=>p.nombre+' (hay '+Q(p.s)+' '+uL(p.unidad,p.s)+')').join(', '))}. Si el conteo está mal, luego corrígelo con un ajuste. ¿Registrar la venta igual?`,'Registrar igual','sellf');return}
- if(!S.yo){S.afterYo=()=>doSell(true);sheetYo();return}
+ if(!S.yo){if(SB&&window.__SB_YO){sbYo().then(n=>{if(n)doSell(true);else{S.afterYo=()=>doSell(true);sheetYo()}});return}S.afterYo=()=>doSell(true);sheetYo();return}
  const items=S.cart.map(c=>{const p=c.p?D.all.get(c.p):null;const it={p:c.libre?'':c.p,n:p?p.nombre:c.n,u:p?p.unidad:c.u,q:r3(num(c.q)),pv:r2(num(c.pv)),pc:p&&p.pc!=null?p.pc:null};
   if(SB){const d=dPct(c);if(d>0){it.d=r2(d);it.pvn=pvNet(c)}if(c.libre){it.libre=true;it.afe=c.afe||'10'}}return it});
  const rec=S.pay==='Efectivo'?num($('#tk-rec').value):null;
@@ -2180,7 +2193,7 @@ function doSell(force){
 async function doCot(){
  const T=cartTotals();if(!T.ok||S.busy)return;
  if(needNet())return;
- if(!S.yo){S.afterYo=()=>doCot();sheetYo();return}
+ if(!S.yo){if(SB&&window.__SB_YO){sbYo().then(n=>{if(n)doCot();else{S.afterYo=()=>doCot();sheetYo()}});return}S.afterYo=()=>doCot();sheetYo();return}
  const val=Math.round(n0(num($('#tk-val').value))||S.cfg.validez||7);if(val<1||val>365)return toast('La validez va de 1 a 365 días.',true);
  const q={id:S.cot&&!S.cot.convertir?S.cot.id:uid('q'),clienteId:S.cli&&S.cli.id||'',cliente:S.cli?S.cli.nombre:'',validez:val,notas:$('#tk-notas').value.trim(),vendedor:S.yo,
   items:S.cart.map(c=>c.libre?{p:'',n:c.n,u:c.u,q:r3(num(c.q)),pv:r2(num(c.pv))}:{p:c.p,q:r3(num(c.q)),pv:r2(num(c.pv))})};
@@ -2322,7 +2335,7 @@ const ACT={
  logodel:()=>confirmSheet('Quitar logo','Se quitará el logo de arriba y de los documentos. Puedes subir otro cuando quieras.','Quitar logo','logodelf'),
  logodelf:async()=>{closeSheet();await run('quitarLogo',[],'ajustes','Logo quitado.')},
  catren:async a=>{const inp=$$('#aj-cats input[data-cat]')[+a.dataset.i];if(!inp)return;const from=inp.dataset.cat,to=inp.value.trim();if(!to||to===from)return;a.disabled=true;const r=await run('renombrarCategoria',[from,to],'editar',r=>`Categoría renombrada en ${r&&r.n||0} productos.`);a.disabled=false;if(r)inp.blur()},
- quien:()=>sheetYo(),
+ quien:()=>{if(SB&&window.__SB_VOLVER)window.__SB_VOLVER('cuenta');else sheetYo()},
  yo:a=>setYo(a.dataset.n),
  close:()=>closeSheet(),
  more:()=>sheetMore()
@@ -3326,12 +3339,12 @@ if(SB&&typeof window.__SB_SUNAT==='function'){
  guiaPon('Boleta o factura: cuál dar','diferencia|cual uso|cual le doy|cuando factura|cuando boleta|necesita dni|pide dni|lleva dni|dni|700|consumidor final|ruc del cliente|razon social|credito fiscal|ruc 10|ruc 20','Boleta: para el consumidor final. Si pasa de S\/ 700 debe llevar el DNI y el nombre del cliente; si no, puede ir sin datos. Factura: cuando el cliente tiene RUC y la necesita para su negocio (usa el IGV como crédito fiscal); lleva el RUC (11 dígitos: empieza con 10 si es una persona con negocio o con 20 si es una empresa) y la razón social.');
  guiaPon('IGV','igv|impuesto|18%|18 por ciento|sin igv|valor de venta|base imponible|incluye igv','El IGV es 18 % y en Gestor los precios ya lo incluyen. Para separar el valor sin IGV divide entre 1.18: de S\/ 118, S\/ 100 es el valor y S\/ 18 el IGV. Dime «IGV de 118» y te lo calculo.');
  guiaPon('Anular o corregir un comprobante','nota de credito|notas de credito|anular boleta|anular factura|anulo una boleta|anulo la boleta|anulo una factura|anulo la factura|anular la boleta|anular la factura|anular un comprobante|boleta mal|factura mal|me equivoque en la boleta|me equivoque en la factura|corregir la boleta|corregir la factura|dar de baja','Un comprobante aceptado por SUNAT no se borra: se corrige con una nota de crédito. En «Comprobantes» abre la boleta o factura y toca «Nota de crédito» (lo hace el dueño o un administrador). Para que la mercadería regrese al stock, anula también la venta en «Ventas».');
- guiaPon('Configuración SUNAT','configurar sunat|configuracion sunat|configuracion de sunat|clave sol|usuario sol|sol secundario|certificado|produccion|pruebas|beta|empezar a facturar|activar facturacion|facturar de verdad|facturacion electronica','En el inicio de Gestor, en «Facturación SUNAT», toca «Configuración SUNAT» (dueño o administrador). Empieza en «Pruebas (Beta)», que no tiene valor legal y sirve para practicar. Para emitir de verdad: completa el RUC y la razón social; en SUNAT Operaciones en Línea crea un usuario SOL secundario con permiso para emitir comprobantes electrónicos, escríbelo con su clave, sube tu certificado digital (.pfx o .p12) y pasa a «Producción». Las claves se guardan cifradas y nadie las vuelve a ver.');
+ guiaPon('Configuración SUNAT','configurar sunat|configuracion sunat|configuracion de sunat|clave sol|usuario sol|sol secundario|certificado|produccion|pruebas|beta|empezar a facturar|activar facturacion|facturar de verdad|facturacion electronica','Toca tu nombre arriba a la derecha («Mi cuenta») y luego «Configuración SUNAT» (dueño o administrador); también se abre desde el aviso de arriba en «Comprobantes SUNAT». Empieza en «Pruebas (Beta)», que no tiene valor legal y sirve para practicar. Para emitir de verdad: completa el RUC y la razón social; en SUNAT Operaciones en Línea crea un usuario SOL secundario con permiso para emitir comprobantes electrónicos, escríbelo con su clave, sube tu certificado digital (.pfx o .p12) y pasa a «Producción». Las claves se guardan cifradas y nadie las vuelve a ver.');
  guiaPon('Estado del comprobante','cdr|aceptado|aceptada|rechazado|rechazada|observado|observada|pendiente|reenviar|constancia|xml|no llego a sunat|estado del comprobante|se envio a sunat','Cada comprobante muestra su estado: «Aceptado» (SUNAT lo recibió y dio su constancia, el CDR), «Observado» (aceptado con observaciones), «Pendiente» o «Error» (todavía no llega a SUNAT, por ejemplo sin internet) y «Rechazado» (corrige los datos y vuelve a emitir). Si está pendiente o con error, ábrelo en «Comprobantes» y toca «Reenviar a SUNAT»: no se repite ni se pierde. Ahí también descargas el XML y el CDR.');
  guiaPon('Nota de venta','nota de venta|notas de venta|documento interno|sin comprobante','La nota de venta es un documento interno para tu control: no es comprobante de pago ni se envía a SUNAT. Si el cliente pide boleta o factura, elige «Boleta» o «Factura» antes de registrar, o emítela después desde «Comprobantes».');
  guiaPon('Series y numeración','serie|series|b001|f001|numeracion|correlativo|numero de boleta|numero de factura','Gestor pone las series solo: B001 para boletas y F001 para facturas en el local principal (cada sucursal tiene las suyas: B002, F002…) y BC01 o FC01 para las notas de crédito. El número avanza solo y nunca se repite.');
  guiaPon('Excel y respaldo',null,'En el menú toca «Descargar Excel»: baja tus productos, ventas y kárdex. Además todo queda guardado en tu cuenta de Gestor y lo ves desde cualquier equipo.');
- guiaPon('Otros negocios','sucursal|sucursales|otro local|otro negocio|otra tienda|anexo','En el inicio de Gestor toca «Administrar sucursales» para agregar otro local (dueño o administrador). Cada sucursal tiene sus propios productos, ventas, caja y series de boletas y facturas.','Sucursales')}
+ guiaPon('Otros negocios','sucursal|sucursales|otro local|otro negocio|otra tienda|anexo|otra empresa|cambiar de empresa','Toca tu nombre arriba a la derecha («Mi cuenta»): ahí eliges la sucursal o la empresa donde trabajas, y si eres dueño o administrador agregas otro local en «Agregar o revisar sucursales». Cada sucursal tiene sus propios productos, ventas, caja y series de boletas y facturas.','Sucursales')}
 
  
 
@@ -3381,6 +3394,7 @@ if(SB&&typeof window.__SB_SUNAT==='function'){
 
 
 
+ICON.route='<circle cx="6" cy="19" r="2.2"\/><circle cx="18" cy="5" r="2.2"\/><path d="M8.2 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.8"\/>';
 ICON.scan='<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M7.5 8.5v7M10.5 8.5v7M13.5 8.5v7M16.5 8.5v7"\/>';
 const ESC=window.GxEscaner&&typeof window.GxEscaner.disponible==='function'&&window.GxEscaner.disponible()?window.GxEscaner:null;
 const EMI=SB&&typeof window.__SB_SUNAT==='function';
@@ -3656,7 +3670,7 @@ function emiHoja(q){
 }
 Object.assign(ACT,{
  eminv:a=>{const v=S.ventas.find(x=>x.id===a.dataset.v);if(v)shareSheet(docVenta(v),{title:'Nota de venta',sub:'Documento interno, no es comprobante de pago'})},
- emiir:a=>{if(window.__SB_VOLVER)window.__SB_VOLVER(['sunat','indicadores'].includes(a.dataset.r)?a.dataset.r:'comprobantes')},
+ emiir:a=>{if(!window.__SB_VOLVER)return;const r=a.dataset.r;if(r==='guias'){try{sessionStorage.setItem('gx-comp-tab','guias')}catch(e){}}window.__SB_VOLVER(['sunat','indicadores','cuenta'].includes(r)?r:'comprobantes')},
  emi58:a=>{const q=EMIR.get(a.dataset.v);if(!q||!q.res||!q.res.ok)return;a.disabled=true;a.innerHTML=ic('print')+'Preparando…';
   window.__SB_SUNAT('pdf',{id:q.res.comprobante.id,formato:'58'}).then(r=>{if(r&&r.ok){q.urls['58']=r.url;emiPintar(q)}else{a.disabled=false;a.innerHTML=ic('print')+'Ticket 58 mm';toast('No se pudo preparar el ticket.',true)}})},
  emire:a=>{const q=EMIR.get(a.dataset.v);if(!q||!q.res||!q.res.ok)return;a.disabled=true;a.textContent='Reenviando…';
@@ -3697,7 +3711,8 @@ vcInit();
  
 function rAjustesB(){
  const nb=$('#aj-negs-b');
- if(nb)nb.innerHTML=S.cfg.principal!==false
+ if(nb)nb.innerHTML=SB?`<p style="font-size:15px">Estás en <b>${esc(S.cfg.nombre)}<\/b>${S.cfg.sucursal?' · '+esc(S.cfg.sucursal):''}.<\/p><p class="sub">Para cambiar de sucursal o de empresa, o agregar otra, entra a Mi cuenta (tu nombre, arriba a la derecha).<\/p><div class="row wrap"><button class="btn" data-act="emiir" data-r="cuenta">${ic('user')}Abrir Mi cuenta<\/button><\/div>`
+  :S.cfg.principal!==false
   ?`<p class="sub">Maneja otra sucursal u otra empresa con sus propios productos, ventas, caja y numeración. Cada una tiene su propio link y su propia hoja en tu Drive.<\/p><div class="row wrap"><button class="btn pri" data-act="negocios">${ic('factory')}Ver y crear negocios<\/button><\/div>`
   :`<p style="font-size:15px">Estás en <b>${esc(S.cfg.nombre)}<\/b>${S.cfg.sucursal?' · '+esc(S.cfg.sucursal):''}. Sus productos, ventas y caja son solo de este negocio.<\/p><p class="sub">Los demás negocios se manejan desde el link principal del dueño.<\/p>`;
  const ib=$('#aj-ia-b');if(!ib)return;
@@ -4295,19 +4310,34 @@ function gRubro(){if(!G)return;const e=EJ(),r=gRubroAct();
  gGuiaSet('Crear un producto',null,'Crear un producto','En «Stock» toca «Nuevo producto»: nombre (la marca al final), categoría, cómo se vende, precio y stock inicial.')}
 
  
+ 
+function sbYo(){
+ if(!window.__SB_YO)return Promise.resolve(S.yo);
+ return window.__SB_YO.then(n=>{n=String(n||'').trim().slice(0,40);if(n&&n!==S.yo){S.yo=n;LS.set('fn-yo',n);updYo()}return S.yo}).catch(()=>S.yo);
+}
 function sbGenerico(){
- const rv=$('.rail [data-go="ventas"]');if(rv&&!$('.rail [data-r="comprobantes"]')){const b=document.createElement('button');b.type='button';b.className='rl';b.dataset.act='emiir';b.dataset.r='comprobantes';b.innerHTML=ic('receipt')+'Comprobantes SUNAT';rv.after(b)}
+ sbYo();
+ 
+ const btn=(r,i,t)=>{const b=document.createElement('button');b.type='button';b.className='rl';b.dataset.act='emiir';b.dataset.r=r;b.innerHTML=ic(i)+esc(t);return b};
+ const rv=$('.rail [data-go="ventas"]');if(rv&&!$('.rail [data-r="comprobantes"]'))rv.after(btn('comprobantes','receipt','Comprobantes'),btn('guias','route','Guías de remisión'),btn('indicadores','chart','Indicadores'));
+ const ra=$('.rail [data-go="ajustes"]');if(ra&&!$('.rail [data-r="cuenta"]'))ra.after(btn('cuenta','user','Mi cuenta'));
+ 
+ for(const id of ['#aj-vend','#aj-pin']){const c=$(id);if(c&&c.closest('.card'))c.closest('.card').hidden=true}
  const rc=$('#r-comp');if(rc&&rc.previousElementSibling)rc.previousElementSibling.textContent='Ventas del periodo con boleta o factura';
  const ay=$('#v-ayuda .vh .sub');if(ay)ay.textContent='Cómo usar Gestor en tu negocio, paso a paso.';
  gAyudaSet('Nota de venta, boleta y factura',`<p>En <a href="#vender">Vender<\/a>, antes de registrar, elige <b>Boleta<\/b> o <b>Factura<\/b> y escribe el DNI o RUC del cliente: Gestor trae su nombre solo. Al registrar, la venta se envía a SUNAT y te queda el ticket, el PDF y el botón de WhatsApp.<\/p>
   <p>Si eliges <b>Nota de venta<\/b>, sale un documento interno numerado (NV-000001…): <b>no es comprobante de pago<\/b>. Si luego el cliente lo pide, emite su boleta o factura desde <b>Comprobantes<\/b>.<\/p>
   <ul><li>Boleta de más de S\/ 700: pide el DNI del cliente.<\/li><li>Para anular o corregir una boleta o factura, emite una nota de crédito desde Comprobantes.<\/li><li>Cada sucursal tiene sus propias series (B001, F001…), y debe estar registrada en SUNAT como establecimiento anexo.<\/li><\/ul>`);
  gAyudaSet('Tenerlo como app en el celular',`<ol><li><b>Android:<\/b> instala la app de Gestor (APK) desde su página de descarga, o abre Gestor en Chrome, toca el menú ⋮ y elige <b>Agregar a la pantalla principal<\/b>.<\/li><li><b>iPhone:<\/b> abre Gestor en Safari, toca <b>Compartir<\/b> (el cuadrado con la flecha) y elige <b>Agregar a pantalla de inicio<\/b>.<\/li><li>Te queda un ícono como cualquier app.<\/li><\/ol>`);
- gAyudaSet('Usarlo en varios celulares o laptops',`<ol><li>Abre Gestor en el otro equipo e ingresa con tu correo y tu contraseña.<\/li><li>Elige el negocio y la sucursal: verás los mismos productos, ventas y caja.<\/li><\/ol>
+ gAyudaSet('Usarlo en varios celulares o laptops',`<ol><li>Abre Gestor en el otro equipo e ingresa con tu correo y tu contraseña.<\/li><li>Entras directo a tu negocio: verás los mismos productos, ventas y caja.<\/li><\/ol>
+  <p>Para cambiar de sucursal o de empresa, toca tu nombre arriba a la derecha (<b>Mi cuenta<\/b>) y elige otra. Ahí también están tus datos, la contraseña y cerrar sesión.<\/p>
   <p>Todo queda guardado en tu cuenta de Gestor y se actualiza solo en todos los equipos cada pocos segundos. Si se va el internet, las ventas se guardan en el equipo y se envían solas al volver.<\/p>`);
  gAyudaSet('Excel, datos y ajustes',`<p><b>Descargar Excel<\/b> (en el menú o en Reportes) baja el inventario, las ventas y el kárdex del momento, listo para abrir en Excel. Hazlo de vez en cuando como respaldo propio.<\/p>
   <p>La ganancia se calcula solo en los productos que tienen precio de compra. Cuando lo completes, las ventas anteriores también se recalculan.<\/p>
-  <p>En <a href="#ajustes">Ajustes<\/a> cambias el logo, los datos del negocio, el color y las formas de pago.<\/p>`);
+  <p>En <a href="#ajustes">Ajustes<\/a> cambias el logo, los datos del negocio y las formas de pago. Tus datos, la contraseña y cerrar sesión están en <b>Mi cuenta<\/b> (toca tu nombre arriba a la derecha).<\/p>`);
+ gGuiaSet('Clave de dueño','clave|contrasena|contraseña|pin|modo dueño|proteger|permiso|olvide','Contraseña','Entras con tu correo y tu contraseña. La contraseña se cambia en «Mi cuenta» (toca tu nombre arriba a la derecha). Si la olvidaste, en la pantalla de ingreso toca «¿Olvidaste tu contraseña?» y te llega un código al correo.');
+ gGuiaSet('Vendedores','vendedor|quien vende|usuario|mi nombre|cambiar mi nombre','Tu nombre en las ventas','Cada venta queda con el nombre de la cuenta que entró. Para cambiarlo, toca tu nombre arriba a la derecha («Mi cuenta») y luego «Editar».');
+ gGuiaSet('Tu cuenta y tus datos','mi cuenta|perfil|borrar cuenta|borrar mi cuenta|eliminar cuenta|cerrar sesion|salir|privacidad|mis datos|datos personales','Tu cuenta y tus datos','Toca tu nombre arriba a la derecha para abrir «Mi cuenta»: ahí ves tus datos, la empresa y la sucursal, cambias tu contraseña, cierras sesión y puedes eliminar tu cuenta. En «Ayuda y legal» lees cómo se cuidan tus datos.');
 }
 
  
@@ -4316,7 +4346,7 @@ applyCfg();rebuild();
 go((location.hash||'').slice(1)||'inicio');
 setConn();
 if(S.srv){
- sync(!S.got||S.needFull).then(()=>{flush();if(!S.yo&&S.got)sheetYo()});
+ sync(!S.got||S.needFull).then(()=>{flush();if(!S.yo&&S.got&&!SB)sheetYo()});
  setInterval(()=>{if(document.visibilityState!=='hidden'){flush();sync()}},10000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){flush();sync()}});
  addEventListener('online',()=>{flush();sync()});

@@ -9,7 +9,17 @@
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var empresa = q.get('e') || '';
   var sucursal = q.get('s') || '';
-  function volver(ruta) { location.replace('./index.html#/' + (ruta || 'inicio')); }
+  // abre una pantalla de la cuenta (Mi cuenta, Comprobantes, Configuración SUNAT…): su «‹» vuelve aquí
+  function volver(ruta) {
+    ruta = ruta || 'inicio';
+    try { sessionStorage.setItem('gx-vuelve:' + ruta.split('/')[0], 'negocio'); } catch (e) { /* sin sessionStorage */ }
+    location.replace('./index.html#/' + ruta);
+  }
+  // ya no tienes acceso a esa empresa o sucursal: «Mi cuenta» te deja elegir otra (sin volver a entrar aquí)
+  function sinNegocio() {
+    try { sessionStorage.setItem('gx-aviso', 'Ya no tienes acceso a ese negocio o sucursal. Elige otro.'); } catch (e) { /* nada */ }
+    volver('cuenta');
+  }
   window.__SB_VOLVER = volver;
   if (!cfg.url || !cfg.key || !window.supabase || !UUID.test(empresa) || !UUID.test(sucursal)) {
     volver('inicio');
@@ -98,7 +108,7 @@
         return ctx.json().then(function (j) { return j; }, function () { return null; }).then(function (j) {
           var c = String((j && j.error) || 'IA_ERROR');
           if (c === 'SESION') setTimeout(function () { volver('ingreso'); }, 1200);
-          if (c === 'SIN_NEGOCIO') setTimeout(function () { volver('inicio'); }, 2500);
+          if (c === 'SIN_NEGOCIO') setTimeout(sinNegocio, 2500);
           throw new Error(c);
         });
       }
@@ -118,26 +128,37 @@
         setTimeout(function () { volver('ingreso'); }, 1200);
         throw new Error('SESION');
       }
-      if (/SIN_NEGOCIO/.test(m)) setTimeout(function () { volver('inicio'); }, 2500);
+      if (/SIN_NEGOCIO/.test(m)) setTimeout(sinNegocio, 2500);
       throw new Error(m);
     }, function (e) {
       throw new Error('network ' + ((e && e.message) || ''));
     });
   };
-  // botón para volver a la cuenta (en iPhone no hay botón «atrás»)
-  document.addEventListener('DOMContentLoaded', function () {
-    var barra = document.querySelector('header.top .top-in');
-    if (!barra) return;
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'sb-volver';
-    b.setAttribute('aria-label', 'Volver a mi cuenta');
-    b.textContent = '‹';
-    b.addEventListener('click', function () { volver('inicio'); });
-    var st = document.createElement('style');
-    st.textContent = '.sb-volver{flex:none;width:40px;height:40px;margin-right:6px;border:0;border-radius:12px;background:rgba(255,255,255,.12);' +
-      'color:#fff;font:700 28px/1 system-ui,sans-serif;cursor:pointer}header.top{padding-top:env(safe-area-inset-top,0px)}';
-    document.head.appendChild(st);
-    barra.insertBefore(b, barra.firstChild);
-  });
+  // tu nombre (el de tu cuenta): queda en cada venta y sale arriba a la derecha, donde se abre «Mi cuenta».
+  // Primero la copia del equipo (abre sin internet); si no está, se pregunta al servidor.
+  window.__SB_YO = sb.auth.getSession().then(function (r) {
+    var u = r && r.data && r.data.session && r.data.session.user;
+    if (!u) return '';
+    var porCorreo = String(u.email || '').split('@')[0];
+    return almacen.getItem('gestor-cuenta:' + u.id).then(function (v) {
+      var copia = null;
+      try { copia = v ? JSON.parse(v) : null; } catch (e) { copia = null; }
+      var n = copia && copia.perfil && copia.perfil.nombre;
+      if (n) return String(n);
+      return sb.from('perfiles').select('nombre').eq('id', u.id).maybeSingle().then(function (p) {
+        return (p && p.data && p.data.nombre) || porCorreo;
+      }, function () { return porCorreo; });
+    });
+  }).catch(function () { return ''; });
+  // botón atrás de Android: cierra la ventana abierta o vuelve a la pantalla anterior del negocio
+  // (gas/src/46-atras.js deja esos pasos en el historial); en la primera, sale de la app como cualquier otra
+  var AppNativa = cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.App;
+  if (AppNativa && AppNativa.addListener) {
+    AppNativa.addListener('backButton', function () {
+      var st = {};
+      try { st = history.state || {}; } catch (e) { st = {}; }
+      if (st.gxR || st.gxS || st.gxT) history.back();
+      else AppNativa.exitApp();
+    });
+  }
 })();
