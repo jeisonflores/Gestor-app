@@ -39,7 +39,28 @@
   // cada sucursal guarda su propia copia en el equipo (ventas sin internet incluidas)
   window.__NEG = sucursal.replace(/-/g, '').slice(0, 12);
   var RED = /Failed to fetch|NetworkError|Load failed|fetch failed|network|ERR_INTERNET/i;
+  // DNI y RUC: los consulta la función del servidor «consultar-doc» (token secreto + caché compartida).
+  // Responde como Apps Script ({ ok, motivo… }); si no hay red, la pantalla deja escribir el nombre a mano.
+  function consultarDoc(fn, args) {
+    var a = (args && args[0]) || {};
+    var cuerpo = { empresa: empresa, numero: String(a.numero || '') };
+    if (fn === 'probarDoc') cuerpo.probar = true;
+    return sb.functions.invoke('consultar-doc', { body: cuerpo }).then(function (r) {
+      if (r.data && typeof r.data === 'object' && 'ok' in r.data) return r.data;
+      var ctx = r.error && r.error.context;
+      if (ctx && typeof ctx.json === 'function') {
+        return ctx.json().then(function (j) {
+          if (j && j.error === 'SESION') { setTimeout(function () { volver('ingreso'); }, 1200); throw new Error('SESION'); }
+          return j && typeof j === 'object' && 'ok' in j ? j : { ok: false, motivo: 'error' };
+        }, function () { return { ok: false, motivo: 'error' }; });
+      }
+      var m = String((r.error && r.error.message) || '');
+      if (RED.test(m) || /FunctionsFetchError|Failed to send/i.test((r.error && r.error.name) + ' ' + m)) throw new Error('network ' + m);
+      return { ok: false, motivo: 'error' };
+    });
+  }
   window.__SB_API = function (fn, args) {
+    if (fn === 'consultarDoc' || fn === 'probarDoc') return consultarDoc(fn, args);
     return sb.rpc('negocio_api', { p_empresa: empresa, p_sucursal: sucursal, p_fn: fn, p_args: args || [] }).then(function (r) {
       if (!r.error) return r.data;
       var m = String(r.error.message || r.error.code || 'server');

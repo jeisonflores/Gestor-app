@@ -3079,10 +3079,10 @@ function buscarDoc(n){
 function docMsg(r){const d=r.tipo==='RUC'?'RUC':'DNI';
  return ({invalido:r.tipo==='RUC'?'Revisa el RUC: el último número no cuadra.':'El DNI tiene 8 números.',
   offline:'Sin internet: escribe el nombre a mano.',
-  sin_config:G?'La búsqueda automática de DNI y RUC aún no está activa.':S.cfg.principal!==false?'Para que el nombre salga solo, actívalo en Ajustes → DNI y RUC automático.':'Para que el nombre salga solo, el dueño lo activa en Ajustes del negocio principal.',
+  sin_config:SB?'La búsqueda automática de DNI y RUC aún no está activa. Escribe el nombre a mano.':G?'La búsqueda automática de DNI y RUC aún no está activa.':S.cfg.principal!==false?'Para que el nombre salga solo, actívalo en Ajustes → DNI y RUC automático.':'Para que el nombre salga solo, el dueño lo activa en Ajustes del negocio principal.',
   no_encontrado:'No encontramos ese '+d+'. Revisa el número o escribe el nombre.',
-  limite:r.hoy?'Se llegó al tope de consultas de hoy. Escribe el nombre a mano.':'Se acabaron las consultas del mes. Escribe el nombre a mano.',
-  clave:'La búsqueda automática no funciona: el dueño debe revisar el token en Ajustes → DNI y RUC automático.',
+  limite:SB&&r.hoy?'Tu negocio llegó al tope de consultas de hoy. Escribe el nombre a mano.':r.hoy?'Se llegó al tope de consultas de hoy. Escribe el nombre a mano.':'Se acabaron las consultas del mes. Escribe el nombre a mano.',
+  clave:SB?'La búsqueda automática no está disponible ahora. Escribe el nombre a mano.':'La búsqueda automática no funciona: el dueño debe revisar el token en Ajustes → DNI y RUC automático.',
   error:'No se pudo cargar ahora. Escribe el nombre o inténtalo otra vez.'})[r.motivo]||'No se pudo cargar.'}
 const rucMal=r=>r.tipo==='RUC'&&((r.estado&&!/^ACTIVO$/i.test(r.estado))||(r.condicion&&!/^HABIDO$/i.test(r.condicion)));
 const capi=x=>{x=String(x||'').toLowerCase();return x.charAt(0).toUpperCase()+x.slice(1)};
@@ -3134,6 +3134,8 @@ document.addEventListener('change',e=>{const t=e.target;if(t.name==='td'&&t.form
 
  
 function rAjustesDoc(){const b=$('#aj-doc-b');if(!b)return;const d=S.cfg.doc||{};
+ if(d.sb){const jefe=S.cfg.rol==='dueno'||S.cfg.rol==='admin';
+  b.innerHTML=`<p style="font-size:15px">${pill('Activo','ok')} Escribes el DNI o RUC del cliente y aparece solo su nombre (RENIEC) o su razón social y dirección (SUNAT). Lo pone Gestor: no necesitas token.<\/p><p class="note">Hoy tu negocio lleva ${n0(d.hoy)} de ${n0(d.lim)} consultas nuevas · este mes ${n0(d.mes)}. Un número que ya se consultó antes sale guardado y no cuenta. Si la búsqueda falla, escribe el nombre a mano.<\/p>${jefe?'<div class="row wrap"><button class="btn ghost" data-act="docprobar">Probar<\/button><\/div>':''}`;return}
  const est=d.on?`<p style="font-size:15px">${pill('Activo','ok')} Con <b>${esc(d.provNombre||'APIsPERU')}<\/b> · token •••• ${esc(d.last4)} · este mes ${n0(d.mes)} consultas${d.gratis?' (gratis hasta '+n0(d.gratis).toLocaleString('es-PE')+')':''} · hoy ${n0(d.hoy)} de ${n0(d.lim)}.<\/p>`
   :d.last4?`<p style="font-size:15px">${pill('Apagado','wa')} El token está guardado pero la consulta está apagada.<\/p>`
   :`<p style="font-size:15px">Escribes el DNI o RUC del cliente y aparece solo su nombre (RENIEC) o su razón social y dirección (SUNAT), como en el sistema de SUNAT. Necesita un token gratis.<\/p>`;
