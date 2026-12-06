@@ -1,6 +1,7 @@
 /* Gestor · piezas del tema claro 3D, compartidas por la app (index.html) y la pantalla del negocio (negocio.html).
-   - GX.higgs(...): el espacio 16:9 para el video o avatar de Higgsfield AI. Si existe media/higgsfield.mp4
-     (o .webm) lo reproduce en bucle y sin sonido; si no, muestra el recuadro de espera.
+   - GX.higgs(...): el espacio 16:9 para el video del Inicio. Si existe media/higgsfield.mp4
+     (o .webm) lo reproduce en bucle y sin sonido, fijo (el usuario no lo puede pausar, mover,
+     descargar ni cambiar); si no, muestra el recuadro de espera.
    - Tarjetas 3D: las que llevan la clase gx-3d se inclinan siguiendo al mouse (en celular quedan con la
      inclinación fija y flotan suave). La caja (vender) no lleva animaciones, para cobrar rápido. */
 (function () {
@@ -45,6 +46,20 @@
     video.muted = true; video.loop = true; video.playsInline = true; video.autoplay = !quieto;
     video.setAttribute('muted', ''); video.setAttribute('playsinline', ''); video.setAttribute('preload', 'metadata');
     video.setAttribute('aria-label', 'Video de bienvenida');
+    // fijo: sin controles, sin descargar, sin pantalla completa ni ventana flotante, no se arrastra ni se pausa
+    video.controls = false;
+    video.disablePictureInPicture = true;
+    video.setAttribute('disablepictureinpicture', '');
+    video.setAttribute('disableremoteplayback', '');
+    video.setAttribute('controlslist', 'nodownload nofullscreen noremoteplayback noplaybackrate');
+    video.setAttribute('draggable', 'false');
+    video.setAttribute('tabindex', '-1');
+    video.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+    video.addEventListener('pause', function () {
+      if (!quieto && !document.hidden && caja.classList.contains('con-video')) {
+        var pr = video.play(); if (pr && pr.catch) pr.catch(function () {});
+      }
+    });
     ['webm', 'mp4'].forEach(function (ext) {
       var s = document.createElement('source');
       s.src = './media/higgsfield.' + ext;
