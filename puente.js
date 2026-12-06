@@ -77,8 +77,31 @@
       return { ok: false, error: 'SERVIDOR' };
     }, function () { return { ok: false, error: 'RED' }; });
   };
+  // Asistente con IA y voz natural: la función del servidor «asistente» (claves cifradas del dueño, límite por día).
+  // Responde como Apps Script; los errores llegan como código (IA_NO, IA_LIMITE, IA_CLAVE…) y la pantalla los explica.
+  var IA = { asistente: 1, voz: 1, guardarIA: 1, probarIA: 1 };
+  function asistente(fn, args) {
+    var cuerpo = { accion: fn, empresa: empresa, sucursal: sucursal, args: args || [] };
+    return sb.functions.invoke('asistente', { body: cuerpo }).then(function (r) {
+      if (r.data && typeof r.data === 'object' && !r.error && !r.data.error) return r.data;
+      if (r.data && r.data.error) throw new Error(String(r.data.error));
+      var ctx = r.error && r.error.context;
+      if (ctx && typeof ctx.json === 'function') {
+        return ctx.json().then(function (j) { return j; }, function () { return null; }).then(function (j) {
+          var c = String((j && j.error) || 'IA_ERROR');
+          if (c === 'SESION') setTimeout(function () { volver('ingreso'); }, 1200);
+          if (c === 'SIN_NEGOCIO') setTimeout(function () { volver('inicio'); }, 2500);
+          throw new Error(c);
+        });
+      }
+      var m = String((r.error && r.error.message) || '');
+      if (RED.test(m) || /FunctionsFetchError|Failed to send/i.test((r.error && r.error.name) + ' ' + m)) throw new Error('network ' + m);
+      throw new Error('IA_ERROR');
+    });
+  }
   window.__SB_API = function (fn, args) {
     if (fn === 'consultarDoc' || fn === 'probarDoc') return consultarDoc(fn, args);
+    if (IA[fn]) return asistente(fn, args);
     return sb.rpc('negocio_api', { p_empresa: empresa, p_sucursal: sucursal, p_fn: fn, p_args: args || [] }).then(function (r) {
       if (!r.error) return r.data;
       var m = String(r.error.message || r.error.code || 'server');

@@ -1096,7 +1096,7 @@ const saveCache=()=>{if(!LS.set('fn-cache',{schema:2,raw:S.raw,n:S.n,vc:S.vc,ver
 let D=null;
 
  
-const ERRC=[[/\bPRONTO\b/,'pronto'],[/CODIGO_BARRAS/,'codbarras'],[/\bSTOCK\b/,'stock'],[/\bSESION\b/,'sesion'],[/SIN_NEGOCIO/,'sin_negocio'],[/\bROL\b/,'rol'],[/CREDENCIALES/,'cred'],[/\bEXISTE\b/,'existe'],[/CODIGO_VENCIDO/,'cod_venc'],[/\bCODIGO\b/,'codigo'],[/\bESPERA\b/,'espera'],[/CORREO_CUPO/,'cupo'],[/\bCORREO\b/,'correo'],[/\bNOMBRE\b/,'nombre'],[/\bACEPTAR\b/,'aceptar'],[/CLAVE_MAL/,'clave_mal'],[/YA_MIEMBRO/,'ya_miembro'],[/ULTIMO_DUENO/,'ultimo_dueno'],[/\bLIMITE\b/,'limite'],[/\bRUC\b/,'ruc'],[/PIN_REQUERIDO/,'pinreq'],[/IA_NO\b/,'ia_no'],[/IA_LIMITE/,'ia_lim'],[/IA_SALDO/,'ia_saldo'],[/IA_CLAVE/,'ia_clave'],[/IA_ERROR/,'ia_err'],[/BLOQUEADO/,'locked'],[/\bPIN\b/,'pin'],[/\bSALDO\b/,'saldo'],[/\bESTADO\b/,'estado'],[/CAJA_ABIERTA/,'caja_abierta'],[/CAJA_CERRADA/,'caja_cerrada'],[/\bNEGOCIO\b/,'negocio'],[/\bESQUEMA\b/,'esquema'],[/\bDATOS\b/,'data'],[/NO_EXISTE/,'missing'],[/network|conexi|connection|HTTP 0|fetch|timeout|tiempo/i,'offline']];
+const ERRC=[[/\bPRONTO\b/,'pronto'],[/CODIGO_BARRAS/,'codbarras'],[/\bSTOCK\b/,'stock'],[/\bSESION\b/,'sesion'],[/SIN_NEGOCIO/,'sin_negocio'],[/\bROL\b/,'rol'],[/CREDENCIALES/,'cred'],[/\bEXISTE\b/,'existe'],[/CODIGO_VENCIDO/,'cod_venc'],[/\bCODIGO\b/,'codigo'],[/\bESPERA\b/,'espera'],[/CORREO_CUPO/,'cupo'],[/\bCORREO\b/,'correo'],[/\bNOMBRE\b/,'nombre'],[/\bACEPTAR\b/,'aceptar'],[/CLAVE_MAL/,'clave_mal'],[/YA_MIEMBRO/,'ya_miembro'],[/ULTIMO_DUENO/,'ultimo_dueno'],[/\bLIMITE\b/,'limite'],[/\bRUC\b/,'ruc'],[/PIN_REQUERIDO/,'pinreq'],[/IA_NO\b/,'ia_no'],[/IA_LIMITE/,'ia_lim'],[/IA_SALDO/,'ia_saldo'],[/IA_CLAVE/,'ia_clave'],[/IA_MODELO/,'ia_modelo'],[/IA_ERROR/,'ia_err'],[/BLOQUEADO/,'locked'],[/\bPIN\b/,'pin'],[/\bSALDO\b/,'saldo'],[/\bESTADO\b/,'estado'],[/CAJA_ABIERTA/,'caja_abierta'],[/CAJA_CERRADA/,'caja_cerrada'],[/\bNEGOCIO\b/,'negocio'],[/\bESQUEMA\b/,'esquema'],[/\bDATOS\b/,'data'],[/NO_EXISTE/,'missing'],[/network|conexi|connection|HTTP 0|fetch|timeout|tiempo/i,'offline']];
 const API=(fn,args=[],pin='')=>new Promise((res,rej)=>{
  if(!S.srv){rej({code:'offline',message:'sin servidor'});return}
  const fail=e=>{const m=String((e&&e.message)||e||'');const f=ERRC.find(([re])=>re.test(m));const code=f?f[1]:'server';if(G&&code==='sesion')setTimeout(()=>gSesionPerdida(),0);if(G&&code==='sin_negocio'&&fn!=='gElegirNegocio')setTimeout(()=>gSinNegocio(),0);rej({code,message:m})};
@@ -1107,7 +1107,7 @@ const API=(fn,args=[],pin='')=>new Promise((res,rej)=>{
    .then(j=>{clearTimeout(tm);if(j&&j.ok)res(j.r);else fail({message:(j&&j.e)||'server'})})
    .catch(e=>{clearTimeout(tm);fail({message:'network '+((e&&e.message)||'')})});return}
  google.script.run.withSuccessHandler(res).withFailureHandler(fail).api({neg:S.neg,fn,args,pin,tok:G?GTOK():undefined})});
-const errMsg=e=>{const c=e&&e.code;return c==='pronto'?'Esta parte de la app llega en el siguiente paso.':c==='stock'?'No hay stock suficiente para esa venta.':c==='codbarras'?'Otro producto ya tiene ese código de barras.':c==='sesion'?'Tu sesión terminó. Vuelve a ingresar.':c==='sin_negocio'?'Ya no tienes acceso a ese negocio.':c==='rol'?'Eso solo lo puede hacer el dueño del negocio.':c==='cred'?'Correo o contraseña incorrectos.':c==='existe'?'Ese correo ya tiene cuenta. Ingresa o recupera tu contraseña.':c==='cod_venc'?'El código venció o tuvo muchos intentos. Pide uno nuevo.':c==='codigo'?'El código no es correcto.':c==='espera'?'Espera un minuto antes de pedir otro código.':c==='cupo'?'Hoy ya no se pueden enviar más correos. Intenta mañana.':c==='correo'?'Escribe bien el correo.':c==='nombre'?'Escribe un nombre válido (2 a 60 letras).':c==='aceptar'?'Debes aceptar los Términos y la Política de privacidad.':c==='clave_mal'?'La contraseña no es correcta.':c==='ya_miembro'?'Esa persona ya está en tu equipo.':c==='ultimo_dueno'?'El negocio necesita al menos un dueño.':c==='limite'?'Llegaste al máximo permitido.':c==='ruc'?'Revisa el RUC: el último número no cuadra.':G&&c==='locked'?'Demasiados intentos. Espera 15 minutos y vuelve a intentar.':c==='pin'?'Clave de dueño incorrecta.':c==='locked'?'Demasiados intentos con la clave. Espera 10 minutos.':c==='data'?'Revisa los datos: hay algo que no es válido.':c==='missing'?'Ese registro ya no existe. Actualiza la página.':c==='saldo'?'El monto es mayor a lo que se debe.':c==='estado'?'Ese registro ya cambió de estado (anulado o aceptado). Actualiza la página.':c==='caja_abierta'?'La caja ya está abierta.':c==='caja_cerrada'?'La caja no está abierta (o ya se cerró en otro equipo).':c==='esquema'?'La hoja de Google Sheets tiene columnas cambiadas. Revisa que nadie haya escrito encima de los encabezados.':c==='offline'?'Sin internet. Intenta de nuevo cuando vuelva la conexión.':c==='pinreq'?'Primero pon una clave de dueño en Ajustes.':c==='negocio'?'Esto solo se puede hacer desde el negocio principal.':c==='ia_no'?'La IA todavía no está activada en el servidor.':c==='ia_lim'?'Se llegó al límite de consultas de IA de hoy.':c==='ia_clave'?'La clave de la IA no es válida o no tiene saldo.':c==='ia_saldo'?'La cuenta de OpenAI no tiene saldo: recárgala en platform.openai.com.':c==='ia_err'?'La IA no respondió. Intenta otra vez.':'No se pudo guardar. Intenta otra vez.'};
+const errMsg=e=>{const c=e&&e.code;return c==='pronto'?'Esta parte de la app llega en el siguiente paso.':c==='stock'?'No hay stock suficiente para esa venta.':c==='codbarras'?'Otro producto ya tiene ese código de barras.':c==='sesion'?'Tu sesión terminó. Vuelve a ingresar.':c==='sin_negocio'?'Ya no tienes acceso a ese negocio.':c==='rol'?'Eso solo lo puede hacer el dueño del negocio.':c==='cred'?'Correo o contraseña incorrectos.':c==='existe'?'Ese correo ya tiene cuenta. Ingresa o recupera tu contraseña.':c==='cod_venc'?'El código venció o tuvo muchos intentos. Pide uno nuevo.':c==='codigo'?'El código no es correcto.':c==='espera'?'Espera un minuto antes de pedir otro código.':c==='cupo'?'Hoy ya no se pueden enviar más correos. Intenta mañana.':c==='correo'?'Escribe bien el correo.':c==='nombre'?'Escribe un nombre válido (2 a 60 letras).':c==='aceptar'?'Debes aceptar los Términos y la Política de privacidad.':c==='clave_mal'?'La contraseña no es correcta.':c==='ya_miembro'?'Esa persona ya está en tu equipo.':c==='ultimo_dueno'?'El negocio necesita al menos un dueño.':c==='limite'?'Llegaste al máximo permitido.':c==='ruc'?'Revisa el RUC: el último número no cuadra.':G&&c==='locked'?'Demasiados intentos. Espera 15 minutos y vuelve a intentar.':c==='pin'?'Clave de dueño incorrecta.':c==='locked'?'Demasiados intentos con la clave. Espera 10 minutos.':c==='data'?'Revisa los datos: hay algo que no es válido.':c==='missing'?'Ese registro ya no existe. Actualiza la página.':c==='saldo'?'El monto es mayor a lo que se debe.':c==='estado'?'Ese registro ya cambió de estado (anulado o aceptado). Actualiza la página.':c==='caja_abierta'?'La caja ya está abierta.':c==='caja_cerrada'?'La caja no está abierta (o ya se cerró en otro equipo).':c==='esquema'?'La hoja de Google Sheets tiene columnas cambiadas. Revisa que nadie haya escrito encima de los encabezados.':c==='offline'?'Sin internet. Intenta de nuevo cuando vuelva la conexión.':c==='pinreq'?'Primero pon una clave de dueño en Ajustes.':c==='negocio'?'Esto solo se puede hacer desde el negocio principal.':c==='ia_no'?'La IA todavía no está activada en el servidor.':c==='ia_lim'?'Se llegó al límite de consultas de IA de hoy.':c==='ia_clave'?'La clave de la IA no es válida o no tiene saldo.':c==='ia_saldo'?'La cuenta de la IA o de la voz no tiene saldo: recárgala en la página de tu proveedor.':c==='ia_modelo'?'Ese modelo de IA no existe: en Ajustes deja vacío «Modelo» para usar el de siempre.':c==='ia_err'?'La IA no respondió. Intenta otra vez.':'No se pudo guardar. Intenta otra vez.'};
 
  
 const parseJ=(s,d)=>{try{const v=JSON.parse(s);return v==null?d:v}catch(e){return d}};
@@ -2503,9 +2503,50 @@ function guiaBuscar(t){const n=' '+norm(t)+' ';let best=null,bs=0;for(const g of
 const NUMW={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,trescientos:300,cuatrocientos:400,quinientos:500,mil:1000};
 const MEDIDAS=[[/\bpulgada y media\b/g,'1 1\/2"'],[/\btres octavos?\b/g,'3\/8"'],[/\bcinco octavos?\b/g,'5\/8"'],[/\btres cuartos?\b/g,'3\/4"'],[/\bde un cuarto\b/g,'de 1\/4"'],[/\bde cuarto\b/g,'de 1\/4"'],[/\bun cuarto de pulgada\b/g,'1\/4"'],[/\bde media\b(?! (docena|kilo|bolsa))/g,'de 1\/2"'],[/\bmedia pulgada\b/g,'1\/2"'],[/\buna pulgada\b/g,'1"'],[/\b(dos|tres|cuatro|seis) pulgadas\b/g,(m,a)=>({dos:2,tres:3,cuatro:4,seis:6}[a])+'"'],[/\b(\d+(?:[.,]\d+)?) ?(pulgadas|pulgada|pulg)\b/g,'$1"']];
 const UNIW=new Set('bolsa bolsas kilo kilos kg metro metros m mt mts unidad unidades und uds varilla varillas rollo rollos caja cajas paquete paquetes plancha planchas galon galones litro litros par pares pieza piezas'.split(' '));
-const STOPW=new Set('nada nota hace haces hazme de del la el los las lo un una unos unas y e con para por que me mi a al en le les se su sus quiero quiere quieren queria dame deme dale damelo pon ponle ponme agrega agregale agregame añade anade añademe vende vendele vendeme lleva llevo llevate necesito necesita necesitamos tambien mas otro otra otros otras favor porfa porfavor tienes tiene tenes hay ese esa eso este esta esto aqui aca nomas no si ya bueno ok oye mira entonces solo'.split(' '));
-const SINON={varilla:'fierro',varillas:'fierro',fierrito:'fierro',fierros:'fierro',tuberia:'tubo',clavito:'clavo',clavitos:'clavo',cementito:'cemento'};
-function pre(t){let s=String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[¿¡!?;:]/g,' ');for(const [re,b] of MEDIDAS)s=s.replace(re,b);return s.replace(/\s+/g,' ').trim()}
+const STOPW=new Set('nada nota hace haces hazme de del la el los las lo un una unos unas y e con para por que me mi a al en le les se su sus quiero quiere quieren queria dame deme dale damelo pon ponle ponme agrega agregale agregame añade anade añademe vende vendele vendeme lleva llevo llevate necesito necesita necesitamos tambien mas otro otra otros otras favor porfa porfavor tienes tiene tenes hay ese esa eso este esta esto aqui aca nomas no si ya bueno ok oye mira entonces solo soles'.split(' '));
+const SINON={varilla:'fierro',varillas:'fierro',fierrito:'fierro',fierros:'fierro',tuberia:'tubo',clavito:'clavo',clavitos:'clavo',cementito:'cemento',chela:'cerveza',chelas:'cerveza',chelita:'cerveza',chelitas:'cerveza',pucho:'cigarro',puchos:'cigarro',cigarrillo:'cigarro',cigarrillos:'cigarro',aguita:'agua',gaseosita:'gaseosa',chancho:'cerdo'};
+function pre(t){let s=String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[¿¡!?;:]/g,' ');for(const [re,b] of MEDIDAS)s=s.replace(re,b);return jerga(s.replace(/\s+/g,' ').trim())}
+
+
+const NUMRE='(?:\\d+(?:[.,]\\d+)?|'+Object.keys(NUMW).sort((a,b)=>b.length-a.length).join('|')+')';
+const PCTX='(?:a|en|por|son|cuesta|cuestan|vale|valen|sale|salen|esta|estan|precio|cobra|cobrale|cobrame)';
+const DECW='(?:diez|veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)';
+const vNum=w=>/^\d/.test(w)?num(w):NUMW[w];
+const s2=x=>String(Math.round(x*100)/100);
+const RX={};const rx=(k,s)=>RX[k]||(RX[k]=new RegExp(s,'g'));
+function jerga(s){
+ return s.replace(/\bya pe\b/g,'yape').replace(/\b(llape|yapeo|yapeas?|yapeame|yapeale|yapear|yapeado|yapee|yapi)\b/g,'yape').replace(/\bplim\b/g,'plin')
+  .replace(/\b(con|por|en) (visa|mastercard|pos|posnet|datafono)\b/g,'$1 tarjeta')
+  .replace(/\b(fiao|fiadito|fiamelo|fiame|fiale|fiaselo)\b/g,'fiado')
+  .replace(/\bs\x2f\.?\s*(\d+(?:[.,]\d+)?)/g,'$1 soles')
+  .replace(rx('luca','\\b('+NUMRE+') lucas?\\b'),(m,a)=>s2(vNum(a))+' soles')
+  .replace(rx('luca1','\\b('+PCTX+') luca\\b'),'$1 1 soles')
+  .replace(rx('mango','\\b('+PCTX+') ('+NUMRE+') mangos?\\b'),(m,p,a)=>p+' '+s2(vNum(a))+' soles')
+  .replace(rx('china','\\b('+PCTX+') (?:una )?china\\b'),'$1 0.50 soles').replace(/\b(?:una )?china de\b/g,'0.50 soles de')
+  .replace(rx('cent','\\b('+NUMRE+') centimos?\\b'),(m,a)=>s2(vNum(a)/100)+' soles')
+  .replace(rx('symed','\\b('+PCTX+') (?:un )?sol y medio\\b'),'$1 1.5 soles')
+  .replace(rx('solc','\\b('+PCTX+') (?:un )?sol (?:con )?('+NUMRE+')\\b(?! (?:soles|sol|kilos?|unidades|bolsas))'),(m,p,c)=>{const x=vNum(c);return x>0&&x<100?p+' '+s2(1+x/100)+' soles':m})
+  .replace(rx('con','(?:^|\\b('+PCTX+') )('+NUMRE+') con ('+NUMRE+')\\b(?! (?:soles|sol|kilos?|unidades|bolsas?|botellas?|latas?|cajas?|paquetes?|metros?|litros?|docenas?))'),(m,p,a,c)=>{const x=vNum(c);return x>0&&x<100&&!/[.,]/.test(a)?(p?p+' ':'')+s2(vNum(a)+x/100)+' soles':m})
+  .replace(rx('dec','\\b('+PCTX+') ([a-z]+) ('+DECW+')\\b(?! (?:soles|sol|kilos?|unidades|bolsas|y))'),(m,p,a,c)=>NUMW[a]>0&&NUMW[a]<100?p+' '+s2(NUMW[a]+NUMW[c]/100)+' soles':m)
+  .replace(rx('sol1','\\b('+PCTX+') (?:un )?sol\\b(?! (?:con|y|de))'),'$1 1 soles')}
+
+
+function fon(w){return String(w).replace(/ch/g,'§').replace(/qu/g,'k').replace(/c(?=[ei])/g,'s').replace(/g(?=[ei])/g,'j').replace(/c/g,'k').replace(/z/g,'s').replace(/v/g,'b').replace(/ll/g,'y').replace(/h/g,'').replace(/x/g,'ks').replace(/(.)\1+/g,'$1')}
+const FONC=new Map();
+function fonC(w){let r=FONC.get(w);if(r==null){r=fon(w);if(FONC.size>20000)FONC.clear();FONC.set(w,r)}return r}
+function lev(a,b,max){if(a===b)return 0;if(Math.abs(a.length-b.length)>max)return max+1;let p=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){const c=[i];let mn=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(c[j]<mn)mn=c[j]}if(mn>max)return max+1;p=c}
+ return p[b.length]}
+const sinDim=w=>{const m=/^(.{3,}?)(?:ecit|cit|it|ill)(?:[oa]s?)$/.exec(w);return m?m[1]:null};
+
+function parecida(t,n){if(t.length<4||!/^[a-zñ]+$/.test(t))return 0;
+ const ft=fonC(t),fp=fonC(t.replace(/(es|s)$/,'')),ds=sinDim(t),fd=ds&&fonC(ds),ws=n.trim().split(/\s+/);let b=0;
+ for(const w of ws){if(w.length<3||!/^[a-zñ]/.test(w))continue;const fw=fonC(w);
+  if(fw===ft||fw===fp){b=Math.max(b,2+t.length/2);continue}
+  if(fd&&fd.length>=3&&fw.startsWith(fd)){b=Math.max(b,1.5+t.length/3);continue}
+  const mx=t.length>=8?2:1;if(t.length>=5&&lev(ft,fw,mx)<=mx)b=Math.max(b,1+t.length/4)}
+ if(!b&&t.length>=6&&fonC(ws.join('')).includes(ft))b=1.5+t.length/3;
+ return b}
 const esNum=w=>/^\d+(?:[.,]\d+)?$/.test(w)||NUMW[w]!=null;
 const valNum=w=>/^\d/.test(w)?num(w):NUMW[w];
 
@@ -2529,7 +2570,7 @@ function puntaje(p,toks){
   else if(t.length>=4&&n.includes(' '+t.replace(/(es|s)$/,''))){s+=2+t.length/2;hit++}
   else if(t.length>=4&&n.includes(t)){s+=1+t.length/3;hit++}
   else if(/^\d+(?:[.,]\d+)?$/.test(t)&&n.includes(' '+t+'"')){s+=3+t.length;hit++}
-  else if(/["\x2f]/.test(t)||/^\d+$/.test(t))s-=6;
+  else{const f=parecida(t,n);if(f>0){s+=f;hit++}else if(/["\x2f]/.test(t)||/^\d+$/.test(t))s-=6}
  }
  return hit?s+(hit===toks.length?6:0):0;
 }
@@ -2542,9 +2583,12 @@ function pedidos(t){
  for(const seg of pre(t).split(/\s*(?:,|;|\by\b(?= *(?:\d|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|media|medio|veinte))|\bmas\b|\btambien\b|\bademas\b)\s*/)){
   let ws=seg.split(' ').filter(Boolean);while(ws.length&&STOPW.has(ws[0])&&!esNum(ws[0])&&ws[0]!=='media'&&ws[0]!=='medio')ws.shift();
   if(!ws.length)continue;
+  
+  let pv=null,monto=null;{const j=' '+ws.join(' '),m=j.match(/\s(?:a|en|por)\s+(\d+(?:[.,]\d+)?)(\s*soles?)?(?:\s+(?:cada un[oa]|c\x2fu|la unidad|el kilo|cada kilo|el metro|cada metro|el litro))?\s*$/);
+   if(m&&(m[2]||/[.,]/.test(m[1])||leerCant(ws,0))&&m.index>1){pv=num(m[1]);ws=j.slice(0,m.index).trim().split(' ')}}
   let c=leerCant(ws,0),q=null,rest;
-  if(c){q=c.q;rest=ws.slice(c.n)}else{let j=ws.length-1;while(j>0&&UNIW.has(ws[j]))j--;const c2=j>0?leerCant(ws,j):null;if(c2&&!/"$/.test(ws[j])&&ws[j-1]!=='de'){q=c2.q;rest=ws.slice(0,j)}else rest=ws}
-  const txt=rest.join(' ');if(tokensProd(txt).length)out.push({q,txt});
+  if(c){q=c.q;rest=ws.slice(c.n);if((rest[0]==='soles'||rest[0]==='sol')&&rest[1]==='de'){monto=q;q=null;rest=rest.slice(2)}}else{let j=ws.length-1;while(j>0&&UNIW.has(ws[j]))j--;const c2=j>0?leerCant(ws,j):null;if(c2&&!/"$/.test(ws[j])&&ws[j-1]!=='de'){q=c2.q;rest=ws.slice(0,j)}else rest=ws}
+  const txt=rest.join(' ');if(tokensProd(txt).length)out.push({q,txt,pv,monto});
  }
  return out;
 }
@@ -2567,8 +2611,8 @@ function elegirEntre(ops,t){const L=distintos(ops),nt=' '+norm(t)+' ';
  for(let i=0;i<Math.min(ops.length,ORD.length);i++)if(ORD[i].test(t))return ops[i];if(/\bultim/.test(t))return ops[ops.length-1];
  return null}
 const listoTxt=(p,q)=>{const t=cartTotals().t;return 'Listo, '+lineaCorta(p,q)+'.'+(t>0?' Van '+S$(t)+'.':'')+(p.pv==null?' No tiene precio: dime a cuánto.':' ¿Algo más?')};
-const CIERRE=/^(no|nada|nada mas|eso es todo|eso seria todo|seria todo|es todo|ya esta|ya no|listo|con eso|eso nomas|eso no mas|eso nada mas|registra(la|lo)?|cobra(le|la)?|termina)\b/;
-function dialogo(t){const d=A.dlg;if(!d)return null;
+const CIERRE=/^(no|nada|nada mas|eso es todo|eso seria todo|seria todo|es todo|ya esta|ya no|listo|con eso|eso nomas|eso no mas|eso nada mas|registra(la|lo)?|cobra(le|la)?|termina|guarda(la|lo)?|graba(la|lo)?)\b/;
+function dialogo(t,orig){const d=A.dlg;if(!d)return null;
  if(/^(cancela|cancelar|olvidalo|olvida|dejalo|mejor no)\b/.test(t)){A.dlg=null;if(/\b(venta|cotizacion|todo)\b/.test(t)){resetCart();refrescarVenta();return {ok:true,txt:'Listo, la venta está en blanco.'}}return {ok:true,txt:'Listo, lo dejamos ahí.'}}
  if(d.paso==='opcion'){const ops=d.ops.map(id=>D.all.get(id)).filter(Boolean);const p=ops.length?elegirEntre(ops,t):null;
   if(p){if(d.q>0){agregar([{producto_id:p.id,cantidad:d.q}]);A.dlg={paso:'mas'};return {ok:true,txt:listoTxt(p,d.q)}}
@@ -2576,10 +2620,25 @@ function dialogo(t){const d=A.dlg;if(!d)return null;
   if(pedidos(t).some(x=>elegirProd(x.txt).p)||/\b(precio|stock|cuanto|como|quien)\b/.test(t)){A.dlg=null;return null}
   return {ok:true,txt:preguntaOpc(ops),opciones:ops.map(o=>({p:o.id,label:o.nombre+(o.pv!=null?' · '+S$(o.pv):''),q:d.q||-1}))}}
  if(d.paso==='cantidad'){const p=D.all.get(d.p);if(!p){A.dlg=null;return null}
+  if(menosLinea(t)||/^(?:saca|quita|resta|baja|elimina|borra|ya no)/.test(t)||(masLinea(t)||{}).otro){A.dlg=null;return null}
   const ws=t.split(' ');let c=null;for(let i=0;i<ws.length&&!c;i++)c=leerCant(ws,i);
   if(c){agregar([{producto_id:p.id,cantidad:c.q}]);A.dlg={paso:'mas'};return {ok:true,txt:listoTxt(p,c.q)}}
   if(pedidos(t).some(x=>elegirProd(x.txt).p)){A.dlg=null;return null}
   return {ok:true,txt:preguntaCant(p)}}
+ if(d.paso==='crear'){const x=d.d;
+  if(/^(no|ya no|nada|mejor no)$/.test(t)){A.dlg=null;return {ok:true,txt:'Listo, no lo creo.'}}
+  if(d.falta==='nombre'){const e=leerNuevo(t.replace(/^(se llama|es|seria|sera)\s+/,''));if(!e.nombre||!tokensProd(e.nombre).length)return {ok:true,txt:'¿Cómo se llama el producto nuevo?'};
+   x.nombre=e.nombre;if(x.pv==null)x.pv=e.pv;if(x.ini==null)x.ini=e.ini;x.unidad=x.unidad||e.unidad;x.cat='';nuevoProd(orig,x);return siguienteCrear(x)}
+  if(d.falta==='precio'){const v=leerPrecio(t);if(v==null){if(t.split(' ').length>3){A.dlg=null;return null}return {ok:true,txt:'¿A cuánto lo vendes? Dime, por ejemplo, «a 3.50».'}}x.pv=v}
+  if(d.falta==='stock'){if(/\b(cero|nada|ninguno|ninguna|todavia no|aun no|no hay|no tengo)\b|^0$/.test(t))x.ini=0;
+   else{const ws=t.split(' ');let c=null,i=0;for(;i<ws.length&&!c;i++)c=leerCant(ws,i);if(!c){if(t.split(' ').length>3){A.dlg=null;return null}return {ok:true,txt:'¿Cuántos tienes ahora? Di «cero» si todavía no llega.'}}
+    x.ini=c.q;const u=ws.map(uniDe).find(Boolean);if(u)x.unidad=u}}
+  return siguienteCrear(x)}
+ if(d.paso==='entrada'){const ops=d.ops.map(id=>D.all.get(id)).filter(Boolean);const p=ops.length?elegirEntre(ops,t):null;
+  if(p){A.dlg=null;entradasDesdeTexto([{p,q:d.q,pc:d.pc}]);return {ok:true,txt:''}}
+  if(/^(no|ninguno|ninguna)$/.test(t)){A.dlg=null;return {ok:true,txt:'Listo, no registro nada.'}}
+  if(t.split(' ').length>3){A.dlg=null;return null}
+  return {ok:true,txt:'¿A cuál le sumo '+Q(d.q)+'? '+preguntaOpc(ops).replace(/^¿[^?]*\?\s*/,'')}}
  if(d.paso==='mas'||d.paso==='producto'){if(CIERRE.test(t)){A.dlg=null;if(!S.cart.length)return {ok:true,txt:'La venta está vacía. ¿Qué producto lleva?'};registrarDesdeTexto();return {ok:true,txt:''}}return null}
  if(d.paso==='post'){A.dlg=null;
   if(/\bimprim/.test(t)){const r=HERR.imprimir({que:'ultima_venta'});return {ok:true,txt:r.error?cap(r.error)+'.':'Listo, la mandé a imprimir.'}}
@@ -2716,18 +2775,116 @@ async function ejecutar(n,a){const f=HERR[n];if(!f)return JSON.stringify({error:
  try{return JSON.stringify(await f(a||{}))}catch(e){return JSON.stringify({error:e&&e.code==='cancel'?'el vendedor canceló':errMsg(e)})}}
 
  
+const UNI_DE={kilo:'Kg',kilos:'Kg',kg:'Kg',metro:'Metro',metros:'Metro',bolsa:'Bolsa',bolsas:'Bolsa',varilla:'Varilla',varillas:'Varilla',rollo:'Rollo',rollos:'Rollo',caja:'Caja',cajas:'Caja',paquete:'Paquete',paquetes:'Paquete',plancha:'Plancha',planchas:'Plancha',galon:'Galón',galones:'Galón',litro:'Litro',litros:'Litro',par:'Par',pares:'Par',unidad:'Unidad',unidades:'Unidad',botella:'Botella',botellas:'Botella',lata:'Lata',latas:'Lata'};
+const uniDe=w=>{const u=UNI_DE[w];return u&&UNITS.includes(u)?u:null};
+const UNI_RE='(kilos?|kg|metros?|bolsas?|unidad|unidades|cajas?|paquetes?|rollos?|litros?|galon|galones|botellas?|latas?|varillas?|planchas?|par|pares)';
+
+function leerNuevo(s){const d={nombre:'',pv:null,ini:null,unidad:null};let x=' '+s+' ',m;
+ m=x.match(/\s(?:(?:a|en|por|precio(?: de venta)?(?: de)?|lo vendo a|se vende a|cuesta|vale|sale)\s+)?(\d+(?:[.,]\d+)?)\s*soles?(?:\s+(?:el|la|cada|por)\s+([a-z]+))?(?=[\s,.]|$)/)||x.match(/\s(?:a|precio(?: de venta)?(?: de)?|lo vendo a|se vende a|cuesta|vale|sale)\s+(\d+(?:[.,]\d+)?)(?:\s+(?:el|la|cada|por)\s+([a-z]+))?(?=[\s,.]|$)/);
+ if(m){d.pv=num(m[1]);const u=uniDe(m[2]||'');if(u)d.unidad=u;x=x.replace(m[0],' ')}
+ m=x.match(/\s(?:hay|tengo|tenemos|stock(?: inicial)?(?: de)?|con|son|llegaron|cantidad)\s+(\d+(?:[.,]\d+)?|[a-z]+)(?:\s+([a-z]+))?(?=[\s,.]|$)/);
+ if(m&&(esNum(m[1])||m[1]==='cero')){d.ini=m[1]==='cero'?0:valNum(m[1]);const u=uniDe(m[2]||'');if(u)d.unidad=d.unidad||u;x=x.replace(m[0],u||!m[2]?' ':' '+m[2]+' ')}
+ else{m=x.match(new RegExp('\\s(\\d+(?:[.,]\\d+)?)\\s+'+UNI_RE+'(?=[\\s,.]|$)'));if(m){d.ini=num(m[1]);d.unidad=d.unidad||uniDe(m[2]);x=x.replace(m[0],' ')}}
+ m=x.match(new RegExp('\\s(?:se vende )?(?:por|al|en)\\s+'+UNI_RE+'(?=[\\s,.]|$)'));if(m){d.unidad=d.unidad||uniDe(m[1]);x=x.replace(m[0],' ')}
+ d.nombre=x.replace(/[,;]+/g,' ').replace(/\s+/g,' ').trim().replace(/^(el|la|los|las|un|una|llamad[oa]|que se llama|de nombre)\s+/,'').replace(/\s+(y|de|a|con|el|la|en)$/,'').replace(/[.]+$/,'').trim();
+ return d}
+
+function nombreOriginal(orig,nombre){const ow=String(orig||'').replace(/[¿¡!?;:,]/g,' ').split(/\s+/).filter(Boolean),nw=nombre.split(' '),k=ow.map(w=>norm(w).replace(/[.]+$/,''));
+ for(let i=0;i+nw.length<=ow.length;i++){let ok=true;for(let j=0;j<nw.length&&ok;j++)ok=k[i+j]===nw[j];if(ok)return ow.slice(i,i+nw.length).join(' ').replace(/[.]+$/,'')}
+ return nombre}
+function leerPrecio(t){const s=jerga('a '+String(t).replace(/^(?:a|en|por|lo vendo a|se vende a|cuesta|vale|sale|precio(?: de)?)\s+/,''));
+ const m=s.match(/^a (\d+(?:[.,]\d+)?)(?:\s*soles?)?\b/)||s.match(/^a ([a-z]+)(?:\s*soles?)?$/);if(!m)return null;const v=/^\d/.test(m[1])?num(m[1]):NUMW[m[1]];return v>0&&v<1e6?v:null}
+function parecidoA(nombre){const r=buscarProd(nombre,3)[0];return r&&r.s>=5?r.p:null}
+function nuevoProd(orig,d){d.nombre=d.nombre?cap(nombreOriginal(orig,d.nombre)).slice(0,90):'';const sim=d.nombre?parecidoA(d.nombre):null;
+ d.cat=d.cat||(sim&&sim.cat)||'Otros';d.unidad=d.unidad||(sim&&sim.unidad)||'Unidad';return d}
+function siguienteCrear(d){
+ if(!d.nombre){A.dlg={paso:'crear',d,falta:'nombre'};return {ok:true,txt:'¿Cómo se llama el producto nuevo?'}}
+ if(D.list.some(p=>norm(p.nombre)===norm(d.nombre))){A.dlg=null;return {ok:true,txt:'Ya tengo «'+d.nombre+'» en el catálogo. Si llegó mercadería, dime, por ejemplo, «llegaron 10 '+d.nombre.toLowerCase()+'».'}}
+ if(d.pv==null){A.dlg={paso:'crear',d,falta:'precio'};return {ok:true,txt:'Muy bien, '+d.nombre+'. ¿A cuánto lo vendes'+(d.unidad&&d.unidad!=='Unidad'?' el '+u1(d.unidad):'')+'?'}}
+ if(d.ini==null){A.dlg={paso:'crear',d,falta:'stock'};const u=UNQ[d.unidad]||UNQ.Unidad;return {ok:true,txt:'¿'+u[0]+' '+u[1]+' tienes ahora? Di «cero» si todavía no llega.'}}
+ A.dlg=null;crearDesdeTexto(d);return {ok:true,txt:''}}
+async function crearDesdeTexto(d){let r;try{r=await HERR.crear_producto({nombre:d.nombre,categoria:d.cat||'Otros',unidad:d.unidad||'Unidad',stock_inicial:d.ini,precio_venta:d.pv})}catch(e){r={error:errMsg(e)}}
+ const m=r.error?'No pude crearlo: '+r.error+'.':r.cancelado?'Bien, no lo creo.':'Listo, creé '+d.nombre+' a '+S$(d.pv)+(d.unidad&&d.unidad!=='Unidad'?' el '+u1(d.unidad):'')+', con '+Q(d.ini)+' '+uL(d.unidad,d.ini)+' en stock. Ya puedes venderlo.';chat('ia',m);hablar(m)}
+const CREA=/^(?:(?:crea|creame|crear|registra|registrame|agrega|agregame|anade|anademe|ingresa|ingresame|mete|pon)\s+(?:un |el |una )?(?:nuevo |nueva )?producto(?: nuevo)?|(?:nuevo|nueva) producto|producto nuevo|(?:agrega|anade|mete|registra|ingresa)(?:me)?\s+al (?:inventario|catalogo)(?: el| la| un| una)?(?: producto)?|crea(?:me)?(?=\s+(?!(?:una?|la|el)\s+(?:cotizacion|venta|nota|cliente|gasto|proforma|boleta|factura|caja)\b)(?!(?:cotizacion|venta|nota|cliente|gasto|proforma|boleta|factura|caja)\b)))\s*(?:llamad[oa]\s+|que se llama\s+|de nombre\s+|:\s*)?(.*)$/;
+
+function entradaTexto(t){let m=t.match(/^(?:ya )?(?:me )?(?:llegaron|llego|entraron|entro|ingresaron|recibi|recibimos|trajeron|compre|compramos)\s+(.+)$/);
+ if(m){const ps=pedidos(m[1]).filter(x=>x.q>0);return ps.length?ps:null}
+ m=t.match(/^(?:agrega|agregale|anade|anadele|suma|sumale|sube|subele|mete|metele|ingresa|carga|cargale|aumenta|aumentale|pon|ponle)\s+(\S+)(?:\s+[a-z]+)?\s+(?:mas\s+)?(?:al|en el|a)\s+(?:stock|inventario|almacen)\s+(?:de |del |de la |de los |de las )?(.+)$/);
+ if(m&&esNum(m[1])){const p=pedidos('1 '+m[2])[0];return [{q:valNum(m[1]),txt:p?p.txt:m[2],pv:p&&p.pv}]}
+ m=t.match(/^(?:sube|aumenta|agrega)\s+(?:el )?(?:stock|inventario)\s+(?:de |del |de la |de los |de las )?(.+?)\s+(?:en|con)\s+(\S+)(?:\s+[a-z]+)?$/);
+ if(m&&esNum(m[2]))return [{q:valNum(m[2]),txt:m[1],pv:null}];
+ m=t.match(/^(?:entrada|ingreso)\s+de\s+(.+)$/);if(m){const ps=pedidos(m[1]).filter(x=>x.q>0);return ps.length?ps:null}
+ return null}
+async function entradasDesdeTexto(l){const hechos=[];
+ for(const x of l){let r;try{r=await HERR.entrada_mercaderia({producto_id:x.p.id,cantidad:x.q,precio_compra:x.pc})}catch(e){r={error:errMsg(e)}}
+  if(r.ok)hechos.push(x.p.nombre+': ahora hay '+Q(r.stock)+' '+uL(x.p.unidad,r.stock));
+  else if(r.error){const m='No pude registrar la entrada de '+x.p.nombre+': '+r.error+'.';chat('ia',m);hablar(m);return}}
+ const m=hechos.length?'Listo, entrada registrada. '+hechos.join('. ')+'.':'Bien, no registro la entrada.';chat('ia',m);hablar(m)}
+
+function porMonto(p,monto,pv){const pr=pv>0?pv:p.pv;if(!(pr>0))return 1;const q=monto/pr;
+ return ['Kg','Metro','Litro','Galón'].includes(p.unidad)?Math.max(0.001,Math.round(q*1000)/1000):Math.max(1,Math.floor(q+1e-6))}
+
+function masLinea(t){let m=t.match(/^(?:y |ponle |dame |agregale |sumale |echale |pon )?(?:otr[oa]|otr[oa] mas|otr[oa] igual|otr[oa] vez|lo mismo|otra vez lo mismo)$/);if(m)return {q:1,txt:''};
+ 
+ m=t.match(/^(?:y |ponle |dame |agregale |sumale |echale |pon )?otr[oa]s? (.+)$/);
+ if(m){const w=m[1].split(' ');let q=1;if(esNum(w[0])){q=valNum(w[0]);w.shift()}const x=w.join(' ').replace(/^(?:mas|igual)\b\s*/,'').replace(/^(?:de|del) /,'').replace(/\s+mas$/,'').trim();if(x&&q>0)return {q,txt:x,otro:true}}
+ m=t.match(/^(?:y |ponle |dame |agregale |sumale |echale |pon )?(\S+) mas(?: (?:de |del )?(.+))?$/);
+ if(m&&esNum(m[1])&&!/^(eso|lo mismo|igual|por favor)$/.test(m[2]||'x'))return {q:valNum(m[1]),txt:m[2]||''};
+ if(m&&esNum(m[1]))return {q:valNum(m[1]),txt:''};return null}
+function menosLinea(t){let m=t.match(/^(\S+) menos(?: (?:de |del )?(.+))?$/);if(m&&esNum(m[1]))return {q:valNum(m[1]),txt:m[2]||''};
+ m=t.match(/^(?:saca(?:le)?|quita(?:le)?|resta(?:le)?|baja(?:le)?)\s+(\S+)(?: (?:de |del )?(.+))?$/);if(m&&esNum(m[1]))return {q:valNum(m[1]),txt:m[2]||''};return null}
+const NOMPER={hoy:'hoy',ayer:'ayer',semana:'en los últimos 7 días',mes:'este mes',mes_pasado:'el mes pasado','año':'este año'};
+const perDe=(n,d)=>/\bayer\b/.test(n)?'ayer':/\bsemana\b/.test(n)?'semana':/\bmes pasado\b/.test(n)?'mes_pasado':/\bmes\b/.test(n)?'mes':/\bano\b/.test(n)?'año':/\bhoy\b|\bdia\b/.test(n)?'hoy':d;
+
+const SUNAT_Q=/\b(sunat|boletas?|facturas?|comprobantes?|igv|ruc|cdr|notas? de credito|clave sol|usuario sol|certificado|beta|produccion|xml|series?|b001|f001|correlativo|electronic[ao]s?|nota de venta)\b/;
+const PREG=/^(que|cual|cuales|cuando|como|donde|necesito|debo|puedo|hay que|se puede|tengo que|es obligatorio|para que|por que|porque|cuanto|quien|sirve|vale|explica|explicame|ensename|dime|y si|si)\b|\b(necesita|lleva|piden?|obligatorio|diferencia|significa|que es|para que sirve|se puede|hay que)\b/;
+const ORDEN=/^(haz|hazme|emite|emiteme|saca|sacame|genera|generame|registra|cobra|cobrale|imprime|manda|mandale|envia|enviale|ponle|pon|elige|cambia|abre)\b/;
+
+ 
 function basico(texto,modo){
  const t=pre(texto),n=' '+t+' ';let tp=t;
  if(!t)return null;
- if(modo!=='mostrador'&&A.dlg){const r=dialogo(t);if(r)return r}
+ if(modo!=='mostrador'&&A.dlg){const r=dialogo(t,texto);if(r)return r}
  const nav=n.match(/\b(abre|abrir|ve a|ir a|anda a|muestrame|llevame a|entra a)\s+(?:la |el |los |las |a )?(inicio|vender|stock|ventas|cotizaciones|clientes|fiados|caja|gastos|compras|proveedores|kardex|reportes|ayuda|ajustes)\b/);
  if(modo!=='mostrador'){
   if(/^(hola|buenas|buenos dias|buenas tardes|buenas noches|que tal)\b/.test(t)&&t.split(' ').length<5)return {ok:true,txt:'Hola'+(S.yo?', '+S.yo:'')+'. Dime qué vendemos o qué necesitas: por ejemplo «'+EJ().pide+'» o «¿quién me debe?».'};
   if(nav){const m={cotizaciones:'cotiz',fiados:'clientes',proveedores:'provs'}[nav[2]]||nav[2];go(m);return {ok:true,txt:'Listo, abrí '+nav[2]+'.'}}
-  if(/\b(registra(la|lo)?|cobra(le|la)?|termina|cierra la venta)\b/.test(n)&&!pedidos(t.replace(/\b(registra(la|lo)?|cobra(le|la)?|termina|cierra la venta)\b/g,' ')).some(x=>elegirProd(x.txt).p)){registrarDesdeTexto();return {ok:true,txt:''}}
+  
+  const navs=SB&&typeof window.__SB_VOLVER==='function'?n.match(/\b(abre|abrir|ve a|ir a|anda a|muestrame|llevame a|entra a)\s+(?:la |el |los |las |a )?(comprobantes|facturacion|configuracion (?:de )?sunat|sunat)\b/):null;
+  if(navs){const r=/comprobantes|facturacion/.test(navs[2])?'comprobantes':'sunat';setTimeout(()=>window.__SB_VOLVER(r),900);return {ok:true,txt:'Listo, abro '+(r==='sunat'?'la configuración de SUNAT':'Comprobantes')+'.'}}
+  
+  if(/\bigv\b/.test(n)){const ig=t.match(/(\d+(?:[.,]\d+)?)/),x=ig?num(ig[1]):null;
+   if(x>0){if(/\b(mas|agrega(?:le)?|suma(?:le)?|anade(?:le)?|ponle|aumenta(?:le)?|encima|aparte)\b/.test(n)&&!/\b(sin|saca(?:le)?|quita(?:le)?|incluido|incluye)\b/.test(n)){const tot=r2(x*1.18);return {ok:true,txt:S$(x)+' más IGV: '+S$(r2(tot-x))+' de IGV, total '+S$(tot)+'.'}}
+    const base=r2(x/1.18);return {ok:true,txt:'De '+S$(x)+' con IGV incluido: valor de venta '+S$(base)+' e IGV (18 %) '+S$(r2(x-base))+'.'}}}
+  
+  if(SUNAT_Q.test(n)&&(PREG.test(t)||/[?¿]/.test(String(texto)))&&!ORDEN.test(t)){const g=guiaBuscar(t);if(g)return {ok:true,txt:g[2]}}
+  
+  const cr=t.match(CREA);if(cr){A.dlg=null;return siguienteCrear(nuevoProd(texto,leerNuevo(cr[1]||'')))}
+  
+  const en=entradaTexto(t);
+  if(en){const ok=[],dud=[],nada=[];for(const x of en){const e=elegirProd(x.txt);if(e.p)ok.push({p:e.p,q:x.q,pc:x.pv});else if(e.op)dud.push({x,op:ordenarOps(e.op)});else nada.push(x)}
+   if(ok.length){entradasDesdeTexto(ok);return {ok:true,txt:''}}
+   if(dud.length){const d=dud[0];A.dlg={paso:'entrada',ops:d.op.map(p=>p.id),q:d.x.q,pc:d.x.pv};return {ok:true,txt:'¿A cuál le sumo '+Q(d.x.q)+'? '+preguntaOpc(d.op).replace(/^¿[^?]*\?\s*/,'')}}
+   const d=nada[0],nd=nuevoProd(texto,{nombre:d.txt,pv:null,ini:d.q,unidad:null}),r=siguienteCrear(nd);
+   return {ok:true,txt:A.dlg&&A.dlg.falta==='precio'?'No tengo «'+nd.nombre+'» en el catálogo. Lo creo con '+Q(d.q)+' '+uL(nd.unidad,d.q)+': ¿a cuánto lo vendes'+(nd.unidad!=='Unidad'?' el '+u1(nd.unidad):'')+'? (o di «cancela»)':r.txt}}
+  if(/\b(registra(la|lo)?|cobra(le|la)?|termina|cierra la venta|guarda(la|lo)?|graba(la|lo)?)\b/.test(n)&&!pedidos(t.replace(/\b(registra(la|lo)?|cobra(le|la)?|termina|cierra la venta|guarda(la|lo)?|graba(la|lo)?)\b/g,' ').replace(/\b(la|el|esta|esa)? ?(cotizacion|proforma|venta)\b/g,' ')).some(x=>elegirProd(x.txt).p)){registrarDesdeTexto();return {ok:true,txt:''}}
   if(/\bimprim/.test(n)&&!/\bcomo\b/.test(n)){const r=HERR.imprimir({que:/cotizacion/.test(n)?'ultima_cotizacion':/lista/.test(n)?'lista_precios':'ultima_venta'});return {ok:true,txt:r.error?cap(r.error)+'.':'Listo, mandé a imprimir'+(r.numero?' la '+r.numero:'')+'.'}}
   if(/\b(whatsapp|wasap|compart|envia(le|selo)?|manda(le|selo)?)\b/.test(n)&&!/\bcomo\b/.test(n)){const r=HERR.compartir({});return {ok:true,txt:r.error?'Todavía no hay una venta para enviar.':'Elige cómo enviarla.'}}
   if(/\b(vacia|borra todo|limpia la venta|cancela la venta|empezar de nuevo|nueva venta)\b/.test(n)){resetCart();refrescarVenta();return {ok:true,txt:'Listo, la venta está en blanco.'}}
+  
+  if(/^(?:y )?(?:cuanto (?:es|va|seria|sale|suma|le cobro|cobro|debo cobrar|le cobramos|hay que cobrar)(?: (?:todo|el total|la cuenta|en total|la venta|eso|todo eso))?|(?:dame |dime |cual es )?(?:el )?total(?: de la venta)?|la cuenta)$/.test(t)){const T=cartTotals();
+   return {ok:true,txt:S.cart.length?'Van '+S.cart.length+' producto'+(S.cart.length===1?'':'s')+': '+S$(T.t)+(T.ok?'.':' (falta el precio de algo).'):'La venta está vacía.'}}
+  
+  const vu=t.match(/^(?:me |nos )?(?:paga|pago|pagan|pagara|pagaria|da|dio|dan|entrega|entrego|recibi|recibo)?\s*con\s+(\S+)(?:\s+soles?)?$|^(?:el )?vuelto (?:de|para|con) (\S+)(?:\s+soles?)?$/);
+  if(vu&&S.cart.length&&S.mode!=='cot'){const w=vu[1]||vu[2],rc=esNum(w)?valNum(w):null;
+   if(rc>0){const T=cartTotals();if(payList().includes('Efectivo'))S.pay='Efectivo';const e=$('#tk-rec');if(e)e.value=String(r2(rc));refrescarVenta();
+    return {ok:true,txt:rc+1e-9<T.t?'Con '+S$(rc)+' no alcanza: faltan '+S$(r2(T.t-rc))+'.':'Paga con '+S$(rc)+': el vuelto es '+S$(r2(rc-T.t))+'.'}}}
+  
+  if(S.cart.length){const ma=masLinea(t),x=ma||menosLinea(t);
+   if(x&&x.q>0){const c=x.txt?lineaCarrito(x.txt):S.cart[S.cart.length-1];
+    if(!c&&ma&&ma.otro)tp=x.q+' '+x.txt;
+    if(c){const q=r3(n0(num(c.q))+(ma?x.q:-x.q));if(q<=0){S.cart=S.cart.filter(y=>y!==c);refrescarVenta();return {ok:true,txt:'Quité '+c.n+'.'+(S.cart.length?' Van '+S$(cartTotals().t)+'.':'')}}
+     c.q=q;refrescarVenta();A.dlg={paso:'mas'};return {ok:true,txt:'Listo: '+lineaTxt(c)+'. Van '+S$(cartTotals().t)+'.'}}}}
   const qu=t.match(/^(?:quita(?:le)?|saca(?:le)?|elimina|borra|ya no (?:quiere|lleva|va))\s+(?:el |la |los |las |lo )?(.+)$/);
   if(qu){const c=lineaCarrito(qu[1]);if(!c)return {ok:true,txt:'No encuentro «'+qu[1]+'» en la venta.'};S.cart=S.cart.filter(x=>x!==c);refrescarVenta();return {ok:true,txt:'Quité '+c.n+'.'}}
   const cq=t.match(/\b(?:eran|son|que sean|deja(?:lo|la)? en|cambia(?:lo|la)? a|pon(?:le)?|me equivoque[, ]*(?:son|eran)?)\s+(\d+(?:[.,]\d+)?|[a-z]+)(?:\s+(?!no\b)(.+?))?(?:,? no \S+)?$/);
@@ -2742,7 +2899,12 @@ function basico(texto,modo){
   if(nv&&!/\bcomo\b/.test(n)){if(S.mode==='cot')setMode('venta');tp=t.slice(nv[0].length).trim();if(!pedidos(tp).length){A.dlg={paso:'producto'};refrescarVenta();return {ok:true,txt:S.cart.length?'Claro. Ya tienes '+S.cart.length+' producto'+(S.cart.length===1?'':'s')+' en la venta. ¿Qué más lleva?':'Claro. ¿Qué producto lleva?'}}}
   if(/\b(cotiza(cion|lo|la|me)?|proforma|presupuesto)\b/.test(n)&&!/\bcomo\b/.test(n)){setMode('cot');refrescarVenta();tp=t.replace(/\b(cotiza(cion|lo|la|me)?|proforma|presupuesto|haz|hazme|quiero|una cotizacion)\b/g,' ').replace(/\s+/g,' ').trim();if(!pedidos(tp).length)return {ok:true,txt:'Listo, ahora es cotización. Dime los productos.'}}
   
-  if(/\b(cuanto|que tanto|como)\b.*\b(vendi|vendimos|vendio|venta|ventas|gane|ganamos|ganancia)\b|\bventas de (hoy|ayer|la semana|este mes)\b/.test(n)&&!/\bcomo (hago|se|puedo|registro)\b/.test(n)){
+  if(/\b(lo )?mas vendid[oa]s?\b|\bque (?:es lo que )?(?:mas se vende|se vende mas|vendo mas|vendi mas|mas vendi|mas sale|sale mas)\b|\bproductos? estrella\b|\blos que mas (?:se venden|salen)\b/.test(n)){
+   const per=perDe(n,'semana'),[a,b]=rangoPer(per),g=agg(D.live.filter(v=>v.t>=a&&v.t<b)),top=[...g.byP.values()].sort((x,y)=>y.s-x.s).slice(0,5);
+   if(!top.length)return {ok:true,txt:'Todavía no hay ventas '+NOMPER[per]+'.'};
+   return {ok:true,txt:'Lo más vendido '+NOMPER[per]+': '+top.map(x=>x.n+' ('+Q(x.q)+' '+uL(x.u,x.q)+', '+S$(x.s)+')').join(', ')+'.'}}
+  if(/\bcuanto (?:gaste|gastamos|se gasto|hemos gastado|he gastado)\b|\bgastos de (?:hoy|ayer|la semana|esta semana|este mes|el mes)\b/.test(n)){const per=perDe(n,'hoy'),r=resumen(per);return {ok:true,txt:cap(NOMPER[per])+' '+(r.gastos?'gastaste '+S$(r.gastos)+'.':'no hay gastos anotados.')}}
+  if((/\b(cuanto|que tanto|como)\b.*\b(vendi|vendimos|vendio|venta|ventas|gane|ganamos|ganancia)\b|\bventas de (hoy|ayer|la semana|este mes)\b|\bcomo me (?:fue|va|esta yendo)\b|\bcomo (?:va|fue|estuvo|vamos)(?: (?:el dia|la semana|el mes|hoy|ayer))?$|\bque tal (?:van |fueron |estuvieron )?(?:las ventas|el dia|hoy)\b/.test(n))&&!/\bcomo (hago|se|puedo|registro)\b/.test(n)){
    const per=/\bayer\b/.test(n)?'ayer':/\bsemana\b/.test(n)?'semana':/\bmes pasado\b/.test(n)?'mes_pasado':/\bmes\b/.test(n)?'mes':/\bano\b/.test(n)?'año':'hoy';const r=resumen(per);
    const nom={hoy:'Hoy',ayer:'Ayer',semana:'En los últimos 7 días',mes:'Este mes',mes_pasado:'El mes pasado','año':'Este año'}[per];
    return {ok:true,txt:nom+' van '+r.ventas+' venta'+(r.ventas===1?'':'s')+' por '+S$(r.total)+', con '+S$(r.ganancia)+' de ganancia'+(r.gastos?' y '+S$(r.gastos)+' de gastos':'')+'.'}}
@@ -2764,8 +2926,8 @@ function basico(texto,modo){
  const ps=pedidos(tp);
  if(!ps.length){if(cerrar&&S.cart.length){registrarDesdeTexto();return {ok:true,txt:''}}return modo==='mostrador'?null:{ok:false,txt:'No te entendí. Puedes decir: '+frasesEj()+'.'}}
  const items=[],dudas=[],nada=[];
- for(const x of ps){const e=elegirProd(x.txt);if(modo==='mostrador'&&x.q==null)continue;
-  if(e.p){if(x.q==null&&modo!=='mostrador'&&ps.length===1&&!cerrar){A.dlg={paso:'cantidad',p:e.p.id};return {ok:true,txt:'Muy bien, '+e.p.nombre+(e.p.pv!=null?' a '+S$(e.p.pv):'')+'. '+preguntaCant(e.p)}}items.push({producto_id:e.p.id,cantidad:x.q||1})}
+ for(const x of ps){const e=elegirProd(x.txt);if(modo==='mostrador'&&x.q==null&&!x.monto)continue;
+  if(e.p){if(x.q==null&&!x.monto&&modo!=='mostrador'&&ps.length===1&&!cerrar){A.dlg={paso:'cantidad',p:e.p.id};return {ok:true,txt:'Muy bien, '+e.p.nombre+(e.p.pv!=null?' a '+S$(e.p.pv):'')+'. '+preguntaCant(e.p)}}const it={producto_id:e.p.id,cantidad:x.monto?porMonto(e.p,x.monto,x.pv):(x.q||1)};if(x.pv>0)it.precio=x.pv;else if(x.monto&&!(e.p.pv>0))it.precio=x.monto;items.push(it)}
   else if(e.op)dudas.push({x,op:ordenarOps(e.op)});else nada.push(x.txt)}
  if(!items.length&&!dudas.length)return modo==='mostrador'?null:{ok:false,txt:'No encontré '+nada.map(s=>'«'+s+'»').join(', ')+' en el catálogo.'};
  const r=items.length?agregar(items):{sin_precio:[]};let txt='';
@@ -2784,18 +2946,19 @@ async function registrarDesdeTexto(){const r=await registrar();if(r.ok)A.dlg={pa
  
 function histRecortado(){const h=A.hist;let i=Math.max(0,h.length-24);while(i<h.length&&h[i].role!=='user')i++;return h.slice(i)}
 async function agente(texto,modo){
- A.hist.push({role:'user',text:texto});
+ A.hist.push({role:'user',text:texto});let dijo=false;
  for(let paso=0;paso<6;paso++){
   A.pensando=true;asEstado();
   let r;try{r=await API('asistente',[{msgs:histRecortado(),ctx:ctxIA(texto),guia:guiaTexto(),modo}])}finally{A.pensando=false;asEstado()}
   A.hist.push({role:'assistant',text:r.texto||'',calls:r.llamadas||[],raw:r.raw||null,prov:r.prov});
   if(S.cfg.ia){S.cfg.ia.hoy=r.uso||S.cfg.ia.hoy}
-  if(r.texto&&!(modo==='mostrador'&&!(r.llamadas||[]).length&&r.texto.length<3)){chat('ia',r.texto);hablar(r.texto)}
+  if(r.texto&&!(modo==='mostrador'&&!(r.llamadas||[]).length&&r.texto.length<3)){chat('ia',r.texto);hablar(r.texto);dijo=true}
   if(!(r.llamadas||[]).length)break;
   const res=[];for(const k of r.llamadas)res.push({id:k.id,name:k.nombre,content:await ejecutar(k.nombre,k.args)});
   A.hist.push({role:'tool',results:res});
  }
  if(A.hist.length>60)A.hist=histRecortado();
+ return dijo
 }
 
  
@@ -2804,15 +2967,19 @@ function procesar(texto,modo='chat'){
  if(A.pend&&(SI.test(t)||NO.test(t))){chat('yo',String(texto).trim());cerrarPend(SI.test(t));return Promise.resolve()}
  A.cola=A.cola.then(()=>procesar1(texto,modo)).catch(e=>{console.error(e)});return A.cola}
 const escRe=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+
+
 function sinLlamada(texto){const nom=norm(A.voz.nombre||'asistente');const base=String(texto||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- const m=base.match(new RegExp('^\\s*(?:oye|hey|ey|hola|ok|oiga)?\\s*,?\\s*(?:'+escRe(nom)+'|asistente)\\b[\\s,.:!¡¿?]*','i'));return m?{llamado:true,resto:base.slice(m[0].length).trim()}:{llamado:false,resto:String(texto||'').trim()}}
+ const nomRe=nom&&nom!=='asistente'?escRe(nom)+'|':'';
+ const m=base.match(new RegExp('^\\s*(?:(?:e+h+|a+h+|m+|ya|a ver|este|bueno|pues|oe|oye|oyes|oie|olle|oi|oiga|hoy|hey|ei|ey|ok|okey|okay|hola|alo|o)\\b[\\s,.:!¡¿?]*){0,3}(?:'+nomRe+'a?\\s?sis?t[ea]nt[ea]?s?|assistant)\\b[\\s,.:!¡¿?]*','i'));
+ return m?{llamado:true,resto:base.slice(m[0].length).trim()}:{llamado:false,resto:String(texto||'').trim()}}
 async function procesar1(texto,modo){
  texto=String(texto||'').trim();if(!texto)return;
  if(modo!=='mostrador'){const w=sinLlamada(texto);if(w.llamado){if(!w.resto){chat('yo',texto);const m='Sí, dime. ¿En qué te ayudo?';chat('ia',m);hablar(m);return}texto=w.resto}}
  if(modo!=='mostrador')chat('yo',texto);else chat('oido',texto);
 
  if(iaLista()&&S.online!==false){
-  try{await agente(texto,modo);return}
+  try{const dijo=await agente(texto,modo);if(!dijo&&A.manos&&!A.rec&&!A.hablando)escuchar();return}
   catch(e){if(modo!=='mostrador')chat('ia','La IA no respondió ('+errMsg(e).replace(/\.$/,'')+'). Te ayudo con el modo básico.')}
  }
  const r=basico(texto,modo);
@@ -2823,26 +2990,87 @@ async function procesar1(texto,modo){
  
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
 const TTS='speechSynthesis' in window;
-const VOZ_H=/(juan|jorge|diego|carlos|andres|pablo|alvaro|enrique|miguel|raul|gonzalo|tomas|lorenzo|alex|dario|mateo|federico|jose|roberto|santiago|luis|eddy|reed|rocko|male|hombre|masculin)/i;
-const VOZ_M=/(paulina|monica|lucia|elvira|sabina|helena|laura|camila|dalia|paloma|marisol|ximena|elena|isabela|female|mujer|femenin|flo\b|sandy|shelley|grandma|marta|carmen|ines|valeria|renata|esperanza|soledad|angelica|dolores|google)/i;
-function vocesEs(){if(!TTS)return [];const hombre=A.voz.genero!=='mujer';
- const rank=v=>{const l=String(v.lang||'').toLowerCase().replace('_','-'),nm=String(v.name||'').normalize('NFD').replace(/[̀-ͯ]/g,'');
-  let s=l==='es-pe'?100:/^es-(419|us|mx|co|ec|bo|cl|ar|uy|py|ve|cr|pa|gt|hn|ni|sv|do|pr)$/.test(l)?70:l==='es-es'?5:35;
-  if(/(enhanced|premium|mejorada|natural|neural|online|siri)/i.test(nm))s+=30;
-  if(VOZ_H.test(nm))s+=hombre?40:-30;else if(VOZ_M.test(nm))s+=hombre?-30:40;return s};
- return speechSynthesis.getVoices().filter(v=>/^es([-_]|$)/i.test(v.lang)).sort((a,b)=>rank(b)-rank(a))}
+
+
+
+const CAPN=window.Capacitor,NATIVO=!!(CAPN&&typeof CAPN.isNativePlatform==='function'&&CAPN.isNativePlatform());
+const SRN=NATIVO&&CAPN.Plugins&&CAPN.Plugins.SpeechRecognition||null;
+const TTSN=NATIVO&&CAPN.Plugins&&CAPN.Plugins.TextToSpeech||null;
+const IOS=/iP(hone|ad|od)/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const hayMic=()=>!!(SRN||SR);
+const hayVoz=()=>!!(TTSN||TTS);
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+
+const VOZ_H=/(juan|jorge|diego|carlos|andres|pablo|alvaro|enrique|miguel|raul|gonzalo|tomas|lorenzo|alex|dario|mateo|federico|jose|roberto|santiago|luis|marcelo|manuel|rodrigo|alonso|javier|mario|victor|emilio|sebastian|male|hombre|masculin|x-eed|x-eef|x-esd|x-esf|google espanol [35]\b|google espanol de estados unidos [34]\b|^google espanol$)/i;
+const VOZ_M=/(paulina|monica|lucia|elvira|sabina|helena|laura|camila|dalia|paloma|marisol|ximena|elena|isabela|female|mujer|femenin|flo\b|sandy|shelley|grandma|marta|carmen|ines|valeria|renata|esperanza|soledad|angelica|dolores|francisca|jimena|sofia|catalina|salome|belkys|andrea|lorena|teresa|karla|yolanda|margarita|tania|karina|ramona|valentina|paola|x-eea|x-eec|x-eee|x-esc|x-sfb|google)/i;
+
+const VOZ_RARA=/(eloquence|novelty|\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bahh|bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|kathy|ralph|fred)\b)/i;
+function rankVoz(v,hombre){const l=String(v.lang||'').toLowerCase().replace('_','-'),nm=String(v.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''),uri=String(v.voiceURI||'');
+ let s=l==='es-pe'?100:/^es-(419|us|mx|co|ec|bo|cl|ar|uy|py|ve|cr|pa|gt|hn|ni|sv|do|pr)$/.test(l)?70:l==='es-es'?5:35;
+ if(/(enhanced|premium|mejorada|natural|neural|online|siri)/i.test(nm+' '+uri))s+=30;
+ if(VOZ_RARA.test(nm+' '+uri))s-=60;
+ const k=TTSN?uri+' '+nm:nm;
+ if(VOZ_H.test(k))s+=hombre?40:-30;else if(VOZ_M.test(k))s+=hombre?-30:40;
+ if(TTSN&&v.localService)s+=5;   
+ return s}
+let VOCES_W=[],VOCES_N=null;
+function vocesWeb(){if(!TTS)return [];try{const v=speechSynthesis.getVoices();if(v&&v.length)VOCES_W=v}catch(e){}return VOCES_W}
+
+function esperarVoces(ms){return new Promise(res=>{if(!TTS||TTSN||vocesWeb().length){res();return}let n=0;const t=setInterval(()=>{if(vocesWeb().length||++n*150>=ms){clearInterval(t);res()}},150)})}
+function cargarVocesNativas(n){if(!TTSN)return;TTSN.getSupportedVoices().then(r=>{const l=(r&&r.voices||[]).map((v,i)=>Object.assign({},v,{i}));
+  if(l.length){VOCES_N=l;if(S.sheet&&S.sheet.type==='voz')sheetVoz()}else if((n||0)<6)setTimeout(()=>cargarVocesNativas((n||0)+1),1000)},()=>{if((n||0)<6)setTimeout(()=>cargarVocesNativas((n||0)+1),1000)})}
+cargarVocesNativas(0);
+function vocesEs(){const hombre=A.voz.genero!=='mujer';const l=TTSN?(VOCES_N||[]):vocesWeb();
+ return l.filter(v=>/^es([-_]|$)/i.test(v.lang)).sort((a,b)=>rankVoz(b,hombre)-rankVoz(a,hombre))}
 function vozElegida(){const l=vocesEs();return l.find(v=>v.voiceURI===A.voz.uri)||l[0]||null}
+function vozEtiqueta(v){if(!TTSN)return v.name+' ('+v.lang+')';const k=String(v.voiceURI||'')+' '+String(v.name||'');
+ return (VOZ_H.test(k)?'Voz de hombre':VOZ_M.test(k)?'Voz de mujer':'Voz')+' · '+v.lang+' · '+String(v.voiceURI||'').replace(/^[a-z]{2}-[a-z]{2}-x-/i,'')+(v.localService===false?' (con internet)':'')}
 function paraVoz(t){return String(t||'').replace(/S\x2f\s?(\d[\d,]*)(?:\.(\d\d))?/g,(m,a,b)=>a.replace(/,/g,'')+(b&&b!=='00'?' con '+b:'')+' soles').replace(/\b1\x2f2"/g,'de media').replace(/\b3\x2f8"/g,'de tres octavos').replace(/\b1\x2f4"/g,'de un cuarto').replace(/\b5\x2f8"/g,'de cinco octavos').replace(/\b3\x2f4"/g,'de tres cuartos').replace(/(\d)"/g,'$1 pulgadas').replace(/\bNV-0*(\d+)/g,'nota $1').replace(/\bCOT-0*(\d+)/g,'cotización $1').replace(/[«»*_#•▪►✓✔]/g,'').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,'').replace(/(^|\n)\s*[-–]\s+/g,'$1').replace(/(\S?)\s*\n+\s*/g,(m,c)=>c?(/[.!?…,:;]/.test(c)?c+' ':c+'. '):' ').replace(/\.{4,}/g,'...').replace(/\bc\x2fu\b/g,'cada uno').replace(/\b1 und\./g,'1 unidad').replace(/\bund\./g,'unidades').replace(/\b1 kg\b/g,'1 kilo').replace(/\bkg\b/g,'kilos').replace(/(\d) m\b/g,'$1 metros').replace(/(\d) mm\b/g,'$1 milímetros').replace(/\s+·\s+/g,', ').replace(/(\S) x (\d)/g,'$1 por $2')}
 const nubeLista=()=>!!(S.srv&&S.cfg.ia&&S.cfg.ia.voz&&A.voz.nube!==false&&S.online!==false);
-function despuesDeHablar(){A.hablando=false;if((A.atento||A.mostrador)&&!A.rec&&!A.micNo)setTimeout(()=>{if(!A.rec&&!A.hablando)escuchar(true)},350);else if(A.manos&&!A.rec)setTimeout(()=>{if(!A.rec&&!A.hablando)escuchar()},350)}
-function callar(){A.turno=(A.turno||0)+1;if(TTS)try{speechSynthesis.cancel()}catch(e){}if(A.au)try{A.au.pause()}catch(e){}if(A.auFin)A.auFin(false)}
+
+function audioSesion(t){if(!IOS||!navigator.audioSession)return;try{if(navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}}
+function despuesDeHablar(n){
+ 
+ if(TTS&&!TTSN&&(n||0)<25)try{if(speechSynthesis.speaking){setTimeout(()=>{if(A.hablando)despuesDeHablar((n||0)+1)},300);return}}catch(e){}
+ A.hablando=false;audioSesion('auto');const ms=IOS?650:350;
+ if((A.atento||A.mostrador)&&!A.rec&&!A.micNo&&!A.pausa)setTimeout(()=>{if(!A.rec&&!A.hablando&&!A.pausa)escuchar(true,true)},ms);
+ else if(A.manos&&!A.rec&&!A.pausa)setTimeout(()=>{if(!A.rec&&!A.hablando&&!A.pausa)escuchar(false,true)},ms)}
+function callar(){A.turno=(A.turno||0)+1;A.hablando=false;if(TTSN)try{TTSN.stop().catch(()=>{})}catch(e){}if(TTS)try{speechSynthesis.cancel()}catch(e){}if(A.au)try{A.au.pause()}catch(e){}if(A.auFin)A.auFin(false)}
 function hablar(t,forzar){if(A.mostrador)return;if(!t||(!A.voz.hablar&&!forzar)){despuesDeHablar();return}
- callar();const turno=A.turno=(A.turno||0)+1;A.hablando=true;if(A.rec)try{A.rec.abort()}catch(e){}
+ callar();const turno=A.turno=(A.turno||0)+1;A.hablando=true;cortarEscucha();
  if(nubeLista())hablarNube(t).then(ok=>{if(!ok&&turno===A.turno)hablarLocal(t)});else hablarLocal(t)}
-function hablarLocal(t){if(!TTS){despuesDeHablar();return}A.hablando=true;try{const u=new SpeechSynthesisUtterance(paraVoz(t));const v=vozElegida();if(v){u.voice=v;u.lang=v.lang}else u.lang='es-PE';u.rate=Math.min(1.2,Math.max(0.75,num(A.voz.vel)||0.95));u.pitch=A.voz.genero==='mujer'?1:0.92;u.onend=despuesDeHablar;u.onerror=despuesDeHablar;speechSynthesis.speak(u)}catch(e){despuesDeHablar()}}
+
+async function hablarLocal(t){const turno=A.turno;A.hablando=true;const fr=frasesVoz(t);
+ if(!fr.length||!hayVoz()){despuesDeHablar();return}
+ if(TTSN){for(const f of fr){if(turno!==A.turno)return;const ok=await hablarNativo(f);if(turno!==A.turno)return;if(!ok)break}despuesDeHablar();return}
+ await esperarVoces(IOS?2500:1200);if(IOS)await espera(80);if(turno!==A.turno)return;
+ audioSesion('playback');
+ for(const f of fr){if(turno!==A.turno)return;await hablarWeb(f)}
+ if(turno===A.turno)despuesDeHablar()}
+function hablarWeb(f){return new Promise(res=>{let fin=false,w=0;const listo=()=>{if(fin)return;fin=true;clearTimeout(w);res()};
+ try{const u=new SpeechSynthesisUtterance(f);const v=vozElegida();if(v){u.voice=v;u.lang=v.lang}else u.lang=IOS?'es-MX':'es-PE';
+  u.rate=Math.min(1.2,Math.max(0.75,num(A.voz.vel)||0.95));u.pitch=A.voz.genero==='mujer'?1:0.92;u.onend=listo;u.onerror=listo;A.utt=u;
+  speechSynthesis.speak(u);if(IOS)try{speechSynthesis.resume()}catch(e){}}catch(e){listo();return}
+ w=setTimeout(listo,2500+f.length*95)})}
+
+function hablarNativo(f){const v=vozElegida(),o={text:f,lang:v&&v.lang||'es-US',rate:Math.min(1.2,Math.max(0.75,num(A.voz.vel)||0.95)),pitch:A.voz.genero==='mujer'?1:0.92,volume:1,category:'playback',queueStrategy:0};
+ if(v&&v.i!=null)o.voice=v.i;
+ const otra=()=>TTSN.speak(o).then(()=>true,()=>false);
+ return TTSN.speak(o).then(()=>true,e=>{const m=String(e&&e.message||e);
+  if(/initiali[sz]ed|not available/i.test(m))return espera(700).then(otra);
+  if(/not supported/i.test(m)&&o.lang!=='es-US'){o.lang='es-US';delete o.voice;return otra()}
+  return false})}
 function wavHead(n,rate){const h=new DataView(new ArrayBuffer(44));const W=(o,x)=>{for(let i=0;i<x.length;i++)h.setUint8(o+i,x.charCodeAt(i))};W(0,'RIFF');h.setUint32(4,36+n,true);W(8,'WAVE');W(12,'fmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,rate,true);h.setUint32(28,rate*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);W(36,'data');h.setUint32(40,n,true);return h.buffer}
-function audioUrl(r){const b=atob(String(r.data||''));const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
- const m=String(r.mime||'');const blob=/mpeg|mp3|aac|ogg|opus/i.test(m)?new Blob([u],{type:/mpeg|mp3/i.test(m)?'audio\/mpeg':m}):/wav/i.test(m)?new Blob([u],{type:'audio\/wav'}):new Blob([wavHead(u.length,+((m.match(/rate=(\d+)/)||[])[1]||24000)),u],{type:'audio\/wav'});return URL.createObjectURL(blob)}
+function audioBlob(r){const b=atob(String(r.data||''));const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+ const m=String(r.mime||'');return /mpeg|mp3|aac|ogg|opus/i.test(m)?new Blob([u],{type:/mpeg|mp3/i.test(m)?'audio\/mpeg':m}):/wav/i.test(m)?new Blob([u],{type:'audio\/wav'}):new Blob([wavHead(u.length,+((m.match(/rate=(\d+)/)||[])[1]||24000)),u],{type:'audio\/wav'})}
+const audioUrl=r=>URL.createObjectURL(audioBlob(r));
+
+function ctxAudio(){if(!IOS)return null;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!A.ctx)try{A.ctx=new C()}catch(e){return null}return A.ctx}
+function vozTocarWA(r,turno,c){return new Promise(res=>{let fin=false,src=null;
+ const listo=ok=>{if(fin)return;fin=true;if(A.auFin===parar)A.auFin=null;res(ok)},parar=ok=>{try{if(src)src.stop()}catch(e){}listo(ok)};
+ if(A.auFin)A.auFin(false);A.auFin=parar;audioSesion('playback');
+ const tocar=ab=>{if(fin||turno!==A.turno){listo(false);return}try{src=c.createBufferSource();src.buffer=ab;src.connect(c.destination);src.onended=()=>listo(true);src.start(0)}catch(e){listo(false)}};
+ audioBlob(r).arrayBuffer().then(buf=>{if(fin)return;const p=c.decodeAudioData(buf,tocar,()=>listo(false));if(p&&p.catch)p.catch(()=>listo(false))},()=>listo(false))})}
 
 
 
@@ -2855,7 +3083,8 @@ function frasesVoz(t){const s=paraVoz(t).replace(/\s+/g,' ').trim();if(!s)return
  return out.flatMap(f=>{if(f.length<=230)return [f];const r=[];let c='';for(const w of f.split(/,\s+/).map((w,i,l)=>i<l.length-1?w+',':w)){if(c&&(c+' '+w).length>230){r.push(c);c=w}else c=c?c+' '+w:w}if(c)r.push(c);return r.flatMap(x=>x.length>230?x.match(/.{1,230}(\s|$)/g).map(y=>y.trim()):[x])}).slice(0,10)}
 function vozPedir(f){const k=(S.cfg.ia&&S.cfg.ia.vozProv||'')+'|'+f;if(VOZC.has(k))return Promise.resolve(VOZC.get(k));
  return API('voz',[{texto:f}]).then(r=>{if(r&&r.data){if(VOZC.size>80)VOZC.delete(VOZC.keys().next().value);VOZC.set(k,r)}return r})}
-function vozTocar(r,turno){return new Promise(res=>{if(turno!==A.turno){res(false);return}const url=audioUrl(r),a=A.au||(A.au=new Audio());let fin=false;
+function vozTocar(r,turno){const c=ctxAudio();if(c&&c.state==='running')return vozTocarWA(r,turno,c);
+ return new Promise(res=>{if(turno!==A.turno){res(false);return}const url=audioUrl(r),a=A.au||(A.au=new Audio());let fin=false;audioSesion('playback');
  const listo=ok=>{if(fin)return;fin=true;if(A.auFin===listo)A.auFin=null;try{URL.revokeObjectURL(url)}catch(e){}res(ok)};if(A.auFin)A.auFin(false);A.auFin=listo;a.onended=()=>listo(true);a.onerror=()=>listo(false);a.src=url;const p=a.play();if(p&&p.catch)p.catch(()=>listo(false))})}
 async function hablarNube(t){const fr=frasesVoz(t),turno=A.turno;if(!fr.length)return false;
  const ped=[],pedir=i=>ped[i]||(ped[i]=vozPedir(fr[i]).catch(e=>{if(e&&e.code==='ia_lim')A.voz.nube=false;return null}));
@@ -2866,30 +3095,123 @@ async function hablarNube(t){const fr=frasesVoz(t),turno=A.turno;if(!fr.length)r
   const ok=await vozTocar(r,turno);if(turno!==A.turno)return true;
   if(!ok){if(i===0)return false;hablarLocal(fr.slice(i+1).join(' '));return true}}
  despuesDeHablar();return true}
-if(TTS)try{speechSynthesis.onvoiceschanged=()=>{if(S.sheet&&S.sheet.type==='voz')sheetVoz()}}catch(e){}
+if(TTS)try{speechSynthesis.onvoiceschanged=()=>{vocesWeb();if(S.sheet&&S.sheet.type==='voz')sheetVoz()}}catch(e){}
 
-document.addEventListener('pointerdown',()=>{if(A.auOk)return;A.auOk=true;try{const a=A.au||(A.au=new Audio());a.src='data:audio\/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}},true);
+
+function desbloquear(){
+ const c=ctxAudio();if(c&&c.state!=='running')try{const p=c.resume();if(p&&p.catch)p.catch(()=>{});const b=c.createBuffer(1,1,22050),x=c.createBufferSource();x.buffer=b;x.connect(c.destination);x.start(0)}catch(e){}
+ if(!A.auOk){A.auOk=true;try{const a=A.au||(A.au=new Audio());a.src='data:audio\/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';const p=a.play();if(p&&p.catch)p.catch(()=>{A.auOk=false})}catch(e){}}
+ if(!A.ttsOk&&TTS&&!TTSN){A.ttsOk=true;try{vocesWeb();if(!speechSynthesis.speaking){const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang=IOS?'es-MX':'es-PE';speechSynthesis.speak(u)}}catch(e){}}}
+for(const ev of ['pointerdown','touchend','click'])document.addEventListener(ev,desbloquear,true);
 
 
 const campoAs=()=>panelAbierto()?$('#asp-txt'):$('#as-txt');
 function tip(t,seg){for(const k of ['#as-tip','#asp-tip']){const e=$(k);if(e){e.textContent=t;e.hidden=!t}}clearTimeout(A.tipT);if(t)A.tipT=setTimeout(()=>tip(''),(seg||9)*1000)}
 function dictarTeclado(){const i=campoAs();if(!i)return;A.dict={el:i,tecleo:false,tm:0};try{i.focus()}catch(e){}
  tip('Toca el micrófono 🎙️ de tu teclado y habla. Cuando termines, lo envío solo.',12)}
-function escuchar(continuo){
- if(!SR||A.micNo){A.mostrador=false;A.atento=false;updMic();dictarTeclado();return}
- if(A.rec){try{A.rec.stop()}catch(e){}return}
- callar();
- const r=new SR();r.lang='es-PE';r.interimResults=true;r.continuous=!!continuo;r.maxAlternatives=1;
- r.onresult=e=>{let fin='',tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+' ';else tmp+=x[0].transcript}
-  const inp=campoAs();if(inp&&!A.mostrador&&!A.atento)inp.value=fin||tmp;if(A.mostrador||A.atento){const o=$('#as-oido');if(o)o.textContent=tmp||fin}
-  fin=fin.trim();if(!fin)return;
-  if(A.atento){const w=sinLlamada(fin);if(w.llamado){if(w.resto)procesar(w.resto);else{A.espera=Date.now();const m='Sí, dime.';chat('ia',m);hablar(m)}}else if(A.espera&&Date.now()-A.espera<12000){A.espera=0;procesar(fin)}return}
-  if(inp&&!A.mostrador)inp.value='';procesar(fin,A.mostrador?'mostrador':'chat')};
- r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){A.micNo=true;A.mostrador=false;A.manos=false;A.atento=false;updMic();rAsistSi();
-   tip('Este celular no deja usar el micrófono dentro del sistema. Toca otra vez el micrófono: se abre el teclado y dictas con su 🎙️.',12)}};
- r.onend=()=>{A.rec=null;updMic();if((A.mostrador||A.atento)&&!A.micNo&&!A.hablando)setTimeout(()=>{if((A.mostrador||A.atento)&&!A.rec&&!A.hablando)escuchar(true)},300)};
- A.rec=r;try{r.start()}catch(e){A.rec=null;A.micNo=true;dictarTeclado()}updMic()}
-function pararVoz(){A.mostrador=false;A.manos=false;A.atento=false;if(A.rec)try{A.rec.stop()}catch(e){}callar();updMic()}
+
+const SR_LANGS=IOS?['es-MX','es-US','es-ES']:['es-PE','es-US','es-ES'];
+function srLang(){const l=LS.get('fn-srlang','');return SR_LANGS.includes(l)?l:SR_LANGS[0]}
+function sigIdioma(){const i=SR_LANGS.indexOf(srLang());if(i>=0&&i<SR_LANGS.length-1){LS.set('fn-srlang',SR_LANGS[i+1]);return true}return false}
+const enModo=()=>A.mostrador||A.atento||A.manos;
+
+function escuchar(continuo,auto){
+ if(!hayMic()||A.micNo){A.mostrador=false;A.atento=false;A.manos=false;A.pausa=false;updMic();dictarTeclado();return}
+ if(A.rec){if(!auto)pararEscucha();return}
+ callar();A.pausa=false;
+ if(SRN)escucharNativo(!!continuo,!!auto);else escucharWeb(!!continuo,!!auto)}
+function escucharWeb(continuo,auto){
+ const id=A.recN=(A.recN||0)+1;let r;
+ try{r=new SR()}catch(e){errorEscucha('start',auto);return}
+ A.rec=r;A.recOk=false;audioSesion('auto');
+ 
+ r.lang=srLang();r.interimResults=true;r.continuous=continuo&&!IOS;r.maxAlternatives=1;
+ const vivo=()=>{if(id===A.recN)A.recVivo=Date.now()};A.recVivo=Date.now();
+ r.onstart=r.onaudiostart=()=>{if(id===A.recN){A.recOk=true;vivo()}};r.onsoundstart=r.onspeechstart=vivo;
+ r.onresult=e=>{if(id!==A.recN)return;A.recOk=true;A.recFallas=0;vivo();let fin='',tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+' ';else tmp+=x[0].transcript}recibir(fin,tmp)};
+ r.onerror=e=>{if(id!==A.recN)return;if(e.error==='language-not-supported'&&sigIdioma()){A.rec=null;A.recN++;clearTimeout(A.recT);updMic();setTimeout(()=>escuchar(continuo,true),200);return}errorEscucha(e.error,auto)};
+ r.onend=()=>{if(id!==A.recN)return;A.rec=null;clearTimeout(A.recT);updMic();seguirEscuchando()};
+ try{r.start()}catch(e){if(id===A.recN){A.rec=null;updMic();errorEscucha('start',auto)}return}
+ 
+ clearTimeout(A.recT);A.recT=setTimeout(()=>{if(id===A.recN&&A.rec===r&&!A.recOk){A.recN++;A.rec=null;try{r.abort()}catch(x){}updMic();errorEscucha('colgado',auto)}},auto?5000:15000);
+ 
+ if(IOS){clearInterval(A.recW);A.recW=setInterval(()=>{if(id!==A.recN||A.rec!==r){clearInterval(A.recW);return}
+  if(Date.now()-A.recVivo>10000){clearInterval(A.recW);A.recN++;A.rec=null;try{r.abort()}catch(x){}updMic();errorEscucha('colgado',true)}},1000)}
+ updMic()}
+
+async function escucharNativo(continuo,auto){
+ const id=A.recN=(A.recN||0)+1;A.rec={nativo:true};updMic();
+ try{
+  if(!A.permOk){let p=await SRN.checkPermissions().catch(()=>null);
+   if(!p||p.speechRecognition!=='granted')p=await SRN.requestPermissions().catch(()=>null);
+   if(id!==A.recN)return;
+   if(!p||p.speechRecognition!=='granted'){A.rec=null;updMic();errorEscucha('not-allowed',false);return}
+   A.permOk=true}
+  if(A.srnOk==null){const d=await SRN.available().catch(()=>null);A.srnOk=!!(d&&d.available)}
+  if(id!==A.recN)return;
+  if(!A.srnOk){A.rec=null;A.micNo=true;A.mostrador=false;A.atento=false;A.manos=false;updMic();rAsistSi();
+   tip('Este teléfono no tiene el dictado de Google. Instala o activa la app «Google» y vuelve a intentar. Mientras tanto, dicta con el 🎙️ del teclado.',14);dictarTeclado();return}
+  const r=await SRN.start({language:srLang(),maxResults:3,partialResults:false,popup:false});
+  if(id!==A.recN)return;
+  A.rec=null;A.recFallas=0;A.ocup=0;A.srnNo=0;updMic();
+  const t=String(r&&r.matches&&r.matches[0]||'').trim();
+  if(t)recibir(t+' ','');else if(!enModo())tip('No te escuché. Toca el micrófono 🎙️ y habla.',6);
+  seguirEscuchando()
+ }catch(e){if(id!==A.recN)return;A.rec=null;updMic();const m=String(e&&e.message||e);
+  
+  if(/didn.?t understand/i.test(m)){A.srnNo=(A.srnNo||0)+1;if(A.srnNo>=3&&sigIdioma())A.srnNo=0}
+  if(/no match|no speech|didn.?t understand/i.test(m)){if(!enModo())tip('No te escuché. Toca el micrófono 🎙️ y habla.',6);seguirEscuchando();return}
+  if(/permission/i.test(m)){A.permOk=false;errorEscucha('not-allowed',auto);return}
+  if(/network|server/i.test(m)){errorEscucha('network',auto);return}
+  if(/audio recording/i.test(m)){errorEscucha('audio-capture',auto);return}
+  
+  if(/busy|client side/i.test(m)&&(A.ocup=(A.ocup||0)+1)<=3){try{SRN.stop().catch(()=>{})}catch(_){}
+   setTimeout(()=>{if(!A.rec&&!A.hablando&&!A.pausa&&A.recN===id)escuchar(continuo,true)},500*A.ocup);return}
+  A.ocup=0;errorEscucha('colgado',auto)}}
+
+function recibir(fin,tmp){
+ const inp=campoAs();if(inp&&!A.mostrador&&!A.atento)inp.value=fin||tmp;if(A.mostrador||A.atento){const o=$('#as-oido');if(o)o.textContent=tmp||fin}
+ fin=String(fin||'').trim();if(!fin)return;A.vacias=0;
+ 
+ const k=norm(fin);if(A.ultOido&&A.ultOido.k===k&&Date.now()-A.ultOido.t<1500)return;A.ultOido={k,t:Date.now()};
+ if(A.atento){const w=sinLlamada(fin);if(w.llamado){if(w.resto)procesar(w.resto);else{A.espera=Date.now();const m='Sí, dime.';chat('ia',m);hablar(m)}}else if(A.espera&&Date.now()-A.espera<12000){A.espera=0;procesar(fin)}return}
+ if(inp&&!A.mostrador)inp.value='';procesar(fin,A.mostrador?'mostrador':'chat')}
+function seguirEscuchando(){if(A.micNo||A.hablando||A.pausa)return;
+ 
+ if(A.manos&&!A.mostrador&&!A.atento){if((A.vacias=(A.vacias||0)+1)>8){A.vacias=0;pausarEscucha();return}
+  setTimeout(()=>{if(A.manos&&!A.rec&&!A.hablando&&!A.pausa&&!A.pensando)escuchar(false,true)},IOS?450:300);return}
+ if(A.mostrador||A.atento)setTimeout(()=>{if((A.mostrador||A.atento)&&!A.rec&&!A.hablando&&!A.pausa)escuchar(true,true)},IOS?450:300)}
+function errorEscucha(err,auto){
+ if(err==='aborted')return;
+ const cont=enModo();
+ if(err==='no-speech'){if(!cont)tip('No te escuché. Toca el micrófono 🎙️ y habla.',6);return}
+ if(err==='not-allowed'||err==='service-not-allowed'){
+  
+  if(auto&&A.permOk!==false&&!NATIVO){pausarEscucha();return}
+  A.micNo=true;A.mostrador=false;A.manos=false;A.atento=false;A.pausa=false;updMic();rAsistSi();
+  tip(NATIVO?'Gestor no tiene permiso para el micrófono. Actívalo en Ajustes del teléfono → Apps → Gestor → Permisos. Mientras tanto, dicta con el 🎙️ del teclado.'
+   :IOS?'Safari no deja usar el micrófono. Revisa Ajustes → Safari → Micrófono y activa Siri o Dictado en Ajustes → Siri. Mientras tanto, toca otra vez el micrófono y dicta con el 🎙️ del teclado.'
+   :'Este navegador no deja usar el micrófono. Toca otra vez el micrófono: se abre el teclado y dictas con su 🎙️.',14);return}
+ if(err==='audio-capture'){tip('El micrófono está ocupado o no se encontró. Cierra otras apps que lo usen y toca otra vez.',10);if(cont)pausarEscucha(true);return}
+ if(err==='network'){tip('El dictado necesita internet. Revisa la conexión y toca otra vez el micrófono.',10);if(cont)pausarEscucha(true);return}
+ A.recFallas=(A.recFallas||0)+1;
+ if(cont){if(A.recFallas<5)setTimeout(()=>{if(enModo()&&!A.rec&&!A.hablando&&!A.pausa)escuchar(A.mostrador||A.atento,true)},Math.min(8000,400*2**A.recFallas));else pausarEscucha();return}
+ if(A.recFallas>=2){tip('No pude abrir el micrófono. Dicta con el 🎙️ del teclado (o toca otra vez el micrófono).',10);dictarTeclado();return}
+ tip('No pude abrir el micrófono. Toca otra vez.',6)}
+
+function pausarEscucha(callado){A.pausa=true;cortarEscucha();updMic();if(!callado)tip('Toca el micrófono 🎙️ para seguir escuchando.',12)}
+function reanudar(){A.pausa=false;A.recFallas=0;tip('');escuchar(A.mostrador||A.atento)}
+
+function cortarEscucha(){A.recN=(A.recN||0)+1;clearTimeout(A.recT);const r=A.rec;A.rec=null;if(!r)return;
+ if(r.nativo){try{SRN.stop().catch(()=>{})}catch(e){}}else try{r.abort()}catch(e){}updMic()}
+
+function pararEscucha(){const r=A.rec;if(!r)return;if(r.nativo){try{SRN.stop().catch(()=>{})}catch(e){}}else try{r.stop()}catch(e){}}
+function pararVoz(){A.mostrador=false;A.manos=false;A.atento=false;A.pausa=false;cortarEscucha();callar();updMic()}
+
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){if(A.rec||enModo()){A.fondo=true;cortarEscucha();callar();A.hablando=false}}
+ else if(A.fondo){A.fondo=false;if((A.mostrador||A.atento)&&!A.micNo&&!A.pausa)setTimeout(()=>{if(!A.rec&&!A.hablando)escuchar(true,true)},600);else if(A.manos&&!A.micNo)pausarEscucha()}});
+if(SRN)try{SRN.addListener('listeningState',d=>{const on=d&&d.status==='started';enTodos(['#as-mic','#asp-mic'],b=>b.classList.toggle('oye',on))})}catch(e){}
 
 document.addEventListener('keydown',e=>{const d=A.dict;if(d&&e.target===d.el&&e.key!=='Enter'&&e.key!=='Unidentified'&&e.key!=='Process')d.tecleo=true},true);
 document.addEventListener('input',e=>{const d=A.dict;if(!d||e.target!==d.el||d.tecleo)return;clearTimeout(d.tm);d.tm=setTimeout(()=>{if(A.dict!==d)return;const v=d.el.value.trim();if(!v)return;d.el.value='';A.dict=null;tip('');try{d.el.blur()}catch(x){}procesar(v)},1700)},true);
@@ -2900,11 +3222,11 @@ function rAsistSi(){if(S.route==='asist')rAsist();if(panelAbierto())rPanel()}
 function asEstado(){const ia=S.cfg.ia||{};
  const h=A.pensando?'<span class="dotp"><\/span> Pensando…':iaLista()?pill('IA activa · '+(ia.prov==='gemini'?'Gemini':'Claude'),'ok'):ia.on&&!ia.listo?pill('Modo básico · la IA se activa en el siguiente paso','wa'):pill('Modo básico · gratis y sin internet','');
  enTodos(['#as-modo','#asp-modo'],e=>e.innerHTML=h)}
-function updMic(){const mic=!!SR&&!A.micNo;
- enTodos(['#as-mic','#asp-mic'],b=>{b.classList.toggle('on',!!A.rec&&!A.mostrador&&!A.atento);b.setAttribute('aria-pressed',String(!!A.rec&&!A.mostrador&&!A.atento));b.setAttribute('aria-label',mic?'Hablar':'Dictar con el teclado')});
- for(const [k,v] of [['#as-most',A.mostrador],['#as-manos',A.manos],['#asp-manos',A.manos],['#as-atento',A.atento]]){const e=$(k);if(e){e.setAttribute('aria-pressed',String(v));e.classList.toggle('on',v);const mn=/manos/.test(k);e.hidden=!mic||(mn&&!TTS&&!nubeLista());const sp=mn&&$('span',e);if(sp)sp.textContent=v?'Terminar':'Conversar'}}
- const v=$('#as-hablar');if(v){v.hidden=!TTS&&!nubeLista();v.setAttribute('aria-pressed',String(!!A.voz.hablar));v.innerHTML=ic(A.voz.hablar?'vol':'volx')+'<span>'+(A.voz.hablar?'Voz':'Sin voz')+'<\/span>'}
- const o=$('#as-oidob');if(o){o.hidden=!(A.mostrador||A.atento);const t=$('#as-oido');if(t&&!t.textContent.trim())t.textContent=A.atento?'Atento: di «oye '+(A.voz.nombre||'asistente')+'»…':'Escuchando el mostrador…'}
+function updMic(){const mic=hayMic()&&!A.micNo;
+ enTodos(['#as-mic','#asp-mic'],b=>{b.classList.toggle('on',!!A.rec&&!A.mostrador&&!A.atento);b.setAttribute('aria-pressed',String(!!A.rec&&!A.mostrador&&!A.atento));b.setAttribute('aria-label',!mic?'Dictar con el teclado':A.pausa?'Seguir escuchando':'Hablar')});
+ for(const [k,v] of [['#as-most',A.mostrador],['#as-manos',A.manos],['#asp-manos',A.manos],['#as-atento',A.atento]]){const e=$(k);if(e){e.setAttribute('aria-pressed',String(v));e.classList.toggle('on',v);const mn=/manos/.test(k);e.hidden=!mic||(mn&&!hayVoz()&&!nubeLista());const sp=mn&&$('span',e);if(sp)sp.textContent=v?'Terminar':'Conversar'}}
+ const v=$('#as-hablar');if(v){v.hidden=!hayVoz()&&!nubeLista();v.setAttribute('aria-pressed',String(!!A.voz.hablar));v.innerHTML=ic(A.voz.hablar?'vol':'volx')+'<span>'+(A.voz.hablar?'Voz':'Sin voz')+'<\/span>'}
+ const o=$('#as-oidob');if(o){o.hidden=!(A.mostrador||A.atento);const t=$('#as-oido');if(t&&A.pausa)t.textContent='En pausa: toca el micrófono 🎙️ para seguir escuchando.';else if(t&&(!t.textContent.trim()||/^En pausa/.test(t.textContent)))t.textContent=A.atento?'Atento: di «oye '+(A.voz.nombre||'asistente')+'»…':'Escuchando el mostrador…'}
  const nb=$('#asp-nom');if(nb)nb.textContent=A.voz.nombre||'Asistente'}
 function cartHtml(){const T=cartTotals();
  return S.cart.length?`<div><b>${S.mode==='cot'?'Cotización':'Venta'} actual<\/b> · ${S.cart.length} producto${S.cart.length===1?'':'s'} · <b>${S$(T.t)}<\/b>${S.cli?' · '+esc(S.cli.nombre):''}<div class="sub">${S.cart.slice(-3).map(c=>esc(lineaTxt(c))).join('<br>')}<\/div><\/div><div class="row"><button class="btn sm" data-act="go" data-r="vender">Ver<\/button><button class="btn pri sm" data-act="asreg">${S.mode==='cot'?'Guardar':'Registrar'}<\/button><\/div>`:'<div class="sub">La venta está vacía. Dime los productos y los voy agregando.<\/div>'}
@@ -2938,10 +3260,10 @@ function sheetVoz(){const vs=vocesEs(),cur=vozElegida(),ia=S.cfg.ia||{};
 function guardarVoz(f){const fd=new FormData(f);A.voz={...A.voz,hablar:!!fd.get('hablar'),uri:String(fd.get('uri')||''),vel:num(fd.get('vel'))||0.95,genero:fd.get('genero')==='mujer'?'mujer':'hombre',nube:fd.has('nube')?!!fd.get('nube'):A.voz.nube,nombre:String(fd.get('nombre')||'').trim().slice(0,20)||'Asistente'};LS.set('fn-voz',A.voz);updMic();rAsistSi()}
 
 Object.assign(ACT,{
- asmic:()=>{A.mostrador=false;A.manos=false;A.atento=false;escuchar()},
- asmost:()=>{if(A.mostrador){pararVoz();toast('Modo mostrador apagado.');return}A.manos=false;A.atento=false;A.mostrador=true;if(A.rec)try{A.rec.stop()}catch(e){}setTimeout(()=>escuchar(true),200);chat('ia','Modo mostrador: escucho mientras atiendes y voy armando la venta. Cuando terminen, dime «regístrala».');updMic()},
- asatento:()=>{if(A.atento){pararVoz();toast('Ya no estoy atento.');return}A.manos=false;A.mostrador=false;A.atento=true;if(A.rec)try{A.rec.stop()}catch(e){}setTimeout(()=>escuchar(true),200);const m='Listo. Cuando me necesites di «oye '+(A.voz.nombre||'asistente')+'».';chat('ia',m);hablar(m,true);updMic()},
- asmanos:()=>{if(A.manos){pararVoz();return}A.mostrador=false;A.atento=false;A.manos=true;hablar('Te escucho.',true);updMic()},
+ asmic:()=>{if(A.pausa&&enModo()&&!A.rec){reanudar();return}A.mostrador=false;A.manos=false;A.atento=false;A.pausa=false;escuchar()},
+ asmost:()=>{if(A.mostrador){pararVoz();toast('Modo mostrador apagado.');return}tip('');A.manos=false;A.atento=false;A.mostrador=true;A.pausa=false;A.recFallas=0;{const habia=!!A.rec;cortarEscucha();if(habia)setTimeout(()=>escuchar(true),250);else escuchar(true)}chat('ia','Modo mostrador: escucho mientras atiendes y voy armando la venta. Cuando terminen, dime «regístrala».');updMic()},
+ asatento:()=>{if(A.atento){pararVoz();toast('Ya no estoy atento.');return}tip('');A.manos=false;A.mostrador=false;A.atento=true;A.pausa=false;A.recFallas=0;cortarEscucha();const m='Listo. Cuando me necesites di «oye '+(A.voz.nombre||'asistente')+'».';chat('ia',m);hablar(m,true);updMic()},
+ asmanos:()=>{if(A.manos){pararVoz();return}tip('');A.mostrador=false;A.atento=false;A.manos=true;A.pausa=false;A.recFallas=0;A.vacias=0;hablar('Te escucho.',true);updMic()},
  ashablar:()=>{A.voz.hablar=!A.voz.hablar;LS.set('fn-voz',A.voz);if(!A.voz.hablar)callar();updMic()},
  asvoz:()=>sheetVoz(),
  vozprobar:()=>{const f=$('#sheet form[data-form=voz]');if(!f)return;const fd=new FormData(f);const old=A.voz;A.voz={...old,uri:String(fd.get('uri')||''),vel:num(fd.get('vel'))||0.95,genero:fd.get('genero')==='mujer'?'mujer':'hombre',nube:fd.has('nube')?!!fd.get('nube'):old.nube};hablar('Hola, soy '+(String(fd.get('nombre')||'').trim()||'tu asistente')+'. ¿Qué vendemos hoy? Dime, por ejemplo, nueve varillas de fierro de media.',true);A.voz=old},
@@ -2954,11 +3276,26 @@ Object.assign(ACT,{
  aschip:a=>procesar(a.dataset.t),
  asreg:()=>registrarDesdeTexto(),
  asclear:()=>{A.log=[];A.hist=[];A.dlg=null;if(A.pend)cerrarPend(false);asLog()},
- asp:()=>abrirPanel(!panelAbierto()),
+ asp:()=>{if(panelAbierto()){abrirPanel(false);return}abrirPanel(true);if(A.pausa&&enModo()&&!A.rec&&hayMic()&&!A.micNo)reanudar()},
  aspx:()=>abrirPanel(false),
- dictar:()=>{abrirPanel(true);if(SR&&!A.micNo)escuchar();else dictarTeclado()}
+ dictar:()=>{abrirPanel(true);if(hayMic()&&!A.micNo){if(A.pausa&&enModo()&&!A.rec)reanudar();else if(!A.rec)escuchar()}else dictarTeclado()}
 });
 document.addEventListener('submit',e=>{const f=e.target;if(f&&(f.id==='as-form'||f.id==='asp-form')){e.preventDefault();const i=f.querySelector('input');const t=i.value;i.value='';A.dict=null;tip('');procesar(t)}});
+
+ 
+function guiaPon(tit,claves,txt,nuevo){const g=GUIA.find(x=>x[1]===tit||x[1]===nuevo);if(g){if(claves)g[0]=claves;g[1]=nuevo||tit;g[2]=txt}else GUIA.push([claves,nuevo||tit,txt])}
+guiaPon('El asistente','asistente|voz|hablar|microfono|dictar|mostrador|manos libres|oye asistente|siempre atento|conversar','Escríbeme o díctame con el micrófono 🎙️. «Conversar» te responde en voz alta y vuelve a escuchar; «Siempre atento» espera a que digas «oye asistente»; «Modo mostrador» escucha mientras atiendes y va armando la venta. Si el celular corta el micrófono, tócalo y sigo escuchando. Si aquí no funciona, usa el 🎙️ del teclado.');
+if(SB&&typeof window.__SB_SUNAT==='function'){
+ guiaPon('Boleta o factura','boleta|factura|comprobante|emitir|emito|electronica|enviar a sunat|sunat','En «Vender», antes de registrar, elige «Boleta» o «Factura» (o «Nota de venta» si no hace falta comprobante) y escribe el DNI o RUC del cliente: Gestor trae su nombre solo. Al registrar, la firma y la envía a SUNAT al momento; sin internet queda en cola y se envía sola al volver. Después la imprimes (ticket o A4) o la mandas por WhatsApp. Si ya la registraste como nota de venta, emítela desde «Comprobantes».');
+ guiaPon('Boleta o factura: cuál dar','diferencia|cual uso|cual le doy|cuando factura|cuando boleta|necesita dni|pide dni|lleva dni|dni|700|consumidor final|ruc del cliente|razon social|credito fiscal|ruc 10|ruc 20','Boleta: para el consumidor final. Si pasa de S\/ 700 debe llevar el DNI y el nombre del cliente; si no, puede ir sin datos. Factura: cuando el cliente tiene RUC y la necesita para su negocio (usa el IGV como crédito fiscal); lleva el RUC (11 dígitos: empieza con 10 si es una persona con negocio o con 20 si es una empresa) y la razón social.');
+ guiaPon('IGV','igv|impuesto|18%|18 por ciento|sin igv|valor de venta|base imponible|incluye igv','El IGV es 18 % y en Gestor los precios ya lo incluyen. Para separar el valor sin IGV divide entre 1.18: de S\/ 118, S\/ 100 es el valor y S\/ 18 el IGV. Dime «IGV de 118» y te lo calculo.');
+ guiaPon('Anular o corregir un comprobante','nota de credito|notas de credito|anular boleta|anular factura|anulo una boleta|anulo la boleta|anulo una factura|anulo la factura|anular la boleta|anular la factura|anular un comprobante|boleta mal|factura mal|me equivoque en la boleta|me equivoque en la factura|corregir la boleta|corregir la factura|dar de baja','Un comprobante aceptado por SUNAT no se borra: se corrige con una nota de crédito. En «Comprobantes» abre la boleta o factura y toca «Nota de crédito» (lo hace el dueño o un administrador). Para que la mercadería regrese al stock, anula también la venta en «Ventas».');
+ guiaPon('Configuración SUNAT','configurar sunat|configuracion sunat|configuracion de sunat|clave sol|usuario sol|sol secundario|certificado|produccion|pruebas|beta|empezar a facturar|activar facturacion|facturar de verdad|facturacion electronica','En el inicio de Gestor, en «Facturación SUNAT», toca «Configuración SUNAT» (dueño o administrador). Empieza en «Pruebas (Beta)», que no tiene valor legal y sirve para practicar. Para emitir de verdad: completa el RUC y la razón social; en SUNAT Operaciones en Línea crea un usuario SOL secundario con permiso para emitir comprobantes electrónicos, escríbelo con su clave, sube tu certificado digital (.pfx o .p12) y pasa a «Producción». Las claves se guardan cifradas y nadie las vuelve a ver.');
+ guiaPon('Estado del comprobante','cdr|aceptado|aceptada|rechazado|rechazada|observado|observada|pendiente|reenviar|constancia|xml|no llego a sunat|estado del comprobante|se envio a sunat','Cada comprobante muestra su estado: «Aceptado» (SUNAT lo recibió y dio su constancia, el CDR), «Observado» (aceptado con observaciones), «Pendiente» o «Error» (todavía no llega a SUNAT, por ejemplo sin internet) y «Rechazado» (corrige los datos y vuelve a emitir). Si está pendiente o con error, ábrelo en «Comprobantes» y toca «Reenviar a SUNAT»: no se repite ni se pierde. Ahí también descargas el XML y el CDR.');
+ guiaPon('Nota de venta','nota de venta|notas de venta|documento interno|sin comprobante','La nota de venta es un documento interno para tu control: no es comprobante de pago ni se envía a SUNAT. Si el cliente pide boleta o factura, elige «Boleta» o «Factura» antes de registrar, o emítela después desde «Comprobantes».');
+ guiaPon('Series y numeración','serie|series|b001|f001|numeracion|correlativo|numero de boleta|numero de factura','Gestor pone las series solo: B001 para boletas y F001 para facturas en el local principal (cada sucursal tiene las suyas: B002, F002…) y BC01 o FC01 para las notas de crédito. El número avanza solo y nunca se repite.');
+ guiaPon('Excel y respaldo',null,'En el menú toca «Descargar Excel»: baja tus productos, ventas y kárdex. Además todo queda guardado en tu cuenta de Gestor y lo ves desde cualquier equipo.');
+ guiaPon('Otros negocios','sucursal|sucursales|otro local|otro negocio|otra tienda|anexo','En el inicio de Gestor toca «Administrar sucursales» para agregar otro local (dueño o administrador). Cada sucursal tiene sus propios productos, ventas, caja y series de boletas y facturas.','Sucursales')}
 
 
 
@@ -3242,9 +3579,10 @@ function rAjustesB(){
  const ia=S.cfg.ia||{},prov=ia.prov==='gemini'?'Gemini (Google)':'Claude (Anthropic)';
  const estado=ia.on&&ia.listo?`<p style="font-size:15px">${pill('Activa','ok')} Con <b>${prov}<\/b> · clave •••• ${esc(ia.last4)} · hoy ${n0(ia.hoy)} de ${n0(ia.lim)} consultas.<\/p>`
   :ia.on?`<p style="font-size:15px">${pill('Clave guardada','wa')} Falta un paso: dar el permiso de Google para que el sistema se conecte a la IA. Mientras tanto funciona el modo básico.<\/p>`
-  :ia.voz?`<p style="font-size:15px">${pill('Voz natural activa','ok')} El asistente habla con la voz de Google. Para que además converse libremente, agrega una clave de IA.<\/p>`
+  :ia.voz?`<p style="font-size:15px">${pill('Voz natural activa','ok')} El asistente habla con la voz natural de ${ia.vozProv==='openai'?'OpenAI':'Google'}. Para que además converse libremente, agrega una clave de IA.<\/p>`
   :`<p style="font-size:15px">Ahora funciona el <b>modo básico<\/b>: gratis, sin internet, entiende pedidos como «2 fierros de media» y preguntas frecuentes. Con una clave de IA conversa libremente, entiende cualquier forma de pedir y resuelve cualquier duda.<\/p>`;
- ib.innerHTML=estado+`<div class="row wrap">${S.cfg.principal!==false?`<button class="btn" data-act="iaconf">${ic('bot')}Configurar IA<\/button>`:'<span class="sub">La IA la configura el dueño desde el negocio principal.<\/span>'}<button class="btn" data-act="asvoz">${ic('vol')}Voz del asistente<\/button><button class="btn ghost" data-act="go" data-r="asist">Abrir asistente<\/button><\/div>`;
+ const iaDueno=SB?(S.cfg.rol==='dueno'||S.cfg.rol==='admin'):S.cfg.principal!==false;
+ ib.innerHTML=estado+`<div class="row wrap">${iaDueno?`<button class="btn" data-act="iaconf">${ic('bot')}Configurar IA<\/button>`:`<span class="sub">${SB?'La IA la configura el dueño o un administrador del negocio.':'La IA la configura el dueño desde el negocio principal.'}<\/span>`}<button class="btn" data-act="asvoz">${ic('vol')}Voz del asistente<\/button><button class="btn ghost" data-act="go" data-r="asist">Abrir asistente<\/button><\/div>`;
 }
 
  
@@ -3320,7 +3658,7 @@ function sheetIA(){
   <\/div>
   <label class="ck"><input type="checkbox" name="vozOn"${ia.vozOn!==false?' checked':''}> Usar la voz natural<\/label>
   <details><summary class="sub">¿Cómo saco la clave?<\/summary><p class="note"><b>OpenAI (voz):<\/b> entra a platform.openai.com, crea tu cuenta, recarga saldo (mínimo 5 dólares) y en «API keys» crea una clave. Cada respuesta hablada cuesta alrededor de un céntimo; lo que ya dijo antes vuelve a sonar gratis.<br><b>Claude:<\/b> entra a console.anthropic.com, crea tu cuenta, recarga saldo (mínimo 5 dólares, alcanza para miles de pedidos) y en «API Keys» crea una clave.<br><b>Gemini:<\/b> entra a aistudio.google.com con tu cuenta de Google y toca «Get API key». En el uso gratis, Google puede usar lo que se le manda para mejorar sus productos.<\/p><\/details>
-  <p class="note">La clave se guarda en tu servidor de Google y nunca se muestra en las pantallas. El límite por día evita gastos si alguien abusa del link.<\/p>
+  <p class="note">${SB?'La clave se guarda cifrada en el servidor de Gestor y nunca se vuelve a mostrar. El límite por día evita gastos si alguien abusa.':'La clave se guarda en tu servidor de Google y nunca se muestra en las pantallas. El límite por día evita gastos si alguien abusa del link.'}<\/p>
   <p class="err" hidden><\/p>
   <div class="row wrap">${ia.last4?'<button type="button" class="btn dan sm" data-act="iaquitar">Quitar clave<\/button>':''}${ia.voz?`<button type="button" class="btn sm" data-act="iavozprobar">${ic('vol')}Probar voz<\/button>`:''}<button type="button" class="btn sm" data-act="iaprobar"${ia.listo&&ia.last4?'':' disabled'}>Probar<\/button><span class="grow"><\/span><button type="button" class="btn" data-act="close">Cancelar<\/button><button class="btn pri">Guardar<\/button><\/div><\/form>`,{type:'ia'});
  const sel=$('#sheet [name=vozProv]'),ver=()=>$$('#sheet [data-vp]').forEach(d=>d.hidden=d.dataset.vp!==sel.value);if(sel){sel.onchange=ver;ver()}
@@ -3350,7 +3688,7 @@ Object.assign(ACT,{
  negcopy:async a=>{toast(await copyText(a.dataset.l)?'Link copiado.':'No se pudo copiar: mantén presionado el link.',false)},
  negoff:a=>ask('¿Archivar '+a.dataset.n+'?','Su link dejará de funcionar. Los datos quedan guardados en su hoja de Google Sheets y lo puedes reactivar cuando quieras.','Archivar',async()=>{try{await API('archivarNegocio',[a.dataset.id,true],S.pin);NEGS=await API('misNegocios',[],S.pin);sheetNegocios();toast('Negocio archivado.')}catch(e){toast(errMsg(e),true)}}),
  negon:async a=>{try{await API('archivarNegocio',[a.dataset.id,false],S.pin);NEGS=await API('misNegocios',[],S.pin);sheetNegocios();toast('Negocio reactivado.')}catch(e){toast(errMsg(e),true)}},
- iaconf:()=>{if(!S.cfg.hasPin){infoSheet('Primero, una clave de dueño',['Para guardar la clave de la IA hace falta una clave de dueño.','Créala en Ajustes → Clave de dueño.']);return}sheetIA()},
+ iaconf:()=>{if(!SB&&!S.cfg.hasPin){infoSheet('Primero, una clave de dueño',['Para guardar la clave de la IA hace falta una clave de dueño.','Créala en Ajustes → Clave de dueño.']);return}sheetIA()},
  iavozprobar:()=>{if(needNet())return;probarVozIA('Hola... soy tu asistente. Dime qué vendemos y lo voy armando, ¿ya?')},
  iaprobar:async()=>{if(needNet())return;try{const r=await call('probarIA',[],'ajustes');toast(r&&r.texto?r.texto:'La IA respondió.')}catch(e){if(e.code!=='cancel')toast(errMsg(e),true)}},
  iaquitar:()=>ask('¿Quitar la clave de la IA?','El asistente seguirá funcionando en modo básico.','Quitar',async()=>{const ia=S.cfg.ia||{};try{const r=await call('guardarIA',[{prov:ia.prov,quitarClave:true,on:false,lim:n0(ia.lim)||300,model:ia.model||''}],'ajustes');if(r&&r.ia)S.cfg.ia=r.ia;render();toast('Clave quitada.')}catch(e){if(e.code!=='cancel')toast(errMsg(e),true)}})
