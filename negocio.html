@@ -479,6 +479,8 @@ textarea{min-height:84px;resize:vertical;line-height:1.4}
 .pd-vend{display:flex;justify-content:space-between;gap:8px;margin-top:6px;border-top:1px dashed #000;border-bottom:1px dashed #000;padding:3px 0}
 .pd-vend b{font-weight:400}
 .pd-legal{margin-top:8px;text-align:center;font-weight:700;border:1px solid #000;padding:3px 4px;font-size:11px}
+.pd-firma{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:38px 0 6px}
+.pd-firma div{border-top:1px solid #000;padding-top:4px;text-align:center;font-size:11px}
 .pd-msg,.pd-note{margin-top:6px;text-align:center}
 .pd-msg{text-transform:uppercase;letter-spacing:.03em}
 .pd-note{text-align:left;font-size:11px;white-space:pre-wrap}
@@ -1129,7 +1131,7 @@ const GTOK=()=>{try{return localStorage.getItem('g-tok')||''}catch(e){return ''}
 const LKEY=k=>NEG?k+'@'+NEG:k;
 const LS={get(k,d){try{const v=localStorage.getItem(LKEY(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(LKEY(k),JSON.stringify(v));return true}catch(e){return false}}};
 const SS={get(k){try{return sessionStorage.getItem(LKEY(k))||''}catch(e){return ''}},set(k,v){try{v?sessionStorage.setItem(LKEY(k),v):sessionStorage.removeItem(LKEY(k))}catch(e){}}};
-const FULLK=['productos','anul','clientes','provs','cotiz'],INCK=['ventas','detalle','movs','pagos','gastos','compras','caja','comp'];
+const FULLK=['productos','anul','clientes','provs','cotiz','entregas'],INCK=['ventas','detalle','movs','pagos','gastos','compras','caja','comp'];
 const emptyRaw=()=>Object.fromEntries([...FULLK,...INCK].map(k=>[k,[]]));
 
  
@@ -1157,7 +1159,7 @@ const saveCache=()=>{if(!LS.set('fn-cache',{schema:2,raw:S.raw,n:S.n,vc:S.vc,ver
 let D=null;
 
  
-const ERRC=[[/\bPRONTO\b/,'pronto'],[/CODIGO_BARRAS/,'codbarras'],[/\bSTOCK\b/,'stock'],[/\bSESION\b/,'sesion'],[/SIN_NEGOCIO/,'sin_negocio'],[/\bROL\b/,'rol'],[/CREDENCIALES/,'cred'],[/\bEXISTE\b/,'existe'],[/CODIGO_VENCIDO/,'cod_venc'],[/\bCODIGO\b/,'codigo'],[/\bESPERA\b/,'espera'],[/CORREO_CUPO/,'cupo'],[/\bCORREO\b/,'correo'],[/\bNOMBRE\b/,'nombre'],[/\bACEPTAR\b/,'aceptar'],[/CLAVE_MAL/,'clave_mal'],[/YA_MIEMBRO/,'ya_miembro'],[/ULTIMO_DUENO/,'ultimo_dueno'],[/\bLIMITE\b/,'limite'],[/\bRUC\b/,'ruc'],[/PIN_REQUERIDO/,'pinreq'],[/IA_NO\b/,'ia_no'],[/IA_LIMITE/,'ia_lim'],[/IA_SALDO/,'ia_saldo'],[/IA_CLAVE/,'ia_clave'],[/IA_MODELO/,'ia_modelo'],[/IA_ERROR/,'ia_err'],[/BLOQUEADO/,'locked'],[/\bPIN\b/,'pin'],[/\bSALDO\b/,'saldo'],[/\bESTADO\b/,'estado'],[/CAJA_ABIERTA/,'caja_abierta'],[/CAJA_CERRADA/,'caja_cerrada'],[/\bNEGOCIO\b/,'negocio'],[/\bESQUEMA\b/,'esquema'],[/\bDATOS\b/,'data'],[/NO_EXISTE/,'missing'],[/network|conexi|connection|HTTP 0|fetch|timeout|tiempo/i,'offline']];
+const ERRC=[[/\bPRONTO\b/,'pronto'],[/CODIGO_BARRAS/,'codbarras'],[/\bSTOCK\b/,'stock'],[/\bEXCESO\b/,'exceso'],[/\bSESION\b/,'sesion'],[/SIN_NEGOCIO/,'sin_negocio'],[/\bROL\b/,'rol'],[/CREDENCIALES/,'cred'],[/\bEXISTE\b/,'existe'],[/CODIGO_VENCIDO/,'cod_venc'],[/\bCODIGO\b/,'codigo'],[/\bESPERA\b/,'espera'],[/CORREO_CUPO/,'cupo'],[/\bCORREO\b/,'correo'],[/\bNOMBRE\b/,'nombre'],[/\bACEPTAR\b/,'aceptar'],[/CLAVE_MAL/,'clave_mal'],[/YA_MIEMBRO/,'ya_miembro'],[/ULTIMO_DUENO/,'ultimo_dueno'],[/\bLIMITE\b/,'limite'],[/\bRUC\b/,'ruc'],[/PIN_REQUERIDO/,'pinreq'],[/IA_NO\b/,'ia_no'],[/IA_LIMITE/,'ia_lim'],[/IA_SALDO/,'ia_saldo'],[/IA_CLAVE/,'ia_clave'],[/IA_MODELO/,'ia_modelo'],[/IA_ERROR/,'ia_err'],[/BLOQUEADO/,'locked'],[/\bPIN\b/,'pin'],[/\bSALDO\b/,'saldo'],[/\bESTADO\b/,'estado'],[/CAJA_ABIERTA/,'caja_abierta'],[/CAJA_CERRADA/,'caja_cerrada'],[/\bNEGOCIO\b/,'negocio'],[/\bESQUEMA\b/,'esquema'],[/\bDATOS\b/,'data'],[/NO_EXISTE/,'missing'],[/network|conexi|connection|HTTP 0|fetch|timeout|tiempo/i,'offline']];
 const API=(fn,args=[],pin='')=>new Promise((res,rej)=>{
  if(!S.srv){rej({code:'offline',message:'sin servidor'});return}
  const fail=e=>{const m=String((e&&e.message)||e||'');const f=ERRC.find(([re])=>re.test(m));const code=f?f[1]:'server';if(G&&code==='sesion')setTimeout(()=>gSesionPerdida(),0);if(G&&code==='sin_negocio'&&fn!=='gElegirNegocio')setTimeout(()=>gSinNegocio(),0);rej({code,message:m})};
@@ -1168,7 +1170,7 @@ const API=(fn,args=[],pin='')=>new Promise((res,rej)=>{
    .then(j=>{clearTimeout(tm);if(j&&j.ok)res(j.r);else fail({message:(j&&j.e)||'server'})})
    .catch(e=>{clearTimeout(tm);fail({message:'network '+((e&&e.message)||'')})});return}
  google.script.run.withSuccessHandler(res).withFailureHandler(fail).api({neg:S.neg,fn,args,pin,tok:G?GTOK():undefined})});
-const errMsg=e=>{const c=e&&e.code;return c==='pronto'?'Esta parte de la app llega en el siguiente paso.':c==='stock'?'No hay stock suficiente para esa venta.':c==='codbarras'?'Otro producto ya tiene ese código de barras.':c==='sesion'?'Tu sesión terminó. Vuelve a ingresar.':c==='sin_negocio'?'Ya no tienes acceso a ese negocio.':c==='rol'?'Eso solo lo puede hacer el dueño del negocio.':c==='cred'?'Correo o contraseña incorrectos.':c==='existe'?'Ese correo ya tiene cuenta. Ingresa o recupera tu contraseña.':c==='cod_venc'?'El código venció o tuvo muchos intentos. Pide uno nuevo.':c==='codigo'?'El código no es correcto.':c==='espera'?'Espera un minuto antes de pedir otro código.':c==='cupo'?'Hoy ya no se pueden enviar más correos. Intenta mañana.':c==='correo'?'Escribe bien el correo.':c==='nombre'?'Escribe un nombre válido (2 a 60 letras).':c==='aceptar'?'Debes aceptar los Términos y la Política de privacidad.':c==='clave_mal'?'La contraseña no es correcta.':c==='ya_miembro'?'Esa persona ya está en tu equipo.':c==='ultimo_dueno'?'El negocio necesita al menos un dueño.':c==='limite'?'Llegaste al máximo permitido.':c==='ruc'?'Revisa el RUC: el último número no cuadra.':G&&c==='locked'?'Demasiados intentos. Espera 15 minutos y vuelve a intentar.':c==='pin'?'Clave de dueño incorrecta.':c==='locked'?'Demasiados intentos con la clave. Espera 10 minutos.':c==='data'?'Revisa los datos: hay algo que no es válido.':c==='missing'?'Ese registro ya no existe. Actualiza la página.':c==='saldo'?'El monto es mayor a lo que se debe.':c==='estado'?'Ese registro ya cambió de estado (anulado o aceptado). Actualiza la página.':c==='caja_abierta'?'La caja ya está abierta.':c==='caja_cerrada'?'La caja no está abierta (o ya se cerró en otro equipo).':c==='esquema'?'La hoja de Google Sheets tiene columnas cambiadas. Revisa que nadie haya escrito encima de los encabezados.':c==='offline'?'Sin internet. Intenta de nuevo cuando vuelva la conexión.':c==='pinreq'?'Primero pon una clave de dueño en Ajustes.':c==='negocio'?'Esto solo se puede hacer desde el negocio principal.':c==='ia_no'?'La IA todavía no está activada en el servidor.':c==='ia_lim'?'Se llegó al límite de consultas de IA de hoy.':c==='ia_clave'?'La clave de la IA no es válida o no tiene saldo.':c==='ia_saldo'?'La cuenta de la IA o de la voz no tiene saldo: recárgala en la página de tu proveedor.':c==='ia_modelo'?'Ese modelo de IA no existe: en Ajustes deja vacío «Modelo» para usar el de siempre.':c==='ia_err'?'La IA no respondió. Intenta otra vez.':'No se pudo guardar. Intenta otra vez.'};
+const errMsg=e=>{const c=e&&e.code;return c==='pronto'?'Esta parte de la app llega en el siguiente paso.':c==='stock'?'No hay stock suficiente para esa venta.':c==='exceso'?'Es más de lo que falta entregar. Revisa las cantidades.':c==='codbarras'?'Otro producto ya tiene ese código de barras.':c==='sesion'?'Tu sesión terminó. Vuelve a ingresar.':c==='sin_negocio'?'Ya no tienes acceso a ese negocio.':c==='rol'?'Eso solo lo puede hacer el dueño del negocio.':c==='cred'?'Correo o contraseña incorrectos.':c==='existe'?'Ese correo ya tiene cuenta. Ingresa o recupera tu contraseña.':c==='cod_venc'?'El código venció o tuvo muchos intentos. Pide uno nuevo.':c==='codigo'?'El código no es correcto.':c==='espera'?'Espera un minuto antes de pedir otro código.':c==='cupo'?'Hoy ya no se pueden enviar más correos. Intenta mañana.':c==='correo'?'Escribe bien el correo.':c==='nombre'?'Escribe un nombre válido (2 a 60 letras).':c==='aceptar'?'Debes aceptar los Términos y la Política de privacidad.':c==='clave_mal'?'La contraseña no es correcta.':c==='ya_miembro'?'Esa persona ya está en tu equipo.':c==='ultimo_dueno'?'El negocio necesita al menos un dueño.':c==='limite'?'Llegaste al máximo permitido.':c==='ruc'?'Revisa el RUC: el último número no cuadra.':G&&c==='locked'?'Demasiados intentos. Espera 15 minutos y vuelve a intentar.':c==='pin'?'Clave de dueño incorrecta.':c==='locked'?'Demasiados intentos con la clave. Espera 10 minutos.':c==='data'?'Revisa los datos: hay algo que no es válido.':c==='missing'?'Ese registro ya no existe. Actualiza la página.':c==='saldo'?'El monto es mayor a lo que se debe.':c==='estado'?'Ese registro ya cambió de estado (anulado o aceptado). Actualiza la página.':c==='caja_abierta'?'La caja ya está abierta.':c==='caja_cerrada'?'La caja no está abierta (o ya se cerró en otro equipo).':c==='esquema'?'La hoja de Google Sheets tiene columnas cambiadas. Revisa que nadie haya escrito encima de los encabezados.':c==='offline'?'Sin internet. Intenta de nuevo cuando vuelva la conexión.':c==='pinreq'?'Primero pon una clave de dueño en Ajustes.':c==='negocio'?'Esto solo se puede hacer desde el negocio principal.':c==='ia_no'?'La IA todavía no está activada en el servidor.':c==='ia_lim'?'Se llegó al límite de consultas de IA de hoy.':c==='ia_clave'?'La clave de la IA no es válida o no tiene saldo.':c==='ia_saldo'?'La cuenta de la IA o de la voz no tiene saldo: recárgala en la página de tu proveedor.':c==='ia_modelo'?'Ese modelo de IA no existe: en Ajustes deja vacío «Modelo» para usar el de siempre.':c==='ia_err'?'La IA no respondió. Intenta otra vez.':'No se pudo guardar. Intenta otra vez.'};
 
  
 const parseJ=(s,d)=>{try{const v=JSON.parse(s);return v==null?d:v}catch(e){return d}};
@@ -1203,6 +1205,7 @@ function rebuild(){
  S.compras=R.compras.filter(r=>r&&r[0]!=='').map(r=>{const id=String(r[0]),tot=n0(r[6]),cred=String(r[7])==='Crédito',an=anul.has(id),pg=pag.get(id)||0;
   return {id,numero:String(r[1]||''),t:n0(r[2]),provId:String(r[3]||''),prov:String(r[4]||''),doc:String(r[5]||''),total:tot,credito:cred,metodo:String(r[8]||''),por:String(r[9]||''),resumen:String(r[10]||''),anulada:an,items:citems.get(id)||[],pagado:cred?r2(pg):tot,saldo:cred&&!an?Math.max(0,r2(tot-pg)):0}}).sort((a,b)=>b.t-a.t);
  S.caja=R.caja.filter(r=>r&&r[0]!=='').map(r=>({id:String(r[0]),t:n0(r[1]),tipo:String(r[2]),monto:n0(r[3]),esperado:num(r[4]),contado:num(r[5]),dif:num(r[6]),por:String(r[7]||''),nota:String(r[8]||''),ap:String(r[9]||''),res:parseJ(r[10],null)}));
+ entRebuild();
 }
 let syncing=null;
 function applySync(r){
@@ -1387,6 +1390,7 @@ function docHtml(d){
  ${(d.kv||[]).length?`<div class="pd-kv">${d.kv.filter(Boolean).map(([k,v])=>`<div><span>${esc(k)}<\/span><b>${esc(v)}<\/b><\/div>`).join('')}<\/div>`:''}
  ${d.nota&&!d.cli?`<p class="pd-note">${esc(d.nota)}<\/p>`:''}
  ${d.cond?`<p class="pd-note">${esc(d.cond)}<\/p>`:''}
+ ${d.firma?`<div class="pd-firma">${d.firma.map(t=>`<div>${esc(t)}<\/div>`).join('')}<\/div>`:''}
  ${d.vend?`<div class="pd-vend"><span>Vendedor:<\/span><b>${esc(d.vend)}<\/b><\/div>`:''}
  ${d.legal?`<p class="pd-legal">${esc(d.legal)}<\/p>`:''}
  ${d.msg?`<p class="pd-msg">${esc(d.msg)}<\/p>`:''}
@@ -1467,7 +1471,7 @@ function docVenta(v){
  const dsc=r2(items.reduce((s,i)=>s+i.dsc,0));
  return {kind:'nv',saleId:v.id,titulo:'NOTA DE VENTA',numero:v.numero||(v.pend?'':v.numero),fecha:v.t,
   cli:cliDoc(cl,v.cliente),metaT:'Datos de la venta',
-  meta:[['Fecha de emisión',fFecha(v.t)],['Hora de emisión',hora(v.t)],['Forma de pago',v.credito?'Crédito (fiado)':v.metodo||'Efectivo']],
+  meta:[['Fecha de emisión',fFecha(v.t)],['Hora de emisión',hora(v.t)],['Forma de pago',v.credito?'Crédito (fiado)':v.metodo||'Efectivo'],...(SB&&v.ent?entMeta(v,v.ent).filter(m=>m[0]!=='Venta'):[])],
   items,tot:dsc>0?[['Sub total',S$(r2(tot+dsc))],['Descuento','− '+S$(dsc)],['Importe total',S$(tot),1]]:[['Importe total',S$(tot),1]],son:montoLetras(tot),kv,nota:v.obs||'',vend:v.por||'',cuentas:true,
   legal:LEGAL_NV,msg:v.anulada?'VENTA ANULADA':(S.cfg.mensaje||''),tel:cl?cl.tel:'',para:cl?cl.nombre:(v.cliente||''),
   nombre:'Nota de venta '+(v.numero||'')}
@@ -1747,9 +1751,9 @@ function rVentas(){
  if(!S.got){$('#v-list').innerHTML=loading();return}
  const[a,b,lbl]=perRange(S.vPer),q=$('#q-ven').value;
  let vs=D.ventas.filter(v=>v.t>=a&&v.t<b&&(!q||match((v.numero||'')+' '+cliNom(v)+' '+(v.por||'')+' '+(v.comp?v.comp.numero:'')+' '+(v.items||[]).map(i=>{const p=S.prods.get(i.p);return p?p.nombre:i.n}).join(' '),q)));
- const nSin=vs.filter(v=>!v.anulada&&!v.pend&&!v.comp).length,nCred=vs.filter(v=>v.credito&&!v.anulada).length;
- $('#v-f').innerHTML=[['todas','Todas'],['sin','Sin boleta\/factura ('+nSin+')'],['cred','Al crédito ('+nCred+')']].map(([k,l])=>`<button class="chip" data-act="vf" data-k="${k}" aria-pressed="${S.vF===k}">${esc(l)}<\/button>`).join('');
- if(S.vF==='sin')vs=vs.filter(v=>!v.anulada&&!v.pend&&!v.comp);else if(S.vF==='cred')vs=vs.filter(v=>v.credito);
+ const nSin=vs.filter(v=>!v.anulada&&!v.pend&&!v.comp).length,nCred=vs.filter(v=>v.credito&&!v.anulada).length,nEnt=vs.filter(v=>v.ent&&v.ent.falta&&!v.anulada).length;
+ $('#v-f').innerHTML=[['todas','Todas'],['sin','Sin boleta\/factura ('+nSin+')'],['cred','Al crédito ('+nCred+')'],...(SB?[['ent',(ENT_ENVIO?'Por entregar o recoger (':'Por recoger (')+nEnt+')']]:[])].map(([k,l])=>`<button class="chip" data-act="vf" data-k="${k}" aria-pressed="${S.vF===k}">${esc(l)}<\/button>`).join('');
+ if(S.vF==='sin')vs=vs.filter(v=>!v.anulada&&!v.pend&&!v.comp);else if(S.vF==='cred')vs=vs.filter(v=>v.credito);else if(S.vF==='ent')vs=vs.filter(v=>v.ent&&v.ent.falta&&!v.anulada);
  const A=agg(vs.filter(v=>!v.anulada));
  $('#v-sum').textContent=`${lbl}: ${A.n} ${A.n===1?'venta':'ventas'} · ${S$(A.total)} · ganancia ${S$(A.gan)}`;
  if(!vs.length){$('#v-list').innerHTML=empty(D.ventas.length?'No hay ventas con este filtro.':'Aún no hay ventas registradas.','<br><button class="btn pri" data-act="go" data-r="vender">Registrar una venta<\/button>');return}
@@ -1761,10 +1765,11 @@ function vCard(v){
  const items=v.items||[],tot=v.total;
  const names=items.map(i=>{const p=S.prods.get(i.p);return Q(i.q)+' '+uL(p?p.unidad:i.u,n0(i.q))+' '+(p?p.nombre:i.n)});
  const open=!!S.open[v.id],a=agg([v]),cn=cliNom(v);
- return `<div class="vc${v.anulada?' an':''}"><button data-act="vopen" data-id="${esc(v.id)}" aria-expanded="${open}"><span class="h">${esc(hora(v.t))}<\/span><span class="d">${esc(names.join(' · '))}<small>${v.numero?esc(v.numero)+' · ':''}${esc(v.credito?'Crédito':v.metodo||'Efectivo')}${v.por?' · '+esc(v.por):''}${cn?' · '+esc(cn):''}${v.anulada?' · ANULADA':''}${v.pend?' · por enviar':''} ${v.credito&&v.saldo>0?pill('debe '+S$(v.saldo),'bd'):''} ${compPill(v)}<\/small><\/span><span class="t">${esc(S$(tot))}<\/span><\/button>
+ return `<div class="vc${v.anulada?' an':''}"><button data-act="vopen" data-id="${esc(v.id)}" aria-expanded="${open}"><span class="h">${esc(hora(v.t))}<\/span><span class="d">${esc(names.join(' · '))}<small>${v.numero?esc(v.numero)+' · ':''}${esc(v.credito?'Crédito':v.metodo||'Efectivo')}${v.por?' · '+esc(v.por):''}${cn?' · '+esc(cn):''}${v.anulada?' · ANULADA':''}${v.pend?' · por enviar':''} ${v.credito&&v.saldo>0?pill('debe '+S$(v.saldo),'bd'):''} ${compPill(v)}${SB?' '+entPill(v):''}<\/small><\/span><span class="t">${esc(S$(tot))}<\/span><\/button>
  ${open?`<div class="vd"><table>${items.map(i=>{const p=S.prods.get(i.p);return `<tr><td>${esc(p?p.nombre:i.n)}<br><small class="sub">${esc(Q(i.q))} ${esc(uL(p?p.unidad:i.u,n0(i.q)))} × ${esc(S$(n0(i.pv)))}${i.d>0?' (precio '+esc(S$(n0(i.pl)))+' − '+esc(Q(i.d))+' %)':''}${!i.p?' · producto libre':''}<\/small><\/td><td class="r">${esc(S$(n0(i.q)*n0(i.pv)))}<\/td><\/tr>`}).join('')}<\/table>
  <div class="vmeta"><span>Nota <b>${esc(v.numero||'por asignar')}<\/b><\/span><span>Vendió <b>${esc(v.por||'—')}<\/b><\/span><span>Pago <b>${esc(v.credito?'Crédito (fiado)':v.metodo||'Efectivo')}<\/b><\/span>${v.recibido!=null?`<span>Recibido <b>${esc(S$(v.recibido))}<\/b><\/span>`:''}${v.credito?`<span>Pagado <b>${esc(S$(v.pagado))}<\/b><\/span><span>Saldo <b>${esc(S$(v.saldo))}<\/b><\/span>`:''}<span>Ganancia <b>${esc(S$(a.gan))}<\/b>${a.sinCosto>0?' (parcial)':''}<\/span>${v.comp?`<span>${esc(v.comp.tipo)} <b>${esc(v.comp.numero)}<\/b><\/span>`:''}${v.obs?`<span>Obs. <b>${esc(v.obs)}<\/b><\/span>`:''}${v.anulada?`<span class="st an">Anulada${v.anuladaT?' el '+esc(fCorta(v.anuladaT))+' '+esc(hora(v.anuladaT)):''}${v.anuladaPor?' por '+esc(v.anuladaPor):''}<\/span>`:''}${v.pend?'<span class="st bajo">Por enviar<\/span>':''}<\/div>
- <div class="row wrap"><button class="btn sm" data-act="recibo" data-id="${esc(v.id)}">${ic('share')}Nota de venta<\/button>${!v.anulada&&!v.pend?`${SB?(v.comp?'':`<button class="btn sm" data-act="emiir" data-r="comprobantes">${ic('receipt')}Emitir boleta o factura<\/button>`):`<button class="btn sm" data-act="comp" data-id="${esc(v.id)}">${ic('receipt')}${v.comp?'Corregir boleta\/factura':'Anotar boleta\/factura'}<\/button>`}<button class="btn sm" data-act="bizner" data-id="${esc(v.id)}">${ic('copy')}${G||SB?'Copiar datos de la venta':'Copiar para Bizner'}<\/button>`:''}${v.credito&&v.saldo>0&&!v.anulada&&!v.pend?`<button class="btn sm pri" data-act="abonar" data-id="${esc(v.id)}">Registrar abono<\/button>`:''}${!v.anulada&&!v.pend?`<button class="btn dan sm" data-act="anular" data-id="${esc(v.id)}">Anular venta<\/button>`:''}<\/div><\/div>`:''}<\/div>`;
+ ${SB?entBox(v):''}
+ <div class="row wrap"><button class="btn sm" data-act="recibo" data-id="${esc(v.id)}">${ic('share')}Nota de venta<\/button>${!v.anulada&&!v.pend?`${SB?(v.comp?'':`<button class="btn sm" data-act="emiir" data-r="comprobantes">${ic('receipt')}Emitir boleta o factura<\/button>`):`<button class="btn sm" data-act="comp" data-id="${esc(v.id)}">${ic('receipt')}${v.comp?'Corregir boleta\/factura':'Anotar boleta\/factura'}<\/button>`}<button class="btn sm" data-act="bizner" data-id="${esc(v.id)}">${ic('copy')}${G||SB?'Copiar datos de la venta':'Copiar para Bizner'}<\/button>`:''}${v.credito&&v.saldo>0&&!v.anulada&&!v.pend?`<button class="btn sm pri" data-act="abonar" data-id="${esc(v.id)}">Registrar abono<\/button>`:''}${SB?entBtns(v):''}${!v.anulada&&!v.pend?`<button class="btn dan sm" data-act="anular" data-id="${esc(v.id)}">Anular venta<\/button>`:''}<\/div><\/div>`:''}<\/div>`;
 }
 
  
@@ -2203,7 +2208,7 @@ function sheetMore(){
  
  const sb=([r,i,l,d])=>`<button data-act="emiir" data-r="${r}">${ic(i)}<span>${esc(l)}${d?`<small>${esc(d)}<\/small>`:''}<\/span><\/button>`,g=t=>`<p class="more-g">${esc(t)}<\/p>`;
  const body=SB?g('Boletas y facturas')+[['comprobantes','receipt','Comprobantes SUNAT'],['indicadores','chart','Indicadores del día']].map(sb).join('')
-  +g('Tu negocio')+NEG.map(go).join('')
+  +g('Tu negocio')+[['pedidos','truck','Pedidos'],...NEG].map(go).join('')
   +g('Tu cuenta')+sb(['cuenta','user','Mi cuenta','Tus datos, empresa y sucursal'])+AJ.map(go).join('')+xl
   :[...NEG,...AJ].map(go).join('')+xl;
  openSheet(`${head('Más opciones')}<div class="more">${body}<\/div>`,{type:'more'})}
@@ -2240,6 +2245,9 @@ async function saveForm(f){
   else if(kind==='inv'){const v=num(fd.get('pct'));if(v==null||v<0||v>100)return fail('Escribe un número de 0 a 100.');await call('guardarAjustes',[{minPct:Math.round(v)}],'ajustes');toast('Guardado.')}
   else if(kind==='cotcfg'){const v=num(fd.get('validez'));if(v==null||v<1||v>365)return fail('La validez va de 1 a 365 días.');const pc={validez:Math.round(v),igvCot:!!fd.get('igv'),condCot:T('cond')};if(SB){pc.pagoCot=T('pago')||'Contado';pc.entregaCot=T('entrega')||'Inmediato'}await call('guardarAjustes',[pc],'ajustes');delete f.dataset.dirty;toast('Guardado.')}
   else if(kind==='banco')await guardarBanco(f,fd,fail);
+  else if(kind==='entrega')await entGuardarForm(f,fd,fail);
+  else if(kind==='despacho')await entDesForm(f,fd,fail);
+  else if(kind==='salida')await entSalForm(f,fd);
   else if(kind==='gcat'){const n=T('n');if(!n)return;const l=[...(S.cfg.gastosCats||GCATS)];if(l.some(x=>norm(x)===norm(n)))return toast('Esa categoría ya está.');l.push(n);await call('guardarAjustes',[{gastosCats:l}],'ajustes');f.reset();toast('Categoría agregada.')}
   else if(kind==='wdue'){const w=T('w').replace(/\D/g,'');if(w&&!waNum(w))return toast('Escribe un celular de 9 dígitos que empiece en 9.',true);await call('guardarAjustes',[{whatsDueno:w}],'ajustes');toast(w?'WhatsApp del dueño guardado.':'WhatsApp del dueño quitado.')}
   else if(kind==='pinnew'){const p=T('pin');if(!/^\d{4,8}$/.test(p))return toast('La clave debe tener de 4 a 8 números.',true);await call('guardarAjustes',[{pinNuevo:p}],'ajustes');S.pin=p;SS.set('fn-pin',p);updLock();f.reset();toast('Clave de dueño guardada. Anótala en un lugar seguro.')}
@@ -2289,7 +2297,7 @@ async function saveForm(f){
  
 function addToCart(id){const p=D.all.get(id);if(!p)return;const c=S.cart.find(x=>x.p===id);if(c)c.q=r3(n0(c.q)+1);else S.cart.push({p:id,q:1,pv:p.pv,n:p.nombre,u:p.unidad});rCart();rPosGrid()}
 function setMode(m){S.mode=m==='cot'?'cot':'venta';if(S.cot)S.cot.convertir=S.mode==='venta';if(S.mode==='cot'&&S.pay==='Crédito')S.pay=payList()[0];rCart()}
-function resetCart(){S.cart=[];S.cli=null;S.cot=null;S.mode='venta';S.pay=payList()[0];S.acPay=payList()[0];for(const k of ['#tk-rec','#tk-ac','#tk-notas','#tk-val','#tk-obs','#tk-fp','#tk-ent'])if($(k))$(k).value='';delete $('#tk-notas').dataset.set;$('#ticket').classList.remove('open');document.body.classList.remove('lock');saveCart()}
+function resetCart(){S.cart=[];S.cli=null;S.cot=null;S.mode='venta';S.pay=payList()[0];S.acPay=payList()[0];for(const k of ['#tk-rec','#tk-ac','#tk-notas','#tk-val','#tk-obs','#tk-fp','#tk-ent'])if($(k))$(k).value='';delete $('#tk-notas').dataset.set;entReset();$('#ticket').classList.remove('open');document.body.classList.remove('lock');saveCart()}
 function doSell(force){
  if(S.mode==='cot')return doCot();
  const T=cartTotals();if(!T.ok||S.busy)return;
@@ -2308,13 +2316,15 @@ function doSell(force){
  if(cred&&ac>0)d.aCuenta={monto:r2(ac),metodo:S.acPay};
  if(S.cot&&S.cot.convertir)d.cotId=S.cot.id;
  if(SB&&$('#tk-obs')&&$('#tk-obs').value.trim())d.obs=$('#tk-obs').value.trim().slice(0,300);
+ 
+ const ent=entDatos();if(ent===false)return;if(ent)d.entrega=ent;
  if(emiFalta(T))return toast(emiFalta(T),true);
  const em=emiPedido(d.id);
  S.outbox.push({k:'venta',d});saveOutbox();
  resetCart();emiReset();rebuild();render();
  const v=S.ventas.find(x=>x.id===d.id);
  if(em)emiHoja(em);
- else shareSheet(docVenta(v),{title:'Venta registrada',sub:S.online===false?'Sin internet: se enviará sola al volver la conexión':'El stock ya se descontó en todos los equipos',fresh:true,freshBtn:'Nueva venta'});
+ else shareSheet(docVenta(v),{title:'Venta registrada',sub:S.online===false?'Sin internet: se enviará sola al volver la conexión':d.entrega?(d.entrega.tipo==='envio'?'Quedó en Pedidos → Por entregar':'Quedó en Pedidos → Por recoger'):'El stock ya se descontó en todos los equipos',fresh:true,freshBtn:'Nueva venta'});
  flush();
 }
 async function doCot(){
@@ -2586,7 +2596,7 @@ async function impCorrer(){
  <p class="note">Revisa el stock de unos productos, los fiados en Clientes y lo que debes en Proveedores para confirmar que todo cuadra con el sistema anterior.<\/p>
  <div class="row"><button class="btn pri grow" data-act="close">Listo<\/button><\/div>`);
 }
-function backupJson(){const data={exportado:new Date().toISOString(),negocio:S.cfg,productos:[...S.prods.values()],ventas:S.ventas,movimientos:S.movs,clientes:[...S.clientes.values()],proveedores:[...S.provs.values()],cotizaciones:S.cotiz,cobrosYPagos:S.pagos,gastos:S.gastos,compras:S.compras,caja:S.caja};if(download(fileBase()+'-respaldo-'+dk(Date.now())+'.json',JSON.stringify(data,null,1),'application\/json'))toast('Respaldo descargado.');else toast('No se pudo descargar el respaldo.',true)}
+function backupJson(){const data={exportado:new Date().toISOString(),negocio:S.cfg,productos:[...S.prods.values()],ventas:S.ventas,movimientos:S.movs,clientes:[...S.clientes.values()],proveedores:[...S.provs.values()],cotizaciones:S.cotiz,cobrosYPagos:S.pagos,gastos:S.gastos,compras:S.compras,caja:S.caja,pedidos:[...S.ent.values()]};if(download(fileBase()+'-respaldo-'+dk(Date.now())+'.json',JSON.stringify(data,null,1),'application\/json'))toast('Respaldo descargado.');else toast('No se pudo descargar el respaldo.',true)}
 
  
 document.addEventListener('click',e=>{
@@ -2893,7 +2903,7 @@ function verNegocio(){const ps=D.list,f=perfilNeg();
  return {nombre:S.cfg.nombre||null,ruc:S.cfg.ruc||null,direccion:S.cfg.direccion||null,sucursal:S.cfg.sucursal||null,rubro:S.cfg.rubro||null,usuario:S.yo||null,
   productos:ps.length,categorias:D.cats.length,clientes:S.clientes.size,proveedores:S.provs.size,
   inventario_a_costo:r2(D.valorCompra),inventario_a_precio_venta:r2(D.valorVenta),productos_sin_precio_de_compra:D.nSinPC,productos_sin_precio_de_venta:D.nSinPV,
-  te_deben:D.porCobrar,debes_a_proveedores:D.porPagar,formas_de_pago:payList(),
+  te_deben:D.porCobrar,debes_a_proveedores:D.porPagar,formas_de_pago:payList(),...(SB?entResumenIA():{}),
   datos_que_pidio_recordar:Object.keys(f).length?f:'ninguno todavía (pregunta el régimen tributario si lo necesitas)'}}
 function anteriorDe(a,b){return [a-(b-a),a]}
 function analizarVentas(x){const per=x.periodo||'mes',[a,b]=rangoPer(per),vs=D.live.filter(v=>v.t>=a&&v.t<b),g=agg(vs);
@@ -3919,6 +3929,340 @@ function vcInit(){
  const cb=$('#tk-cot [data-act=libre]');if(cb)cb.textContent='+ Producto libre (algo que no está en el catálogo)';
 }
 vcInit();
+
+
+
+
+
+
+
+
+
+const ENT_ENVIO=false;
+const ENT_TXT={envio:{Pendiente:'Por entregar','En camino':'En camino',Parcial:'Entregado en parte',Entregado:'Entregado'},
+ recoger:{Pendiente:'Por recoger','En camino':'Por recoger',Parcial:'Recogió una parte',Entregado:'Recogido'}};
+const entLbl=e=>e.est==='Anulada'?'Venta anulada':(ENT_TXT[e.tipo]||ENT_TXT.envio)[e.est]||e.est;
+const entCls=e=>e.est==='Entregado'?'ok':e.est==='En camino'?'or':e.est==='Anulada'?'':'wa';
+const entPill=v=>v&&v.ent?pill(entLbl(v.ent),'ent '+entCls(v.ent)):'';
+S.ent=new Map();S.peF='';S.entT='';
+ICON.cal='<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"\/><path d="M3.5 10h17M8 3v4M16 3v4"\/>';
+
+ 
+function entRebuild(){
+ const m=new Map(),arr=x=>Array.isArray(x)?x:parseJ(x,[]);
+ for(const r of S.raw.entregas||[]){if(!r||!r[0])continue;
+  m.set(String(r[0]),{venta:String(r[0]),tipo:r[1]==='recoger'?'recoger':'envio',estado:String(r[2]||'Pendiente'),dir:String(r[3]||''),ref:String(r[4]||''),
+   contacto:String(r[5]||''),tel:String(r[6]||''),fecha:String(r[7]||''),turno:String(r[8]||''),nota:String(r[9]||''),chofer:String(r[10]||''),placa:String(r[11]||''),
+   salida:n0(r[12]),por:String(r[13]||''),creado:n0(r[14]),act:n0(r[15]),
+   des:arr(r[16]).map(d=>({id:String(d[0]),t:n0(d[1]),items:arr(d[2]).map(x=>({l:n0(x.l),q:n0(x.q)})),recibio:String(d[3]||''),doc:String(d[4]||''),nota:String(d[5]||''),por:String(d[6]||''),anulado:String(d[7])==='Anulado'}))})}
+ for(const o of S.outbox){const d=o&&o.d;if(o.k!=='venta'||!d||!d.entrega||m.has(d.id))continue;const e=d.entrega;
+  m.set(d.id,{venta:d.id,tipo:e.tipo==='recoger'?'recoger':'envio',estado:'Pendiente',dir:e.dir||'',ref:e.ref||'',contacto:e.contacto||'',tel:e.tel||'',fecha:e.fecha||'',turno:e.turno||'',
+   nota:e.nota||'',chofer:'',placa:'',salida:0,por:d.vendedor||'',creado:d.t,act:d.t,des:[],pend:true})}
+ S.ent=m;
+ for(const v of S.ventas){const e=m.get(v.id);v.ent=e||null;if(e)entCalc(v,e)}
+}
+ 
+function entCalc(v,e){
+ const dado=new Map();for(const d of e.des)if(!d.anulado)for(const x of d.items)dado.set(x.l,r3((dado.get(x.l)||0)+x.q));
+ e.lineas=(v.items||[]).map((it,k)=>{const p=it.p?S.prods.get(it.p):null,q=n0(it.q),ya=Math.min(q,dado.get(k+1)||0);
+  return {l:k+1,n:p?p.nombre:(it.n||'Producto'),u:p?p.unidad:(it.u||'Unidad'),q,ya:r3(ya),falta:r3(Math.max(0,q-ya))}});
+ e.falta=e.lineas.some(x=>x.falta>0.0005);e.hay=e.lineas.some(x=>x.ya>0);
+ e.ult=e.des.filter(d=>!d.anulado).reduce((a,d)=>Math.max(a,d.t),0);
+ e.est=v.anulada?'Anulada':!e.falta?'Entregado':e.estado==='En camino'&&e.tipo==='envio'?'En camino':e.hay?'Parcial':'Pendiente';
+}
+const entFaltaTxt=e=>e.lineas.filter(x=>x.falta>0).map(x=>Q(x.falta)+' '+uL(x.u,x.falta)+' '+x.n).join(' · ');
+function entFechaL(f,larga){
+ if(!f)return 'Sin fecha';const [y,m,d]=f.split('-').map(Number),t=new Date(y,m-1,d).getTime(),h=sod(Date.now()),k=Math.round((t-h)/DAY);
+ const txt=larga?fDia(t):new Date(t).toLocaleDateString('es-PE',{weekday:'short',day:'numeric',month:'numeric'});
+ return k===0?'Hoy'+(larga?', '+txt.toLowerCase():''):k===1?'Mañana'+(larga?', '+txt.toLowerCase():''):k===-1?'Ayer'+(larga?', '+txt.toLowerCase():''):txt}
+const entHoyStr=()=>dk(Date.now());
+ 
+const entTodas=()=>S.ventas.filter(v=>v.ent&&!v.anulada).map(v=>({v,e:v.ent}));
+
+ 
+function entInit(){
+ if(!SB||$('#tk-entrega'))return;
+ const b=document.createElement('div');b.className='entr';b.id='tk-entrega';b.dataset.t='';
+ b.innerHTML=`<div class="entr-h"><span>Entrega<\/span><div class="seg entr-seg" role="group" aria-label="Entrega del pedido"><button type="button" data-act="enttipo" data-t="" aria-pressed="true">Se lo lleva<\/button><button type="button" data-act="enttipo" data-t="recoger" aria-pressed="false">Por recoger<\/button>${ENT_ENVIO?'<button type="button" data-act="enttipo" data-t="envio" aria-pressed="false">Por entregar<\/button>':''}<\/div><\/div>
+ <div class="entr-f" id="entr-f" hidden>
+  <input class="solo-envio" id="entr-dir" maxlength="200" autocomplete="off" placeholder="Dirección de la obra o domicilio" aria-label="Dirección de entrega">
+  <div class="entr-g"><label><span id="entr-fl">Fecha de entrega<\/span><input type="date" id="entr-fec" aria-label="Fecha"><\/label><label class="solo-envio"><span>Turno<\/span><select id="entr-tur" aria-label="Turno"><option value="">Cualquier hora<\/option><option>Mañana<\/option><option>Tarde<\/option><\/select><\/label><label class="solo-recoger"><span>Quién recoge<\/span><input id="entr-rec" maxlength="80" autocomplete="off" placeholder="Opcional" aria-label="Quién recoge"><\/label><\/div>
+  <div class="entr-g solo-envio"><input id="entr-con" maxlength="80" autocomplete="off" placeholder="Quién recibe (opcional)" aria-label="Quién recibe"><input id="entr-tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="Celular (opcional)" aria-label="Celular de quien recibe"><\/div>
+  <input class="solo-envio" id="entr-ref" maxlength="200" autocomplete="off" placeholder="Referencia (opcional)" aria-label="Referencia de la dirección">
+ <\/div>
+ <p class="entr-n" id="entr-n" hidden><\/p>`;
+ const emi=$('#tk-emi');if(emi)emi.after(b);else $('#tk-venta').prepend(b);
+}
+function entCliente(){const c=S.cli&&S.cli.id?S.clientes.get(S.cli.id):null;return c||null}
+function entTipo(t){
+ S.entT=t==='recoger'||(ENT_ENVIO&&t==='envio')?t:'';
+ const b=$('#tk-entrega');if(!b)return;b.dataset.t=S.entT;
+ $$('[data-act=enttipo]',b).forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.t===S.entT)));
+ $('#entr-f').hidden=!S.entT;
+ const n=$('#entr-n');n.hidden=!S.entT;n.textContent=S.entT==='envio'?'Queda en Pedidos → Por entregar.':S.entT==='recoger'?'El material queda separado en Pedidos → Por recoger.':'';
+ $('#entr-fl').textContent=S.entT==='recoger'?'Viene a recoger':'Fecha de entrega';
+ if(!S.entT)return;
+ const c=entCliente(),fe=$('#entr-fec');
+ if(!fe.value&&S.entT==='envio')fe.value=entHoyStr();
+ if(S.entT==='envio'){const d=$('#entr-dir'),tl=$('#entr-tel');
+  if(!d.value){const ed=$('#emi-dir');d.value=(c&&c.dir)||(ed&&ed.value.trim())||''}
+  if(!tl.value&&c&&c.tel)tl.value=c.tel;
+  if(!d.value)setTimeout(()=>d.focus(),50)}
+}
+function entReset(){S.entT='';for(const k of ['#entr-dir','#entr-ref','#entr-con','#entr-tel','#entr-fec','#entr-rec'])if($(k))$(k).value='';if($('#entr-tur'))$('#entr-tur').value='';entTipo('')}
+ 
+function entDatos(){
+ if(!SB||!S.entT)return null;
+ const v=k=>($(k)?$(k).value:'').trim().replace(/\s+/g,' ');
+ if(S.entT==='envio'){const dir=v('#entr-dir');if(dir.length<3){toast('Escribe la dirección de la obra o del domicilio para entregar el pedido.',true);const d=$('#entr-dir');if(d)d.focus();return false}
+  return {tipo:'envio',dir,ref:v('#entr-ref'),contacto:v('#entr-con'),tel:v('#entr-tel'),fecha:v('#entr-fec'),turno:v('#entr-tur')}}
+ const c=entCliente();
+ return {tipo:'recoger',contacto:v('#entr-rec'),tel:c&&c.tel||'',fecha:v('#entr-fec')}
+}
+
+ 
+function entBox(v){
+ const e=v.ent;if(!e)return '';
+ const fila=(k,t)=>t?`<div><span>${esc(k)}<\/span><b>${esc(t)}<\/b><\/div>`:'';
+ const prog=e.hay&&e.falta?`<ul class="entb-l">${e.lineas.map(x=>`<li><span>${esc(x.n)}<\/span><b>${esc(Q(x.ya))} de ${esc(Q(x.q))} ${esc(uL(x.u,x.q))}<\/b><\/li>`).join('')}<\/ul>`:'';
+ const des=e.des.length?`<div class="entb-d">${e.des.map(d=>{const cant=d.items.map(x=>{const l=e.lineas[x.l-1];return l?Q(x.q)+' '+uL(l.u,x.q)+' '+l.n:''}).filter(Boolean).join(' · ');
+  return `<p class="${d.anulado?'an':''}"><b>${esc(fCorta(d.t))} ${esc(hora(d.t))}<\/b> · ${d.recibio?(e.tipo==='envio'?'recibió ':'recogió ')+esc(d.recibio):'entregado'}${d.por?' · entregó '+esc(d.por):''}${d.anulado?' · ANULADA':''}<small>${esc(cant)}<\/small>${!d.anulado&&!v.anulada?`<button type="button" class="lk" data-act="entanu" data-id="${esc(d.id)}">Anular<\/button>`:''}<\/p>`}).join('')}<\/div>`:'';
+ return `<div class="entb"><div class="entb-h">${ic(e.tipo==='envio'?'truck':'box')}<b>${e.tipo==='envio'?'Envío a obra':'Recoge en tienda'}<\/b>${entPill(v)}<\/div>
+ <div class="entb-g">${e.tipo==='envio'?fila('Dirección',e.dir+(e.ref?' · Ref.: '+e.ref:'')):''}${fila(e.tipo==='envio'?'Fecha':'Viene',e.fecha?entFechaL(e.fecha,true)+(e.turno?' · '+e.turno:''):'')}${fila(e.tipo==='envio'?'Recibe':'Recoge',[e.contacto,e.tel].filter(Boolean).join(' · '))}${fila('Chofer',e.chofer?e.chofer+(e.placa?' · '+e.placa:''):'')}${fila('Nota',e.nota)}<\/div>${prog}${des}<\/div>`;
+}
+function entBtns(v){
+ if(v.anulada||v.pend)return '';
+ const e=v.ent,b=(act,txt,cls='')=>`<button class="btn sm${cls}" data-act="${act}" data-id="${esc(v.id)}">${txt}<\/button>`;
+ if(!e)return b('entprog',ENT_ENVIO?ic('truck')+'Entregar después':ic('box')+'Pasar a Por recoger');
+ const o=[];
+ if(e.falta){o.push(b('entdes',ic('check')+(e.tipo==='envio'?'Registrar entrega':'Registrar recojo'),' pri'));if(e.tipo==='envio'&&e.est!=='En camino')o.push(b('entsal',ic('truck')+'Salió a reparto'))}
+ o.push(b('entwa',ic('wa')+'Avisar al cliente'),b('entdoc',ic('print')+(e.falta?'Nota de entrega':'Constancia')));
+ if(e.falta)o.push(b('entprog',ic('edit')+(e.tipo==='envio'?'Cambiar entrega':'Cambiar recojo')));
+ return o.join('');
+}
+
+ 
+function entVista(){
+ if(!SB||$('#v-pedidos'))return;
+ const s=document.createElement('section');s.className='view';s.id='v-pedidos';s.hidden=true;
+ s.innerHTML=`<div class="vh"><div><h1>Pedidos<\/h1><p class="sub" id="pe-sum">${esc(entSub())}<\/p><\/div><a class="btn pri" href="#vender">${ic('plus')}Nueva venta<\/a><\/div>
+ <div class="tools pe-tools"><div class="seg pe-seg" id="pe-f" role="group" aria-label="Qué pedidos ver"><\/div><label class="search"><i><\/i><input id="q-ped" type="search" placeholder="${ENT_ENVIO?'Buscar: cliente, dirección, número o producto':'Buscar: cliente, número o producto'}" autocomplete="off" aria-label="Buscar pedido"><\/label><\/div>
+ <div id="pe-list"><\/div>
+ <div class="card pe-prep" id="pe-prep" hidden><h2 id="pe-prep-t">Para despachar<\/h2><p class="sub" id="pe-prep-s"><\/p><div id="pe-prep-b"><\/div><\/div>`;
+ $('i',s.querySelector('.search')).outerHTML=ic('search');
+ const ven=$('#v-ventas');if(ven)ven.after(s);else document.querySelector('main').appendChild(s);
+ if(!ROUTES.includes('pedidos'))ROUTES.push('pedidos');if(!MORE.includes('pedidos'))MORE.push('pedidos');
+ R.pedidos=rPedidos;
+ 
+ const rv=$('.rail [data-go="ventas"]');
+ if(rv&&!$('.rail [data-go="pedidos"]')){const a=document.createElement('a');a.href='#pedidos';a.dataset.go='pedidos';a.innerHTML=ic('truck')+'Pedidos';rv.after(a)}
+ $('#q-ped').addEventListener('input',()=>rPedidos());
+}
+const entSub=()=>ENT_ENVIO?'Lo que se entrega en obra y lo que el cliente recoge después.':'Lo que el cliente ya pagó y viene a recoger después.';
+function rPedidos(){
+ const sec=$('#v-pedidos');if(!sec)return;
+ if(!S.got){$('#pe-list').innerHTML=loading();return}
+ const all=entTodas(),pend=all.filter(x=>x.e.falta),hoy=entHoyStr();
+ const cnt={envio:pend.filter(x=>x.e.tipo==='envio').length,recoger:pend.filter(x=>x.e.tipo==='recoger').length,hechos:all.filter(x=>!x.e.falta).length};
+ const conEnvio=ENT_ENVIO||cnt.envio>0;
+ if(!S.peF||(S.peF==='envio'&&!conEnvio))S.peF=conEnvio&&(cnt.envio||!cnt.recoger)?'envio':'recoger';
+ const tabs=[conEnvio?['envio','Por entregar',cnt.envio]:null,['recoger','Por recoger',cnt.recoger],['hechos','Entregados',0]].filter(Boolean);
+ $('#pe-f').style.gridTemplateColumns='repeat('+tabs.length+',1fr)';
+ $('#pe-f').innerHTML=tabs.map(([k,l,n])=>`<button type="button" data-act="pef" data-k="${k}" aria-pressed="${S.peF===k}">${esc(l)}${n?`<b class="pe-n" aria-label="(${n})">${n}<\/b>`:''}<\/button>`).join('');
+ const q=$('#q-ped').value;
+ const busca=x=>!q||match([x.v.numero,cliNom(x.v),x.e.dir,x.e.ref,x.e.contacto,x.e.tel,...x.e.lineas.map(l=>l.n)].join(' '),q);
+ let ls=(S.peF==='hechos'?all.filter(x=>!x.e.falta):pend.filter(x=>x.e.tipo===S.peF)).filter(busca);
+ const nAtr=pend.filter(x=>x.e.fecha&&x.e.fecha<hoy).length,nHoy=pend.filter(x=>x.e.fecha===hoy).length;
+ $('#pe-sum').textContent=pend.length?[conEnvio?cnt.envio+' por entregar':'',cnt.recoger+' por recoger',nHoy?nHoy+' para hoy':'',nAtr?nAtr+' atrasados':''].filter(Boolean).join(' · '):entSub();
+ if(!ls.length){
+  const vacio=S.peF==='hechos'?'Todavía no hay pedidos entregados.':S.peF==='envio'?'No hay pedidos por entregar.':'No hay pedidos por recoger.';
+  $('#pe-list').innerHTML=empty(q?'Ningún pedido coincide con la búsqueda.':vacio,q||S.peF==='hechos'?'':`<br><span class="sub">${ENT_ENVIO?'Al cobrar, elige «Por entregar» o «Por recoger» y el pedido aparece aquí.':'Al cobrar, elige «Por recoger» y el pedido aparece aquí.'}<\/span>`);$('#pe-prep').hidden=true;return}
+ let html='';
+ if(S.peF==='hechos'){ls.sort((a,b)=>(b.e.ult||b.e.act)-(a.e.ult||a.e.act));html=ls.slice(0,80).map(peCard).join('')}
+ else{
+  const grupo=x=>!x.e.fecha?4:x.e.fecha<hoy?0:x.e.fecha===hoy?1:x.e.fecha===dk(Date.now()+DAY)?2:3;
+  const tur=t=>t==='Mañana'?0:t==='Tarde'?1:2;
+  ls.sort((a,b)=>grupo(a)-grupo(b)||String(a.e.fecha).localeCompare(String(b.e.fecha))||tur(a.e.turno)-tur(b.e.turno)||a.v.t-b.v.t);
+  const nom=['Atrasados','Para hoy','Para mañana','Próximos días','Sin fecha'];let g=-1;
+  for(const x of ls){const k=grupo(x);if(k!==g){g=k;html+=`<h2 class="pe-g${k===0?' tarde':''}">${esc(nom[k])}<\/h2>`}html+=peCard(x)}
+ }
+ $('#pe-list').innerHTML=html;
+ 
+ const pr=$('#pe-prep');
+ if(S.peF==='hechos'){pr.hidden=true;return}
+ const tot=new Map();for(const x of ls)for(const l of x.e.lineas)if(l.falta>0){const k=l.n+'|'+l.u;const t=tot.get(k)||{n:l.n,u:l.u,q:0};t.q=r3(t.q+l.falta);tot.set(k,t)}
+ pr.hidden=!tot.size;
+ $('#pe-prep-t').textContent=S.peF==='envio'?'Para despachar':'Separado para recoger';
+ $('#pe-prep-s').textContent=S.peF==='envio'?'Lo que falta entregar en estos pedidos, sumado por producto.':'Lo que los clientes vienen a recoger, sumado por producto.';
+ $('#pe-prep-b').innerHTML=[...tot.values()].sort((a,b)=>a.n.localeCompare(b.n,'es')).map(t=>`<div class="hb pe-hb"><span class="nm">${esc(t.n)}<\/span><b>${esc(Q(t.q))} ${esc(uL(t.u,t.q))}<\/b><\/div>`).join('');
+}
+function peCard({v,e}){
+ const cn=cliNom(v)||e.contacto||'Cliente sin nombre',b=(act,txt,cls='')=>`<button class="btn sm${cls}" data-act="${act}" data-id="${esc(v.id)}">${txt}<\/button>`;
+ const acc=[];
+ if(e.falta&&!e.pend){acc.push(b('entdes',ic('check')+(e.tipo==='envio'?'Entregar':'Recogió'),' pri'));if(e.tipo==='envio'&&e.est!=='En camino')acc.push(b('entsal',ic('truck')+'Salió'))}
+ acc.push(b('entwa',ic('wa')+'WhatsApp'),b('entdoc',ic('print')+(e.falta?'Nota':'Constancia')));
+ const lugar=e.tipo==='envio'?`<div class="pe-l">${ic('truck')}<span>${esc(e.dir||'Sin dirección')}${e.ref?`<small>Ref.: ${esc(e.ref)}<\/small>`:''}<\/span><\/div>`:'';
+ const cuando=e.falta?(e.fecha?entFechaL(e.fecha,true)+(e.turno?' · '+e.turno:''):(e.tipo==='envio'?'Sin fecha de entrega':'Sin fecha de recojo')):(e.ult?'Entregado el '+fCorta(e.ult)+' '+hora(e.ult):'Entregado');
+ const quien=[e.contacto,e.tel].filter(Boolean).join(' · ');
+ const prods=(e.falta?e.lineas.filter(x=>x.falta>0).map(x=>[x.falta,x]):e.lineas.map(x=>[x.q,x])).map(([q,x])=>`<div><b>${esc(Q(q)+' '+uL(x.u,q))}<\/b> ${esc(x.n)}<\/div>`).join('');
+ const det=(e.falta&&e.hay?`<small>${e.tipo==='envio'?'Falta entregar:':'Falta recoger:'}<\/small>`:'')+prods;
+ return `<div class="pe-c${e.fecha&&e.falta&&e.fecha<entHoyStr()?' tarde':''}"><div class="pe-t"><b>${esc(cn)}<\/b>${entPill(v)}<\/div>
+ <div class="pe-s"><span>${esc(v.numero||'por enviar')} · ${esc(S$(v.total))} · vendido el ${esc(fCorta(v.t))}${v.credito&&v.saldo>0?' '+pill('debe '+S$(v.saldo),'bd'):''}${e.pend?' · por enviar':''}<\/span><button type="button" class="lk" data-act="entver" data-id="${esc(v.id)}">Ver venta<\/button><\/div>
+ ${lugar}<div class="pe-l">${ic(e.falta?'cal':'check')}<span>${esc(cuando)}${quien?`<small>${e.tipo==='envio'?'Recibe':'Recoge'}: ${esc(quien)}<\/small>`:''}${e.chofer&&e.est==='En camino'?`<small>Chofer: ${esc(e.chofer)}${e.placa?' · '+esc(e.placa):''}<\/small>`:''}<\/span><\/div>
+ <div class="pe-i">${det}<\/div>
+ <div class="pe-a">${acc.join('')}<\/div><\/div>`;
+}
+
+ 
+const entVenta=id=>S.ventas.find(x=>x.id===id);
+function entSheetProg(id){
+ const v=entVenta(id);if(!v||v.anulada)return;if(needNet())return;
+ const e=v.ent||{tipo:ENT_ENVIO?'envio':'recoger',dir:'',ref:'',contacto:'',tel:'',fecha:'',turno:'',nota:'',des:[]};
+ const c=v.clienteId?S.clientes.get(v.clienteId):null,dir=e.dir||(c&&c.dir)||'',tel=e.tel||(c&&c.tel)||'';
+ const quitar=v.ent&&!e.des.some(d=>!d.anulado);
+ const conEnvio=ENT_ENVIO||e.tipo==='envio';
+ openSheet(`<form data-form="entrega" data-id="${esc(v.id)}" style="display:grid;gap:12px">${head(v.ent?(e.tipo==='envio'?'Cambiar la entrega':'Cambiar el recojo'):(ENT_ENVIO?'Entregar después':'Pasar a Por recoger'),(v.numero||'')+(cliNom(v)?' · '+cliNom(v):''))}
+ <label class="fld">¿Cómo se entrega?<select name="tipo">${conEnvio?`<option value="envio"${e.tipo==='envio'?' selected':''}>Por entregar (lo llevamos a la obra o domicilio)<\/option>`:''}<option value="recoger"${e.tipo==='recoger'?' selected':''}>Por recoger (el cliente viene después)<\/option>${quitar?'<option value="ninguna">Ya se lo llevó todo (quitar de Pedidos)<\/option>':''}<\/select><\/label>
+ <div class="ent-solo" data-solo="envio"><label class="fld">Dirección<input name="dir" maxlength="200" value="${esc(dir)}" placeholder="Dirección de la obra o domicilio"><\/label>
+ <label class="fld">Referencia <small>(opcional)<\/small><input name="ref" maxlength="200" value="${esc(e.ref)}"><\/label><\/div>
+ <div class="fgrid"><label class="fld">Fecha<input type="date" name="fecha" value="${esc(e.fecha)}"><\/label><label class="fld">Turno<select name="turno"><option value="">Cualquier hora<\/option>${['Mañana','Tarde'].map(t=>`<option${e.turno===t?' selected':''}>${t}<\/option>`).join('')}<\/select><\/label><\/div>
+ <div class="fgrid"><label class="fld">Quién recibe o recoge <small>(opcional)<\/small><input name="contacto" maxlength="80" value="${esc(e.contacto)}"><\/label><label class="fld">Celular <small>(opcional)<\/small><input name="tel" inputmode="tel" maxlength="20" value="${esc(tel)}"><\/label><\/div>
+ <label class="fld">Nota <small>(opcional)<\/small><input name="nota" maxlength="300" value="${esc(e.nota)}" placeholder="${conEnvio?'Ej.: descargar en el patio, tocar el timbre':'Ej.: lo recoge su maestro de obra'}"><\/label>
+ <p class="err" hidden><\/p><div class="row"><button type="button" class="btn" data-act="close">Cancelar<\/button><button class="btn pri grow">Guardar<\/button><\/div><\/form>`,{type:'entrega'});
+ entSoloSync($('#sheet form[data-form=entrega]'));
+}
+function entSoloSync(f){if(!f)return;const t=f.elements.tipo.value;$$('.ent-solo',f).forEach(x=>x.hidden=x.dataset.solo!==t)}
+async function entGuardarForm(f,fd,fail){
+ if(needNet())return;
+ const id=f.dataset.id,T=k=>String(fd.get(k)||'').trim().replace(/\s+/g,' '),tipo=T('tipo');
+ if(tipo==='envio'&&T('dir').length<3)return fail('Escribe la dirección de la obra o del domicilio.');
+ await call('guardarEntrega',[{venta:id,tipo,dir:tipo==='envio'?T('dir'):'',ref:tipo==='envio'?T('ref'):'',contacto:T('contacto'),tel:T('tel'),fecha:T('fecha'),turno:T('turno'),nota:T('nota'),usuario:S.yo}]);
+ closeSheet();toast(tipo==='ninguna'?'Listo: ya no figura en Pedidos.':tipo==='envio'?'Guardado en Pedidos → Por entregar.':'Guardado en Pedidos → Por recoger.');
+}
+function entSheetDes(id){
+ const v=entVenta(id),e=v&&v.ent;if(!e||!e.falta||v.anulada)return;if(needNet())return;
+ const ls=e.lineas.filter(x=>x.falta>0);
+ openSheet(`<form data-form="despacho" data-id="${esc(v.id)}" style="display:grid;gap:12px">${head(e.tipo==='envio'?'Registrar entrega':'Registrar recojo',(v.numero||'')+(cliNom(v)?' · '+cliNom(v):''))}
+ <p class="sub">Ya viene con todo lo que falta. Si hoy se lleva solo una parte, baja las cantidades.<\/p>
+ <div class="pe-dt">${ls.map(x=>`<label><span>${esc(x.n)}<small>Falta ${esc(Q(x.falta))} ${esc(uL(x.u,x.falta))}${x.ya>0?' de '+esc(Q(x.q)):''}<\/small><\/span><input name="q${x.l}" inputmode="decimal" autocomplete="off" value="${esc(String(x.falta))}" data-max="${x.falta}" aria-label="Cantidad de ${esc(x.n)} que se entrega ahora"><\/label>`).join('')}<\/div>
+ <div class="fgrid"><label class="fld">${e.tipo==='envio'?'Recibió':'Recogió'}<input name="recibio" maxlength="80" value="${esc(e.contacto||cliNom(v)||'')}"><\/label><label class="fld">DNI <small>(opcional)<\/small><input name="doc" inputmode="numeric" maxlength="12"><\/label><\/div>
+ <label class="fld">Nota <small>(opcional)<\/small><input name="nota" maxlength="300" placeholder="Ej.: primer viaje, faltó una bolsa"><\/label>
+ <p class="err" hidden><\/p><div class="row"><button type="button" class="btn" data-act="close">Cancelar<\/button><button class="btn pri grow">Confirmar<\/button><\/div><\/form>`,{type:'despacho'});
+}
+async function entDesForm(f,fd,fail){
+ if(needNet())return;
+ const v=entVenta(f.dataset.id),e=v&&v.ent;if(!e)return fail('Esa venta ya no tiene entrega pendiente.');
+ const items=[];
+ for(const x of e.lineas.filter(l=>l.falta>0)){const raw=String(fd.get('q'+x.l)||'').trim();const q=raw===''?0:num(raw);
+  if(q==null||q<0)return fail('Revisa la cantidad de '+x.n+'.');if(q>x.falta+0.0005)return fail('De '+x.n+' solo faltan '+Q(x.falta)+' '+uL(x.u,x.falta)+'.');
+  if(q>0)items.push({l:x.l,q:r3(q)})}
+ if(!items.length)return fail('Escribe cuánto se entrega ahora.');
+ const d={id:uid('d'),venta:v.id,t:Date.now(),items,recibio:String(fd.get('recibio')||'').trim(),doc:String(fd.get('doc')||'').replace(/\D/g,''),nota:String(fd.get('nota')||'').trim(),usuario:S.yo};
+ const r=await call('despacharEntrega',[d]);
+ closeSheet();
+ const v2=entVenta(v.id),e2=v2&&v2.ent,des=e2&&e2.des.find(x=>x.id===d.id);
+ toast(r&&r.estado==='Entregado'?(e.tipo==='envio'?'Pedido entregado completo.':'Pedido recogido completo.'):'Entrega registrada. Lo que falta sigue en Pedidos.');
+ if(v2&&e2&&des)shareSheet(docConstancia(v2,e2,des),{title:'Entrega registrada',sub:'Envía la constancia al cliente si quieres'});
+}
+function entSheetSal(id){
+ const v=entVenta(id),e=v&&v.ent;if(!e||e.tipo!=='envio'||!e.falta||v.anulada)return;if(needNet())return;
+ openSheet(`<form data-form="salida" data-id="${esc(v.id)}" style="display:grid;gap:12px">${head('Salió a reparto',(v.numero||'')+(cliNom(v)?' · '+cliNom(v):''))}
+ <p class="sub">${esc(e.dir)}<\/p>
+ <div class="fgrid"><label class="fld">Chofer <small>(opcional)<\/small><input name="chofer" maxlength="60" value="${esc(e.chofer)}"><\/label><label class="fld">Placa <small>(opcional)<\/small><input name="placa" maxlength="12" value="${esc(e.placa)}" style="text-transform:uppercase"><\/label><\/div>
+ <p class="err" hidden><\/p><div class="row"><button type="button" class="btn" data-act="close">Cancelar<\/button><button class="btn pri grow">Marcar en camino<\/button><\/div><\/form>`,{type:'salida'});
+}
+async function entSalForm(f,fd){
+ if(needNet())return;
+ const id=f.dataset.id;
+ await call('salidaEntrega',[{venta:id,chofer:String(fd.get('chofer')||'').trim(),placa:String(fd.get('placa')||'').trim()}]);
+ const v=entVenta(id),e=v&&v.ent;
+ if(!v||!e){closeSheet();toast('Pedido en camino.');return}
+ const tel=entTel(v,e);
+ openSheet(`${head('Pedido en camino',(v.numero||'')+(cliNom(v)?' · '+cliNom(v):''))}<p class="sub">Avísale al cliente que su pedido ya salió.<\/p>
+ <div class="share"><a class="btn wa" href="${esc(waLink(tel,entWaTexto(v,e)))}" target="_blank" rel="noopener">${ic('wa')}<span class="bl">WhatsApp${tel&&waNum(tel)?`<small>a ${esc(String(e.contacto||cliNom(v)).split(' ')[0]||'cliente')}<\/small>`:''}<\/span><\/a><\/div>
+ <div class="row"><button class="btn pri grow" data-act="close">Listo<\/button><\/div>`,{type:'salida-ok'});
+}
+const entTel=(v,e)=>{const c=v.clienteId?S.clientes.get(v.clienteId):null;return waNum(e.tel)?e.tel:(c&&c.tel)||e.tel||''};
+ 
+function entWaTexto(v,e){
+ const c=v.clienteId?S.clientes.get(v.clienteId):null,nom=(c&&c.nombre)||v.cliente||e.contacto||'';
+ const L=[saludoWA({cliente:nom})],num=v.numero?' '+v.numero:'',cuando=e.fecha?entFechaL(e.fecha,true).toLowerCase()+(e.turno?' por la '+e.turno.toLowerCase():''):'';
+ const falta=e.lineas.filter(x=>x.falta>0).map(x=>'• '+Q(x.falta)+' '+uL(x.u,x.falta)+' '+x.n);
+ if(!e.falta){const u=e.des.filter(d=>!d.anulado).sort((a,b)=>b.t-a.t)[0];
+  L.push('Le confirmamos la entrega completa de su pedido'+num+(u?' el '+fFecha(u.t)+' a las '+hora(u.t)+(u.recibio?', recibido por '+u.recibio:''):'')+'. ¡Gracias por su compra!')}
+ else if(e.tipo==='recoger')L.push('Su pedido'+num+' está separado y listo para recoger en nuestra tienda'+(S.cfg.direccion?' ('+S.cfg.direccion+')':'')+(cuando?'. Lo esperamos '+cuando:'')+'.','',(e.hay?'Falta recoger:':'Su pedido:'),...falta);
+ else if(e.est==='En camino')L.push('Su pedido'+num+' ya salió a reparto'+(e.chofer?' con '+e.chofer:'')+(e.placa?' (placa '+e.placa+')':'')+' hacia '+e.dir+'. Por favor, que haya alguien para recibirlo.','',...falta);
+ else L.push('Su pedido'+num+' está programado para entregarse'+(cuando?' '+cuando:'')+' en '+e.dir+'. Le avisaremos cuando salga a reparto.','',...falta);
+ if(S.cfg.telefono)L.push('','Tel. '+S.cfg.telefono);
+ return L.join('\n');
+}
+
+ 
+function entMeta(v,e,sinFecha){
+ const quien=[e.contacto,e.tel].filter(Boolean).join(' · ');
+ return [['Venta',(v.numero||'(por asignar)')+' del '+fFecha(v.t)],['Entrega',e.tipo==='envio'?'Envío a obra o domicilio':'El cliente recoge en tienda'],
+  e.tipo==='envio'?['Dirección de entrega',e.dir]:null,e.ref?['Referencia',e.ref]:null,
+  !sinFecha&&e.fecha?[e.tipo==='envio'?'Fecha de entrega':'Viene a recoger',entFechaL(e.fecha,true)+(e.turno?' · '+e.turno:'')]:null,
+  quien?[e.tipo==='envio'?'Recibe':'Recoge',quien]:null,
+  e.chofer?['Chofer',e.chofer+(e.placa?' · Placa '+e.placa:'')]:null].filter(Boolean);
+}
+function docEntrega(v,e){
+ const cl=v.clienteId?S.clientes.get(v.clienteId):null,ls=e.lineas.filter(x=>x.falta>0);
+ return {kind:'ent',titulo:'NOTA DE ENTREGA',numero:v.numero||'',fecha:Date.now(),cli:cliDoc(cl,v.cliente),metaT:'Datos de la entrega',meta:entMeta(v,e),
+  grupos:[{t:e.tipo==='envio'?(e.hay?'Productos que faltan entregar':'Productos a entregar'):(e.hay?'Productos que faltan recoger':'Productos separados para recoger'),rows:ls.map(x=>[x.n,Q(x.falta)+' '+uL(x.u,x.falta)+(x.ya>0?' (de '+Q(x.q)+')':'')])}],
+  nota:e.nota,firma:['Entregó','Recibí conforme: nombre, DNI y firma'],vend:v.por||'',
+  legal:'Documento interno de entrega · No es comprobante de pago ni guía de remisión',tel:entTel(v,e),para:e.contacto||(cl?cl.nombre:v.cliente)||'',nombre:'Nota de entrega '+(v.numero||'')}
+}
+function docConstancia(v,e,d){
+ const cl=v.clienteId?S.clientes.get(v.clienteId):null;
+ if(!d)d=e.des.filter(x=>!x.anulado).sort((a,b)=>b.t-a.t)[0];
+ const filas=d?d.items.map(x=>{const l=e.lineas[x.l-1];return l?[l.n,Q(x.q)+' '+uL(l.u,x.q)]:null}).filter(Boolean):e.lineas.map(x=>[x.n,Q(x.ya)+' '+uL(x.u,x.ya)]);
+ const g=[{t:'Productos entregados',rows:filas}];
+ if(e.falta)g.push({t:e.tipo==='envio'?'Queda por entregar':'Queda por recoger',rows:e.lineas.filter(x=>x.falta>0).map(x=>[x.n,Q(x.falta)+' '+uL(x.u,x.falta)])});
+ const meta=entMeta(v,e,true);
+ if(d)meta.push(['Entregado el',fFecha(d.t)+' '+hora(d.t)],['Recibió',[d.recibio,d.doc?'DNI '+d.doc:''].filter(Boolean).join(' · ')],['Entregó',d.por]);
+ return {kind:'cent',titulo:'CONSTANCIA DE ENTREGA',numero:v.numero||'',fecha:d?d.t:Date.now(),cli:cliDoc(cl,v.cliente),metaT:'Datos de la entrega',meta,grupos:g,
+  nota:d&&d.nota||'',firma:['Entregó','Recibí conforme: nombre, DNI y firma'],
+  legal:'Documento interno · No es comprobante de pago ni guía de remisión',tel:entTel(v,e),para:e.contacto||(cl?cl.nombre:v.cliente)||'',nombre:'Constancia de entrega '+(v.numero||'')}
+}
+DOC_WA.ent=['la nota de entrega de su pedido',1];DOC_WA.cent=['la constancia de entrega de su pedido',1];
+
+ 
+function entAvisoInicio(){
+ if(!SB||!S.got||!D)return;const box=$('#i-avisos');if(!box)return;
+ const pend=entTodas().filter(x=>x.e.falta);if(!pend.length)return;
+ const hoy=entHoyStr(),en=pend.filter(x=>x.e.tipo==='envio'),rc=pend.length-en.length,nHoy=pend.filter(x=>x.e.fecha&&x.e.fecha<=hoy).length;
+ const t=[en.length?en.length+' por entregar':'',rc?rc+' por recoger':''].filter(Boolean).join(' · ');
+ const b=document.createElement('button');b.className='aviso'+(nHoy?' wa':'');b.dataset.act='go';b.dataset.r='pedidos';
+ b.innerHTML=`<span>${ic('truck')} Pedidos: ${esc(t)}<\/span><b>${nHoy?esc(nHoy+(nHoy===1?' para hoy':' para hoy o atrasados')):'Ver'}<\/b>`;
+ const f=box.firstElementChild;if(f)f.after(b);else box.appendChild(b);
+}
+function entResumenIA(){
+ const pend=entTodas().filter(x=>x.e.falta),fila=({v,e})=>({numero:v.numero||null,cliente:cliNom(v)||null,direccion:e.tipo==='envio'?e.dir:null,fecha:e.fecha||null,turno:e.turno||null,estado:entLbl(e),falta:entFaltaTxt(e)});
+ return {pedidos_por_entregar:pend.filter(x=>x.e.tipo==='envio').slice(0,20).map(fila),pedidos_por_recoger:pend.filter(x=>x.e.tipo==='recoger').slice(0,20).map(fila)};
+}
+if(SB){
+ if(ENT_ENVIO)guiaPon('Pedidos por entregar','pedido|pedidos|por entregar|entregar|entrega|delivery|obra|por recoger|recoger|recojo|despacho|despachar|reparto|chofer|llevar',
+  'Al cobrar, debajo de Boleta \/ Factura \/ Nota de venta, elige la entrega: «Se lo lleva», «Por recoger» (el cliente viene después) o «Por entregar» (escribe la dirección de la obra, la fecha y el turno). Esas ventas pasan a «Pedidos» (en el celular: Más → Pedidos), con pestañas Por entregar, Por recoger y Entregados. Ahí tocas «Salió» cuando sale el camión, «Entregar» para registrar lo que se entregó (todo o una parte, con quién recibió), «WhatsApp» para avisarle al cliente y «Nota» para imprimir la nota de entrega que firma quien recibe. El stock se descuenta al vender. Si una venta ya hecha se entrega después, ábrela en Ventas y toca «Entregar después».');
+ else guiaPon('Pedidos por recoger','pedido|pedidos|por recoger|recoger|recojo|separar|separado|entregar|entrega|por entregar|delivery|obra|llevar|reparto',
+  'Al cobrar, debajo de Boleta \/ Factura \/ Nota de venta, elige «Se lo lleva» o «Por recoger» (el cliente pagó y viene después; puedes poner cuándo viene y quién recoge). Esas ventas pasan a «Pedidos» (en el celular: Más → Pedidos), con pestañas Por recoger y Entregados. Ahí tocas «Recogió» para registrar lo que se llevó (todo o una parte, con quién recogió), «WhatsApp» para avisarle que su pedido está listo y «Nota» para imprimir la nota que firma quien recoge. El stock se descuenta al vender. Si una venta ya hecha se recoge después, ábrela en Ventas y toca «Pasar a Por recoger». La app no ofrece llevar el pedido a la obra: si la ferretería lo traslada en su vehículo, SUNAT pide guía de remisión.');
+}
+
+ 
+Object.assign(ACT,{
+ enttipo:a=>entTipo(a.dataset.t),
+ pef:a=>{S.peF=a.dataset.k;rPedidos()},
+ entprog:a=>entSheetProg(a.dataset.id),
+ entdes:a=>entSheetDes(a.dataset.id),
+ entsal:a=>entSheetSal(a.dataset.id),
+ entwa:a=>{const v=entVenta(a.dataset.id),e=v&&v.ent;if(!e)return;window.open(waLink(entTel(v,e),entWaTexto(v,e)),'_blank','noopener')},
+ entdoc:a=>{const v=entVenta(a.dataset.id),e=v&&v.ent;if(!e)return;shareSheet(e.falta?docEntrega(v,e):docConstancia(v,e),{title:e.falta?'Nota de entrega':'Constancia de entrega',sub:e.falta?(e.tipo==='envio'?'Para el chofer o el almacén: la firma quien recibe':'Para el almacén: la firma quien recoge'):''})},
+ entver:a=>{const v=entVenta(a.dataset.id);if(!v)return;S.open[v.id]=true;S.vPer='todo';S.vF='todas';const q=$('#q-ven');if(q)q.value=v.numero||cliNom(v)||'';go('ventas')},
+ entanu:a=>confirmSheet('Anular esta entrega','Lo entregado vuelve a quedar pendiente en Pedidos. Úsalo solo si se registró por error.','Anular entrega','entanuf',{id:a.dataset.id}),
+ entanuf:async a=>{if(needNet())return;a.disabled=true;try{await call('anularDespacho',[a.dataset.id,S.yo],'anular');closeSheet();toast('Entrega anulada: vuelve a estar pendiente.')}catch(e){a.disabled=false;if(e&&e.code!=='cancel')toast(errMsg(e),true)}},
+});
+document.addEventListener('change',e=>{const f=e.target.closest&&e.target.closest('form[data-form=entrega]');if(f&&e.target.name==='tipo')entSoloSync(f)});
+if(SB){entInit();entVista();const ri=R.inicio;R.inicio=function(){ri();entAvisoInicio()}}
 
  
 function rAjustesB(){
