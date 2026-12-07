@@ -4,13 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Soporte · Gestor</title>
-<style>:root{--bg:#fbf8f5;--card:#ffffff;--tx:#17120e;--mu:#5f5953;--ln:#e7e1da;--or:#ff6a13;--ort:#b84300;--orb:#fff1e8;--ok:#1d7a45;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121010;--card:#1c1917;--tx:#f3efea;--mu:#b6aea6;--ln:#34302c;--or:#ff7d33;--ort:#ff9a5c;--orb:#33200f;--ok:#5cc98a;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#121010;--card:#1c1917;--tx:#f3efea;--mu:#b6aea6;--ln:#34302c;--or:#ff7d33;--ort:#ff9a5c;--orb:#33200f;--ok:#5cc98a;color-scheme:dark}
+<style>:root{--bg:#f6f8fb;--card:#ffffff;--tx:#0b1b3a;--mu:#475569;--ln:#e2e8f0;--or:#1d4ed8;--ort:#1d4ed8;--orb:#e8efff;--ok:#047857;color-scheme:light}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.62 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.top{background:#17120e;color:#fff;border-bottom:4px solid var(--or)}
+.top{background:#0b1b3a;color:#fff;border-bottom:4px solid var(--or)}
 .top .in{max-width:780px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:12px}
 .top a{color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
 .top svg{width:36px;height:36px;flex:none}
@@ -35,15 +33,18 @@ a{color:var(--ort);text-underline-offset:2px}
 .tb tr:last-child td{border-bottom:0}
 .paso{display:grid;gap:12px;counter-reset:p;padding:0;list-style:none}
 .paso li{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px 16px 14px 58px;position:relative;max-width:none;counter-increment:p}
-.paso li::before{content:counter(p);position:absolute;left:16px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--or);color:#17120e;font-weight:800;display:grid;place-items:center}
+.paso li::before{content:counter(p);position:absolute;left:16px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--or);color:#0b1b3a;font-weight:800;display:grid;place-items:center}
 .nota{border-left:4px solid var(--or);padding:4px 0 4px 14px;color:var(--mu)}
-.btn{display:inline-block;background:var(--or);color:#17120e;font-weight:800;text-decoration:none;padding:12px 18px;border-radius:12px;margin:6px 0}
+.btn{display:inline-block;background:var(--or);color:#0b1b3a;font-weight:800;text-decoration:none;padding:12px 18px;border-radius:12px;margin:6px 0}
 footer{border-top:1px solid var(--ln);margin-top:40px;padding-top:18px;color:var(--mu);font-size:15px}
 footer a{margin-right:14px}
 
 body{font-size:16px}
 main{padding:18px 16px 40px}
 .top{display:none}
+.paso li::before,.btn{color:#fff}
+.marca{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;margin:0 0 18px;color:var(--tx)}
+.marca img{width:34px;height:34px;flex:none;border-radius:8px}
 </style>
 </head>
 <body>
@@ -69,7 +70,7 @@ main{padding:18px 16px 40px}
 <p>Cada sucursal es un establecimiento de tu RUC. El <b>código de establecimiento</b> lo ves en tu Ficha RUC de SUNAT, en «Establecimientos anexos»; el domicilio fiscal es el 0000. Las boletas y facturas se emiten con el RUC de la empresa, no con tu DNI.</p>
 
 <h2>Eliminar tu cuenta</h2>
-<p>En la app: <b>Perfil → Eliminar mi cuenta</b>. Te pediremos tu contraseña y que escribas ELIMINAR. Se borran tu cuenta y tus datos personales; las empresas donde eras el único dueño pasan a la papelera y se borran del todo en 30 días. Si ya no tienes la app, escríbenos desde el correo de tu cuenta.</p>
+<p>En la app: <b>Mi cuenta → Eliminar mi cuenta</b> (toca tu nombre, arriba a la derecha). Te pediremos tu contraseña y que escribas ELIMINAR. Se borran tu cuenta y tus datos personales; las empresas donde eras el único dueño pasan a la papelera y se borran del todo en 30 días. Si ya no tienes la app, escríbenos desde el correo de tu cuenta (<a href="eliminar-cuenta.html">cómo hacerlo</a>).</p>
 
 <h2>Tu seguridad</h2>
 <p><b>Nunca</b> te pediremos tu contraseña de Gestor ni tu Clave SOL por correo, WhatsApp o llamada. Si alguien te la pide a nombre de Gestor, no la des y avísanos.</p>
