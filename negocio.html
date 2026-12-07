@@ -2826,7 +2826,9 @@ function dialogo(t,orig){const d=A.dlg;if(!d)return null;
  
 const A={log:[],hist:[],pend:null,dlg:null,cola:Promise.resolve(),rec:null,mostrador:false,manos:false,atento:false,espera:0,micNo:false,pensando:false,dict:null,au:null,
  voz:{hablar:true,uri:'',vel:0.95,genero:'hombre',nube:true,nombre:'Asistente',...(LS.get('fn-voz',{})||{})}};
-const iaLista=()=>!!(S.srv&&S.cfg.ia&&S.cfg.ia.listo&&S.cfg.ia.on);
+
+const iaConVoz=()=>{const ia=S.cfg.ia||{};return !ia.on&&!ia.last4&&!!ia.vozPropia&&ia.vozOn!==false};
+const iaLista=()=>!!(S.srv&&S.cfg.ia&&S.cfg.ia.listo&&(S.cfg.ia.on||iaConVoz()));
 const usrA=()=>(S.yo||'Vendedor')+' (asistente)';
 const panelAbierto=()=>{const p=$('#asp');return !!(p&&!p.hidden)};
 function chat(who,txt,extra){A.log.push({who,txt:String(txt||''),...(extra||{})});if(A.log.length>80)A.log.splice(0,A.log.length-80);if(S.route==='asist'||panelAbierto())asLog();else if(who==='ia'&&txt&&!A.mostrador)toast(String(txt).slice(0,140))}
@@ -3065,6 +3067,25 @@ const PREG=/^(que|cual|cuales|cuando|como|donde|necesito|debo|puedo|hay que|se p
 const ORDEN=/^(haz|hazme|emite|emiteme|saca|sacame|genera|generame|registra|cobra|cobrale|imprime|manda|mandale|envia|enviale|ponle|pon|elige|cambia|abre)\b/;
 
  
+ 
+const CUENTA_NUM='(-?\\d+(?:[.,]\\d+)?)';
+function generalBasico(t){
+ const ahora=Date.now();
+ if(/\b(que|cual es la|cual es el) (dia|fecha)\b|\bque dia (es|estamos|cae)\b|\bfecha de hoy\b|\ben que (dia|fecha|mes|ano) estamos\b|\bque dia es hoy\b|^(dia|fecha) de hoy$|^que fecha$/.test(t))
+  return {ok:true,txt:'Hoy es '+fLarga(ahora)+'. Son las '+hora(ahora)+'.'};
+ if(/\bque hora (es|son|tienes|tenemos)\b|^(la )?hora$|\bdime la hora\b/.test(t))return {ok:true,txt:'Son las '+hora(ahora)+' del '+fLarga(ahora).toLowerCase()+'.'};
+ const pc=t.match(new RegExp(CUENTA_NUM+'\\s*(?:%|por ciento) de\\s*'+CUENTA_NUM));
+ if(pc){const v=r2(num(pc[1])*num(pc[2])/100);return {ok:true,txt:'El '+pc[1]+' por ciento de '+pc[2]+' es '+String(v)+'.'}}
+ const op=t.match(new RegExp('^(?:cuanto (?:es|son|da|sale)|calcula(?:me)?|cuanto seria|y)?\\s*'+CUENTA_NUM+'\\s*(mas|\\+|menos|-|por|x|\\*|entre|dividido (?:entre|por|para)|\\\/)\\s*'+CUENTA_NUM+'\\s*$'));
+ if(op){const a=num(op[1]),b=num(op[3]),o=op[2];let v=null;
+  if(/mas|\+/.test(o))v=a+b;else if(/menos|-/.test(o))v=a-b;else if(/por|x|\*/.test(o))v=a*b;else if(b!==0)v=a/b;
+  if(v!=null)return {ok:true,txt:op[1]+' '+(/mas|\+/.test(o)?'más':/menos|-/.test(o)?'menos':/por|x|\*/.test(o)?'por':'entre')+' '+op[3]+' es '+String(r2(v))+'.'}}
+ return null}
+
+function sinIA(){const ia=S.cfg.ia||{},dueno=!SB||S.cfg.rol==='dueno'||S.cfg.rol==='admin';
+ if(S.online===false||!S.srv)return {ok:true,txt:'Sin internet solo te ayudo con tu negocio: ventas, stock, fiados, caja y cómo usar Gestor. Esa pregunta te la respondo cuando vuelva la conexión.'};
+ if(ia.last4&&!ia.on)return {ok:true,txt:'Para responder cualquier pregunta necesito la IA, y está apagada. '+(dueno?'Enciéndela en Ajustes, Asistente con IA.':'Pídele al dueño que la encienda en Ajustes.'),boton:dueno?{act:'iaconf',label:'Activar la IA'}:null};
+ return {ok:true,txt:'Esa pregunta necesita la IA. Ahora estoy en modo básico: sé de tu negocio, de Gestor, la fecha, la hora y cuentas. '+(dueno?'Para que responda de todo, actívala en Ajustes, Asistente con IA: con una clave gratis de Google (Gemini) ya conversa y habla con voz natural.':'Pídele al dueño que la active en Ajustes, Asistente con IA.'),boton:dueno?{act:'iaconf',label:'Activar la IA'}:null}}
 function basico(texto,modo){
  const t=pre(texto),n=' '+t+' ';let tp=t;
  if(!t)return null;
@@ -3142,18 +3163,19 @@ function basico(texto,modo){
   if(st&&!/^\d/.test(st[1])){const e=elegirProd(st[1]);if(e.p){const u=uL(e.p.unidad,e.p.s);return {ok:true,txt:'De '+e.p.nombre+' quedan '+Q(e.p.s)+' '+u+(e.p.st!=='ok'?' ('+ST[e.p.st].toLowerCase()+').':u.endsWith('.')?'':'.')}}if(e.op)return {ok:true,txt:'¿De cuál?',opciones:e.op.map(p=>({p:p.id,label:p.nombre+' · quedan '+Q(p.s),q:0}))}}
   if(/^(como|donde|que hago|para que sirve|explica|ensename|ayudame con|ayuda)\b/.test(t)||/\bcomo (hago|se hace|puedo|registro|anulo|imprimo|creo|abro|cierro|cobro|cambio|saco)\b/.test(n)){const g=guiaBuscar(t);return {ok:true,txt:g?g[2]:'Puedo vender, cotizar, cobrar fiados, consultar stock, precios y ventas, corregir errores e imprimir. ¿Qué necesitas?'}}
   if(/^(gracias|ok|listo|ya|bien|perfecto)\b/.test(t)&&t.split(' ').length<4)return {ok:true,txt:'De nada. Aquí estoy.'};
+  const gb=generalBasico(t);if(gb)return gb;
  }
  
  let cerrar=false;
  if(modo!=='mostrador'){const c1=/\b(y )?(eso (es )?(todo|nada mas|nomas|no mas)|nada mas|eso seria todo|seria todo|es todo|y listo|con eso)\b/,c2=/\b(me )?(hace|haces|haz|hazme|registra(la|lo)?|genera|sacame) (la |una |el )?(nota( de venta)?|venta|boleta|ticket)\b/;
   if(c1.test(tp)||c2.test(tp)){cerrar=true;tp=tp.replace(c1,' ').replace(c2,' ').replace(/\s+/g,' ').trim()}}
  const ps=pedidos(tp);
- if(!ps.length){if(cerrar&&S.cart.length){registrarDesdeTexto();return {ok:true,txt:''}}return modo==='mostrador'?null:{ok:false,txt:'No te entendí. Puedes decir: '+frasesEj()+'.'}}
+ if(!ps.length){if(cerrar&&S.cart.length){registrarDesdeTexto();return {ok:true,txt:''}}return modo==='mostrador'?null:PREG.test(t)||/[?¿]/.test(String(texto))?sinIA():{ok:false,txt:'No te entendí. Puedes decir: '+frasesEj()+'.'}}
  const items=[],dudas=[],nada=[];
  for(const x of ps){const e=elegirProd(x.txt);if(modo==='mostrador'&&x.q==null&&!x.monto)continue;
   if(e.p){if(x.q==null&&!x.monto&&modo!=='mostrador'&&ps.length===1&&!cerrar){A.dlg={paso:'cantidad',p:e.p.id};return {ok:true,txt:'Muy bien, '+e.p.nombre+(e.p.pv!=null?' a '+S$(e.p.pv):'')+'. '+preguntaCant(e.p)}}const it={producto_id:e.p.id,cantidad:x.monto?porMonto(e.p,x.monto,x.pv):(x.q||1)};if(x.pv>0)it.precio=x.pv;else if(x.monto&&!(e.p.pv>0))it.precio=x.monto;items.push(it)}
   else if(e.op)dudas.push({x,op:ordenarOps(e.op)});else nada.push(x.txt)}
- if(!items.length&&!dudas.length)return modo==='mostrador'?null:{ok:false,txt:'No encontré '+nada.map(s=>'«'+s+'»').join(', ')+' en el catálogo.'};
+ if(!items.length&&!dudas.length)return modo==='mostrador'?null:(PREG.test(t)||/[?¿]/.test(String(texto)))&&!S.cart.length?sinIA():{ok:false,txt:'No encontré '+nada.map(s=>'«'+s+'»').join(', ')+' en el catálogo.'};
  const r=items.length?agregar(items):{sin_precio:[]};let txt='';
  const pg2=modo!=='mostrador'&&items.length?n.match(/\b(?:con|en|por) (yape|plin|efectivo|tarjeta|transferencia)\b/):null;if(pg2)HERR.forma_de_pago({metodo:pg2[1]});
  if(items.length)txt='Agregué '+r.agregados.map(i=>{const p=D.all.get(i.producto_id);return Q(i.cantidad)+' '+uL(p&&p.unidad,i.cantidad)+' de '+i.nombre}).join(' y ')+'. Total '+S$(cartTotals().t)+'.';
@@ -3207,7 +3229,7 @@ async function procesar1(texto,modo){
   catch(e){if(modo!=='mostrador')chat('ia','La IA no respondió ('+errMsg(e).replace(/\.$/,'')+'). Te ayudo con el modo básico.')}
  }
  const r=basico(texto,modo);
- if(r&&r.txt&&(modo!=='mostrador'||r.ok)){chat('ia',r.txt,r.opciones?{opciones:r.opciones}:null);if(modo!=='mostrador')hablar(r.txt)}
+ if(r&&r.txt&&(modo!=='mostrador'||r.ok)){chat('ia',r.txt,r.opciones||r.boton?{opciones:r.opciones,boton:r.boton}:null);if(modo!=='mostrador')hablar(r.txt)}
  else if(A.manos)escuchar();
 }
 
@@ -3447,7 +3469,7 @@ document.addEventListener('input',e=>{const d=A.dict;if(!d||e.target!==d.el||d.t
 const enTodos=(sel,f)=>{for(const k of sel){const e=$(k);if(e)f(e)}};
 function rAsistSi(){if(S.route==='asist')rAsist();if(panelAbierto())rPanel()}
 function asEstado(){const ia=S.cfg.ia||{};
- const h=A.pensando?'<span class="dotp"><\/span> Pensando…':iaLista()?pill('IA activa · '+(ia.prov==='gemini'?'Gemini':'Claude'),'ok'):ia.on&&!ia.listo?pill('Modo básico · la IA se activa en el siguiente paso','wa'):pill('Modo básico · gratis y sin internet','');
+ const h=A.pensando?'<span class="dotp"><\/span> Pensando…':iaLista()?pill('IA activa · '+(ia.prov==='gemini'||iaConVoz()?'Gemini':'Claude'),'ok'):ia.on&&!ia.listo?pill('Modo básico · la IA se activa en el siguiente paso','wa'):pill('Modo básico · gratis y sin internet','');
  enTodos(['#as-modo','#asp-modo'],e=>e.innerHTML=h)}
 function updMic(){const mic=hayMic()&&!A.micNo;
  enTodos(['#as-mic','#asp-mic'],b=>{b.classList.toggle('on',!!A.rec&&!A.mostrador&&!A.atento);b.setAttribute('aria-pressed',String(!!A.rec&&!A.mostrador&&!A.atento));b.setAttribute('aria-label',!mic?'Dictar con el teclado':A.pausa?'Seguir escuchando':'Hablar')});
@@ -3465,7 +3487,8 @@ function logHtml(){
   if(m.lineas)return `<div class="as-msg ia lin"><small>${esc(m.tit||'')}<\/small>${m.lineas.map(l=>`<div>${esc(l)}<\/div>`).join('')}<\/div>`;
   if(m.who==='oido')return `<div class="as-msg oido">${ic('mic')}${esc(m.txt)}<\/div>`;
   if(!m.txt&&!m.opciones)return '';
-  return `<div class="as-msg ${m.who}">${esc(m.txt)}${m.fuentes?`<div class="as-fuentes">Fuentes: ${m.fuentes.map(f=>/^https:\x2f\x2f/.test(f.url)?`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo||f.url)}<\/a>`:'').join(' · ')}<\/div>`:''}${m.opciones?`<div class="as-ops">${m.opciones.map(o=>`<button class="btn sm" data-act="asopt" data-p="${esc(o.p)}" data-q="${o.q}">${esc(o.label)}<\/button>`).join('')}<\/div>`:''}<\/div>`}).join('')}
+  const bt=m.boton&&/^[a-z]+$/.test(m.boton.act)?`<div class="as-ops"><button class="btn pri sm" data-act="${m.boton.act}">${esc(m.boton.label)}<\/button><\/div>`:'';
+  return `<div class="as-msg ${m.who}">${esc(m.txt)}${m.fuentes?`<div class="as-fuentes">Fuentes: ${m.fuentes.map(f=>/^https:\x2f\x2f/.test(f.url)?`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo||f.url)}<\/a>`:'').join(' · ')}<\/div>`:''}${bt}${m.opciones?`<div class="as-ops">${m.opciones.map(o=>`<button class="btn sm" data-act="asopt" data-p="${esc(o.p)}" data-q="${o.q}">${esc(o.label)}<\/button>`).join('')}<\/div>`:''}<\/div>`}).join('')}
 function asLog(){const h=logHtml();enTodos(['#as-log','#asp-log'],e=>{e.innerHTML=h;e.scrollTop=e.scrollHeight})}
 const CHIPS=()=>['Quiero una nota de venta',EJ().chip,'¿Cuánto vendí hoy?','¿Quién me debe?','¿Qué falta reponer?','¿Cómo hago una cotización?','Imprime la última venta'].filter(Boolean);
 const frasesEj=()=>{const e=EJ(),l=[...new Set(['quiero una nota de venta',e.corto,e.precio,'¿cómo hago una cotización?'])].map(x=>'«'+x+'»');return l.slice(0,-1).join(', ')+' o '+l[l.length-1]};
@@ -3908,7 +3931,7 @@ function rAjustesB(){
  const ia=S.cfg.ia||{},prov=ia.prov==='gemini'?'Gemini (Google)':'Claude (Anthropic)';
  const estado=ia.on&&ia.listo?`<p style="font-size:15px">${pill('Activa','ok')} Con <b>${prov}<\/b> · clave •••• ${esc(ia.last4)} · hoy ${n0(ia.hoy)} de ${n0(ia.lim)} consultas.<\/p>`
   :ia.on?`<p style="font-size:15px">${pill('Clave guardada','wa')} Falta un paso: dar el permiso de Google para que el sistema se conecte a la IA. Mientras tanto funciona el modo básico.<\/p>`
-  :ia.voz?`<p style="font-size:15px">${pill('Voz natural activa','ok')} El asistente habla con la voz natural de ${ia.vozProv==='openai'?'OpenAI':'Google'}. Para que además converse libremente, agrega una clave de IA.<\/p>`
+  :ia.voz?`<p style="font-size:15px">${pill('Voz natural activa','ok')} El asistente habla con la voz natural de ${ia.vozProv==='openai'?'OpenAI':'Google'}. ${ia.vozPropia?'Con esa misma clave de Google también conversa con Gemini y responde cualquier pregunta.':'Para que además converse libremente, agrega una clave de IA.'}<\/p>`
   :`<p style="font-size:15px">Ahora funciona el <b>modo básico<\/b>: gratis, sin internet, entiende pedidos como «2 fierros de media» y preguntas frecuentes. Con una clave de IA conversa libremente, entiende cualquier forma de pedir y resuelve cualquier duda.<\/p>`;
  const iaDueno=SB?(S.cfg.rol==='dueno'||S.cfg.rol==='admin'):S.cfg.principal!==false;
  ib.innerHTML=estado+`<div class="row wrap">${iaDueno?`<button class="btn" data-act="iaconf">${ic('bot')}Configurar IA<\/button>`:`<span class="sub">${SB?'La IA la configura el dueño o un administrador del negocio.':'La IA la configura el dueño desde el negocio principal.'}<\/span>`}<button class="btn" data-act="asvoz">${ic('vol')}Voz del asistente<\/button><button class="btn ghost" data-act="go" data-r="asist">Abrir asistente<\/button><\/div>`;
