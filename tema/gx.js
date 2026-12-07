@@ -1,5 +1,5 @@
 /* Gestor · piezas del tema claro 3D, compartidas por la app (index.html) y la pantalla del negocio (negocio.html).
-   - GX.videoFijo(): el recuadro 16:9 con el video de presentación (media/higgsfield.mp4 o .webm), en bucle,
+   - GX.videoFijo(): el recuadro 16:9 con el video de presentación (media/higgsfield.mp4, póster higgsfield.jpg), en bucle,
      sin sonido y fijo (el usuario no lo puede pausar, mover, descargar ni cambiar). Sale en el ingreso y el registro.
    - GX.higgs(...): banner del asistente en el Inicio del negocio (sin video).
    - Tarjetas 3D: las que llevan la clase gx-3d se inclinan siguiendo al mouse (en celular quedan con la
@@ -31,19 +31,34 @@
     return svg;
   }
 
-  // Recuadro 16:9 con el video de presentación (media/higgsfield.mp4 o .webm), en bucle, sin sonido y fijo:
+  // Recuadro 16:9 con el video de presentación (media/higgsfield.mp4), en bucle, sin sonido y fijo:
   // sin controles, sin descargar, sin pantalla completa ni ventana flotante, no responde a toques y se reanuda solo.
-  // alListo se llama cuando el video ya cargó (para ocultar el recuadro de espera).
+  // Para que no se vea «cargando»: la primera imagen del video (media/higgsfield.jpg, ~30 KB) sale al instante como
+  // fondo y póster; el video (540p, ~0.4 MB) se pide recién cuando el recuadro está en pantalla y aparece con un
+  // fundido cuando ya está corriendo. Con «ahorro de datos» o «reducir movimiento» se queda solo la imagen.
+  // alListo se llama cuando el video ya cargó.
   function videoFijo(alListo) {
+    var POSTER = './media/higgsfield.jpg';
     var v = el('div', 'gx-higgs-v');
+    // debajo, una miniatura de 0.5 KB ya incluida aquí: el recuadro nunca se ve vacío, ni por un instante
+    v.style.backgroundImage = 'url("' + POSTER + '"), url("data:image/jpeg;base64,/9j//gAQTGF2YzYwLjMxLjEwMgD/2wBDAAgQEBMQExYWFhYWFhoYGhsbGxoaGhobGxsdHR0iIiIdHR0bGx0dICAiIiUmJSMjIiMmJigoKDAwLi44ODpFRVP/xABuAAEBAQEBAQAAAAAAAAAAAAAEBQMCAAcBAAMBAQEAAAAAAAAAAAAAAAIBAwAEBRAAAQQBAwUBAQAAAAAAAAAAAQADEQIxBEESUXGRIYETMxEBAQEAAQQDAQAAAAAAAAAAAAERAjFxEiEDQkEE/8AAEQgAGwAwAwESAAISAAMSAP/aAAwDAQACEQMRAD8A+1ElJ4rsQ1w7V/FmCVsKqlS0EVkabKFrHGrNuM/rVuxrEn1G+8A+sgGYSFx3dHCqrZStHZsNNtB2jlqiMiTEz6k4TjXd0yhRlJIVUdCIGzZvuR1TQjqeocuHl+1ckWFhIMqPpD/TuErLOrs+b6tLOXue3D/P05d1gycGPkry4TegyffTNuWNrVbtY7lsE+eyenpEacGKtnlUUqeooAfMppWYLCSRkz8heKRpm45LlIw6z//Z")';
     var ph = el('div', 'gx-higgs-ph');
     ph.appendChild(iconoPlay());
     ph.appendChild(el('strong', null, 'Gestor'));
     ph.appendChild(el('span', null, 'Vende, factura y controla tu negocio'));
     v.appendChild(ph);
+    // si la imagen llegó, el recuadro de espera ya no hace falta
+    var img = new Image();
+    img.onload = function () { v.classList.add('con-poster'); };
+    img.src = POSTER;
+    var red = navigator.connection || {};
+    var ahorro = red.saveData === true || /(^|-)2g$/.test(red.effectiveType || '');
+    if (quieto || ahorro) return v;
     var video = document.createElement('video');
-    video.muted = true; video.loop = true; video.playsInline = true; video.autoplay = !quieto;
-    video.setAttribute('muted', ''); video.setAttribute('playsinline', ''); video.setAttribute('preload', 'metadata');
+    video.muted = true; video.loop = true; video.playsInline = true; video.autoplay = true;
+    video.setAttribute('muted', ''); video.setAttribute('playsinline', ''); video.setAttribute('webkit-playsinline', '');
+    video.setAttribute('preload', 'none');
+    video.setAttribute('poster', POSTER);
     video.setAttribute('aria-label', 'Video de presentación de Gestor');
     video.controls = false;
     video.disablePictureInPicture = true;
@@ -54,24 +69,34 @@
     video.setAttribute('tabindex', '-1');
     video.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     var listo = false;
+    function jugar() { var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); }
     video.addEventListener('pause', function () {
-      if (listo && !quieto && !document.hidden && video.isConnected) {
-        var pr = video.play(); if (pr && pr.catch) pr.catch(function () {});
-      }
+      if (listo && !document.hidden && video.isConnected) jugar();
     });
-    ['webm', 'mp4'].forEach(function (ext) {
-      var s = document.createElement('source');
-      s.src = './media/higgsfield.' + ext;
-      s.type = 'video/' + ext;
-      video.appendChild(s);
-    });
-    video.addEventListener('loadeddata', function () {
+    video.addEventListener('playing', function () {
+      if (listo) return;
       listo = true;
       v.classList.add('con-video');
       if (alListo) alListo();
-      if (!quieto) { var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); }
     });
+    // un video que no carga (sin internet, formato no soportado) deja la imagen: nunca un recuadro vacío
+    video.addEventListener('error', function () { video.remove(); }, true);
     v.appendChild(video);
+    var cargado = false;
+    function cargar() {
+      if (cargado) return;
+      cargado = true;
+      video.src = './media/higgsfield.mp4';
+      video.load();
+      jugar();
+    }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) {
+        if (es.some(function (x) { return x.isIntersecting; })) { io.disconnect(); cargar(); }
+      });
+      // espera a que el recuadro esté en la página
+      setTimeout(function () { if (v.isConnected) io.observe(v); else cargar(); }, 0);
+    } else setTimeout(cargar, 0);
     return v;
   }
 

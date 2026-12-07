@@ -1,7 +1,10 @@
 Video de presentación de Gestor. Sale SOLO en el ingreso y el registro (dentro de la app no hay video,
 para no gastar datos ni batería).
 
-higgsfield.mp4: resumen de Gestor (caja rápida, clientes con DNI/RUC, inventario, boletas y facturas,
-reportes). 1280x720, 16:9, 21 s, H.264 sin sonido, en bucle. Se genera con tools/video-inicio/ (ver render.mjs).
-Para cambiarlo por otro video, reemplaza este archivo con el mismo nombre (o agrega higgsfield.webm, que se
-usa primero). El usuario final no puede pausarlo, moverlo, descargarlo ni cambiarlo: es parte de la app.
+higgsfield.mp4: resumen de Gestor con el logo del búho (caja rápida, clientes con DNI/RUC, inventario, boletas y
+facturas, reportes). 960x540, 16:9, 21 s, H.264 sin sonido (~0.5 MB), en bucle. Se genera con tools/video-inicio/
+(ver render.mjs).
+higgsfield.jpg: su primera imagen (~25 KB). Sale al instante como fondo y póster mientras el video carga, y se
+queda sola con «ahorro de datos», «reducir movimiento» o sin internet.
+Para cambiarlo por otro video, reemplaza los dos archivos con el mismo nombre. El usuario final no puede pausarlo,
+moverlo, descargarlo ni cambiarlo: es parte de la app.

@@ -70,15 +70,16 @@
   aspect-ratio: 16 / 9;
   border-radius: 18px;
   overflow: hidden;
-  background: rgb(255 255 255 / 75%);
+  background: rgb(255 255 255 / 75%) center / cover no-repeat;
 }
+/* el video queda encima de su primera imagen (fondo del recuadro) y aparece con un fundido cuando ya corre */
 .gx-higgs-v video {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none;
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s ease;
 }
-.gx-higgs-v.con-video video { display: block; }
+.gx-higgs-v.con-video video { opacity: 1; }
 /* el video es fijo: no responde a toques, no se selecciona ni se arrastra */
 .gx-higgs-v video { pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.gx-higgs-v.con-video .gx-higgs-ph { display: none; }
+.gx-higgs-v.con-video .gx-higgs-ph, .gx-higgs-v.con-poster .gx-higgs-ph { display: none; }
 .gx-higgs-ph {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;

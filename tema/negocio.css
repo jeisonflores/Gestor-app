@@ -147,6 +147,16 @@ input:focus, select:focus, textarea:focus { border-color: var(--gx-cobalto); box
   .cartbar b { color: #fff; }
   .cartbar .btn.pri { background: var(--gx-esmeralda); }
   .ticket { border-radius: 0; }
+  /* venta abierta en el celular: fondo sólido (no se ve la pantalla de atrás) y TODA la venta se desliza junta,
+     para ver todos los productos aunque sean muchos; «Registrar venta» queda siempre a la mano abajo */
+  .ticket.open { background: #fff; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .ticket.open #cart { flex: none; overflow: visible; }
+  .ticket.open .tk-h { position: sticky; top: 0; z-index: 3; background: #fff; }
+  .ticket.open .tk-f { flex: none; }
+  .ticket.open .tk-f .row:has(#tk-sell) {
+    position: sticky; bottom: 0; z-index: 3; margin: 0 -16px -16px; padding: 10px 16px 14px;
+    background: #f4f7fb; box-shadow: 0 -10px 18px -14px rgb(15 23 42 / 45%);
+  }
 }
 body[data-route=vender] .gx-3d, body[data-route=vender] .gx-flota { animation: none; transform: none; }
 
@@ -265,3 +275,9 @@ html { scroll-padding-top: calc(80px + var(--safe-area-inset-top, env(safe-area-
 /* ---------- avisos: uno a la vez, encima del menú de abajo y sin tapar los botones ---------- */
 .toast { text-align: center; line-height: 1.35; width: max-content; max-width: min(520px, calc(100vw - 32px)); pointer-events: none; }
 @media (min-width: 900px) and (pointer: fine) { a.lk { display: inline-flex; align-items: center; min-height: 36px; } }
+/* recibió menos de lo que cuesta: «Falta S/ …» en rojo, no en verde como el vuelto */
+.cash .vu b.falta { color: var(--gx-error, #b91c1c); }
+/* la pantalla no pudo arrancar: aviso claro con «Reintentar» (nunca en blanco) */
+.gx-falla { position: fixed; inset: auto 16px 50% 16px; transform: translateY(50%); z-index: 200; display: grid; gap: 10px; padding: 20px;
+  background: #fff; border: 1px solid var(--gx-linea); border-radius: 20px; box-shadow: var(--gx-sombra); text-align: center; }
+.gx-falla .btn { justify-self: center; min-width: 160px; }

@@ -1582,7 +1582,9 @@ const dayLbl=(d,long)=>{const[y,m,dd]=d.split('-');return long?fDia(new Date(+y,
 const monLbl=(M,long)=>long?mesL(M):cap(MESES[+M.split('-')[1]-1].slice(0,3));
 const daysBack=(n,end=Date.now())=>{const out=[];const e=sod(end);for(let i=n-1;i>=0;i--)out.push(dk(e-i*DAY+DAY/2));return out};
 const GLOGO='<svg width="72%" height="72%" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 15.2V9.1L12 5.9l5.5 3.2v6.1L12 18.4z" fill="none" stroke="var(--onor)" stroke-width="1.9" stroke-linejoin="round"\/><path d="M12 12.3v6.1M6.5 9.1l5.5 3.2 5.5-3.2" fill="none" stroke="var(--onor)" stroke-width="1.9" stroke-linejoin="round"\/><\/svg>';
-const logoHtml=()=>S.logo&&S.logo.data?`<img alt="" src="${esc(S.logo.data)}">`:(G?GLOGO:NUT);
+
+const logoPropio=()=>!!(S.logo&&S.logo.data);
+const logoHtml=()=>logoPropio()?`<img alt="" src="${esc(S.logo.data)}">`:SB?'<img alt="" src=".\/icon.svg">':(G?GLOGO:NUT);
 const pill=(t,c='')=>`<span class="pill ${c}">${esc(t)}<\/span>`;
 const compPill=v=>v.comp?pill(v.comp.tipo+' '+v.comp.numero,'ok'):(v.anulada||v.pend?'':pill('Sin boleta\/factura','wa'));
 const perChips=(cur,act,list=[['hoy','Hoy'],['7','7 días'],['mes','Este mes'],['mesant','Mes anterior'],['todo','Todo']])=>list.map(([k,l])=>`<button class="chip" data-act="${act}" data-k="${k}" aria-pressed="${cur===k}">${l}<\/button>`).join('');
@@ -1592,7 +1594,7 @@ function applyCfg(){
  $('#b-name').textContent=S.cfg.nombre||NOMBRE0();
  const sn=String(S.cfg.sucursal||'').trim();$('#b-sub').textContent=G?(sn?'Sucursal '+sn+' · ':'')+'Gestor':SB?(sn?(/^sucursal\b/i.test(sn)?sn:'Sucursal '+sn):'Local principal'):(sn?'Sucursal '+sn:'Sucursal')+' · Ventas e inventario';
  if(G){document.title=(S.cfg.nombre?S.cfg.nombre+' · ':'')+'Gestor';const br=$('.brand');if(br)br.setAttribute('aria-label',(S.cfg.nombre||'Gestor')+', inicio')}
- const lg=$('#logo');lg.innerHTML=logoHtml();lg.classList.toggle('img',!!(S.logo&&S.logo.data));
+ const lg=$('#logo');lg.innerHTML=logoHtml();lg.classList.toggle('img',logoPropio()||!!SB);
  updLock();updYo();
 }
 function updLock(){const b=$('#lockb');if(!b)return;b.hidden=!S.cfg.hasPin;b.innerHTML=ic(S.pin?'unlock':'lock');b.title=S.pin?'Modo dueño activo (toca para salir)':'Entrar como dueño';b.classList.toggle('on',!!S.pin)}
@@ -1614,17 +1616,17 @@ function rInicio(){
  const av=[];const cj=D.caja;
  if(cj.open){const cc=cajaCalc(cj.open);av.push(`<button class="aviso ok" data-act="go" data-r="caja"><span>${ic('cash')} Caja abierta desde las ${esc(hora(cj.open.t))}<\/span><b>Esperado ${esc(S$(cc.esperado))}<\/b><\/button>`)}
  else av.push(`<button class="aviso wa" data-act="go" data-r="caja"><span>${ic('cash')} La caja está cerrada<\/span><b>Abrir caja<\/b><\/button>`);
- const sinB=vh.filter(v=>!v.comp&&!v.pend).length;if(sinB)av.push(`<button class="aviso wa" data-act="vsin"><span>${ic('receipt')} ${sinB} ${sinB===1?'venta':'ventas'} de hoy sin boleta\/factura anotada<\/span><b>Ver<\/b><\/button>`);
+ const sinB=vh.filter(v=>!v.comp&&!v.pend).length;if(sinB)av.push(`<button class="aviso wa" data-act="vsin"><span>${ic('receipt')} ${sinB} ${sinB===1?'venta':'ventas'} de hoy ${SB?'solo con nota de venta (sin boleta ni factura)':'sin boleta\/factura anotada'}<\/span><b>Ver<\/b><\/button>`);
  const xv=S.cotiz.filter(q=>q.estado==='Pendiente'&&!q.vencida&&q.vence-Date.now()<2*DAY);if(xv.length)av.push(`<button class="aviso" data-act="go" data-r="cotiz"><span>${ic('quote')} ${xv.length} ${xv.length===1?'cotización vence':'cotizaciones vencen'} pronto<\/span><b>Ver<\/b><\/button>`);
  if(D.porCobrar>0)av.push(`<button class="aviso" data-act="qcobrar"><span>${ic('users')} Te deben ${D.deu.length} ${D.deu.length===1?'cliente':'clientes'}<\/span><b>${esc(S$(D.porCobrar))}<\/b><\/button>`);
  if(D.porPagar>0)av.push(`<button class="aviso" data-act="go" data-r="provs"><span>${ic('factory')} Debes a proveedores<\/span><b>${esc(S$(D.porPagar))}<\/b><\/button>`);
  av.push(`<button class="aviso" data-act="resumen"><span>${ic('wa')} Enviar el resumen del día ${S.cfg.whatsDueno?'al WhatsApp del dueño':'por WhatsApp'}<\/span><b>Enviar<\/b><\/button>`);
  $('#i-avisos').innerHTML=av.join('');
  $('#i-kpi').innerHTML=[
-  kpi('Ventas de hoy',S$(ah.total),ah.n===1?'1 venta':ah.n+' ventas'+(ah.credito?' · fiado '+S0(ah.credito):''),true),
-  kpi('Ganancia de hoy',S$(r2(ah.gan-gh)),gh?'ya restados '+S0(gh)+' de gastos':ah.sinCosto>0?S0(ah.sinCosto)+' vendido sin precio de compra':'según precios de compra'),
-  kpi('Ventas del mes',S$(am.total),(am.n===1?'1 venta':am.n+' ventas')+' · ganancia '+S0(am.gan)),
-  kpi('Valor del stock',S$(D.valorVenta),'a precio de venta · inversión '+S0(D.valorCompra))
+  kpi('Ventas de hoy',S$(ah.total),(ah.n===1?'1 venta':ah.n+' ventas')+(ah.credito?' · fiado '+S$(ah.credito):''),true),
+  kpi('Ganancia de hoy',S$(r2(ah.gan-gh)),gh?'ya restados '+S$(gh)+' de gastos':ah.sinCosto>0?S$(ah.sinCosto)+' vendido sin precio de compra':'según precios de compra'),
+  kpi('Ventas del mes',S$(am.total),(am.n===1?'1 venta':am.n+' ventas')+' · ganancia '+S$(am.gan)),
+  kpi('Valor del stock',S$(D.valorVenta),'a precio de venta · inversión '+S$(D.valorCompra))
  ].join('');
  const nb=D.list.filter(p=>p.st==='bajo').length,na=D.list.filter(p=>p.st==='agotado').length;
  $('#i-rackf').innerHTML=[['todo','Todo ('+D.list.length+')'],['bajo','Reponer ('+nb+')'],['agotado','Agotado ('+na+')']].map(([k,l])=>`<button class="chip" data-act="rackf" data-k="${k}" aria-pressed="${S.rackF===k}">${esc(l)}<\/button>`).join('');
@@ -1703,7 +1705,13 @@ function updCart(){
  const cb=$('#tk-cli');cb.innerHTML=cliLabel();cb.classList.toggle('on',!!S.cli);
  const cred=S.pay==='Crédito';
  $('#cash').hidden=cot||S.pay!=='Efectivo';$('#cred').hidden=cot||!cred;
- const rec=num($('#tk-rec').value);$('#tk-vu').textContent=rec!=null&&T.t>0?(rec>=T.t?S$(rec-T.t):'Falta '+S$(T.t-rec)):'—';
+ const rec=num($('#tk-rec').value),vu=$('#tk-vu');vu.textContent=rec!=null&&T.t>0?(rec>=T.t?S$(rec-T.t):'Falta '+S$(r2(T.t-rec))):'—';vu.classList.toggle('falta',rec!=null&&T.t>0&&rec<T.t);
+ 
+ let bl=$('#tk-bill');if(!bl){bl=document.createElement('div');bl.id='tk-bill';bl.className='chips bill';bl.setAttribute('role','group');bl.setAttribute('aria-label','Cobro rápido');$('#cash').after(bl)}
+ bl.hidden=$('#cash').hidden||!(T.t>0);
+ if(!bl.hidden){const tt=r2(T.t),op=[tt],up=Math.ceil(tt/10)*10;for(const b of [up,20,50,100,200])if(b>tt&&!op.includes(b)&&op.length<4)op.push(b);op.sort((x,y)=>x-y);
+  const k=op.join('|');if(bl.dataset.k!==k){bl.dataset.k=k;bl.innerHTML=op.map((v,i)=>`<button type="button" class="chip" data-act="billete" data-v="${v.toFixed(2)}">${i===0?'Exacto':'S\/ '+(Number.isInteger(v)?v:v.toFixed(2))}<\/button>`).join('')}
+  bl.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(rec!=null&&Math.abs(rec-Number(c.dataset.v))<0.005)))}
  if(cred){const ac=n0(num($('#tk-ac').value));$('#tk-saldo').textContent=T.t>0?(ac>T.t?'Lo de a cuenta no puede ser mayor al total.':'Queda debiendo '+S$(Math.max(0,r2(T.t-ac)))+(S.cli&&S.cli.id?'':' · elige un cliente guardado')):''}
  const sell=$('#tk-sell');emiSync(T);const emT=!cot&&EMI&&S.emi.tipo!=='nv'?S.emi.tipo:'';
  sell.textContent=cot?(S.cot&&!S.cot.convertir?'Guardar cambios':'Guardar cotización'):(cred?'Registrar venta al crédito':'Registrar venta')+(emT?' y emitir '+(emT==='01'?'factura':'boleta'):'');
@@ -1781,20 +1789,20 @@ function rReportes(){
  const gas=gastosEn(a,b),G=r2(gas.reduce((s,g)=>s+g.monto,0)),cob=r2(cobrosEn(a,b).reduce((s,p)=>s+p.monto,0)),contado=r2(vs.filter(v=>!v.credito).reduce((s,v)=>s+v.total,0));
  $('#r-rango').textContent=lbl+(S.rPer==='todo'&&D.live.length?' · desde el '+fCorta(Math.min(...D.live.map(v=>v.t))):'');
  const mg=A.total-A.sinCosto>0?Math.round(A.gan/(A.total-A.sinCosto)*100):null;
- $('#r-kpi').innerHTML=[kpi('Ventas',S$(A.total),A.n+(A.n===1?' venta':' ventas')+(A.credito?' · fiado '+S0(A.credito):''),true),kpi('Ganancia bruta',S$(A.gan),mg!=null?'margen '+mg+'% en lo que tiene costo':'falta precio de compra'),kpi('Gastos',S$(G),gas.length+(gas.length===1?' gasto':' gastos')),kpi('Utilidad neta',S$(r2(A.gan-G)),'ganancia menos gastos')].join('');
+ $('#r-kpi').innerHTML=[kpi('Ventas',S$(A.total),A.n+(A.n===1?' venta':' ventas')+(A.credito?' · fiado '+S$(A.credito):''),true),kpi('Ganancia bruta',S$(A.gan),mg!=null?'margen '+mg+'% en lo que tiene costo':'falta precio de compra'),kpi('Gastos',S$(G),gas.length+(gas.length===1?' gasto':' gastos')),kpi('Utilidad neta',S$(r2(A.gan-G)),'ganancia menos gastos')].join('');
  let days,map=A.byDay,lf=dayLbl;const span=Math.round((sod(Math.min(b-1,Date.now()))-sod(a))/DAY)+1;
  if(S.rPer==='todo'||span>31){const mm=new Map();for(const[d,v]of A.byDay)mm.set(d.slice(0,7),(mm.get(d.slice(0,7))||0)+v);const ks=[...mm.keys()].sort();days=ks.length?ks:[mk(Date.now())];map=mm;lf=monLbl;$('#r-dia-h').textContent='Ventas por mes'}
  else{const end=Math.min(b-1,Date.now());days=daysBack(Math.max(1,Math.round((sod(end)-sod(a))/DAY)+1),end);$('#r-dia-h').textContent='Ventas por día'}
  $('#r-dia').innerHTML=vbars(days,map,lf);
- $('#r-cat').innerHTML=hbars([...A.byCat].map(([n,v])=>({n,v})).sort((x,y)=>y.v-x.v));
+ $('#r-cat').innerHTML=hbars([...A.byCat].map(([n,v])=>({n,v})).sort((x,y)=>y.v-x.v),S$);
  const top=[...A.byP.values()].sort((x,y)=>y.s-x.s).slice(0,10);
  $('#r-top').innerHTML=top.length?top.map(t=>`<div class="li2"><span class="nm">${esc(t.n)}<\/span><span class="sub">${esc(Q(t.q))} ${esc(uL(t.u,t.q))}<\/span><b>${esc(S$(t.s))}<\/b><\/div>`).join(''):empty('Sin ventas en este periodo.');
  const none=D.list.filter(p=>p.s>0&&!A.byP.has(p.id));
  $('#r-none').innerHTML=none.length?none.slice(0,12).map(p=>`<button class="li2" data-act="prod" data-id="${esc(p.id)}"><span class="nm">${esc(p.nombre)}<\/span><b>${esc(Q(p.s))} ${esc(uL(p.unidad,p.s))}<\/b><\/button>`).join('')+(none.length>12?`<p class="note">y ${none.length-12} más<\/p>`:''):empty('Todo lo que tienes en stock tuvo ventas.');
  const rep=D.list.filter(p=>p.st!=='ok');
  $('#r-rep').innerHTML=rep.length?rep.map(p=>`<button class="li2" data-act="prod" data-id="${esc(p.id)}"><span class="nm">${esc(p.nombre)}<br><small class="sub">quedan ${esc(Q(p.s))} ${esc(uL(p.unidad,p.s))}${p.cob!=null?' · ~'+Math.max(0,Math.round(p.cob))+' días':''}<\/small><\/span><b>pedir ${esc(Q(p.sug))} ${esc(uL(p.unidad,p.sug))}<\/b><\/button>`).join('')+`<div class="row" style="margin-top:10px"><button class="btn sm" data-act="pedido">${ic('send')}Armar pedido al proveedor<\/button><\/div>`:empty('Nada por reponer.');
- $('#r-pago').innerHTML=hbars([...A.byPay].map(([n,v])=>({n:n==='Crédito'?'Crédito (fiado)':n,v})).sort((x,y)=>y.v-x.v));
- $('#r-vend').innerHTML=hbars([...A.byVend].map(([n,v])=>({n,v})).sort((x,y)=>y.v-x.v));
+ $('#r-pago').innerHTML=hbars([...A.byPay].map(([n,v])=>({n:n==='Crédito'?'Crédito (fiado)':n,v})).sort((x,y)=>y.v-x.v),S$);
+ $('#r-vend').innerHTML=hbars([...A.byVend].map(([n,v])=>({n,v})).sort((x,y)=>y.v-x.v),S$);
  $('#r-res').innerHTML=`<div class="cjl"><div><span>Vendido<\/span><b>${esc(S$(A.total))}<\/b><\/div><div><span>· al contado<\/span><b>${esc(S$(contado))}<\/b><\/div><div><span>· al crédito (fiado)<\/span><b>${esc(S$(A.credito))}<\/b><\/div><div><span>Abonos cobrados de fiados<\/span><b>${esc(S$(cob))}<\/b><\/div><div><span>Costo de lo vendido<\/span><b>${esc(S$(r2(A.costo)))}<\/b><\/div><div><span>Ganancia bruta<\/span><b>${esc(S$(r2(A.gan)))}<\/b><\/div><div><span>Gastos<\/span><b>− ${esc(S$(G))}<\/b><\/div><div class="tt"><span>Utilidad neta<\/span><b>${esc(S$(r2(A.gan-G)))}<\/b><\/div><\/div>${A.sinCosto>0?`<p class="note">${esc(S$(A.sinCosto))} vendido sin precio de compra no entra en la ganancia.<\/p>`:''}`;
  const gc=new Map();for(const g of gas)gc.set(g.cat,(gc.get(g.cat)||0)+g.monto);
  $('#r-gas').innerHTML=hbars([...gc].map(([n,v])=>({n,v})).sort((x,y)=>y.v-x.v),S$);
@@ -1848,7 +1856,7 @@ function rCaja(){
   return}
  const cc=cajaCalc(cs.open);
  $('#cj-sum').textContent=`Abierta desde el ${fDia(cs.open.t)} a las ${hora(cs.open.t)}${cs.open.por?' por '+cs.open.por:''}.`;
- $('#cj-main').innerHTML=`<div class="kpis">${kpi('Debe haber en caja',S$(cc.esperado),'efectivo esperado',true)}${kpi('Ventas del turno',S$(cc.ventasTotal),cc.ventas+(cc.ventas===1?' venta':' ventas'))}${kpi('En efectivo',S$(cc.ventasEf),'ventas al contado en efectivo')}${kpi('Retiros',S$(cc.retiros),'ingresos '+S0(cc.ingresos))}<\/div>
+ $('#cj-main').innerHTML=`<div class="kpis">${kpi('Debe haber en caja',S$(cc.esperado),'efectivo esperado',true)}${kpi('Ventas del turno',S$(cc.ventasTotal),cc.ventas+(cc.ventas===1?' venta':' ventas'))}${kpi('En efectivo',S$(cc.ventasEf),'ventas al contado en efectivo')}${kpi('Retiros',S$(cc.retiros),'ingresos '+S$(cc.ingresos))}<\/div>
  ${pend?`<div class="banner">Este equipo tiene ${pend} ${pend===1?'venta':'ventas'} sin enviar. Espera a que se envíen antes de cerrar la caja.<\/div>`:''}
  <div class="row wrap" style="margin-bottom:16px"><button class="btn" data-act="cjmov" data-t="Ingreso">${ic('plus')}Ingreso<\/button><button class="btn" data-act="cjmov" data-t="Retiro">${ic('wallet')}Retiro<\/button><button class="btn" data-act="cjver">${ic('share')}Ver \/ enviar estado<\/button><button class="btn pri" data-act="cjcerrar">${ic('lock')}Cerrar caja<\/button><\/div>
  <div class="cjg"><div class="card"><h2>Efectivo<\/h2><div class="cjl"><div><span>Apertura<\/span><b>${esc(S$(cc.ap.monto))}<\/b><\/div><div><span>+ Ventas en efectivo<\/span><b>${esc(S$(cc.ventasEf))}<\/b><\/div><div><span>+ Abonos en efectivo<\/span><b>${esc(S$(cc.cobrosEf))}<\/b><\/div><div><span>+ Ingresos<\/span><b>${esc(S$(cc.ingresos))}<\/b><\/div><div><span>− Retiros<\/span><b>${esc(S$(cc.retiros))}<\/b><\/div><div><span>− Gastos en efectivo<\/span><b>${esc(S$(cc.gastosEf))}<\/b><\/div><div><span>− Compras y pagos a proveedores<\/span><b>${esc(S$(r2(cc.comprasEf+cc.pagosEf)))}<\/b><\/div><div class="tt"><span>Debe haber<\/span><b>${esc(S$(cc.esperado))}<\/b><\/div><\/div><\/div>
@@ -1892,7 +1900,7 @@ function rAyuda(){}
 function rAjustes(){
  const adm=isAdmin();
  $('#aj-lock').hidden=adm;
- const lb=$('#aj-logo');lb.innerHTML=logoHtml();lb.classList.toggle('img',!!(S.logo&&S.logo.data));$('#aj-del').hidden=!(S.logo&&S.logo.data);
+ const lb=$('#aj-logo');lb.innerHTML=logoHtml();lb.classList.toggle('img',logoPropio()||!!SB);$('#aj-del').hidden=!(S.logo&&S.logo.data);
  const f=$('#aj-neg');if(!f.contains(document.activeElement)&&!f.dataset.dirty)for(const k of ['nombre','sucursal','ruc','telefono','direccion','mensaje','correo'])if(f.elements[k])f.elements[k].value=S.cfg[k]||'';
  if(SB)for(const e of document.querySelectorAll('.sbonly'))e.hidden=false;
  $('#aj-color').innerHTML=Object.entries(COLORS).map(([k,c])=>`<button data-act="color" data-k="${k}" aria-pressed="${(S.cfg.color||'naranja')===k}"><i style="background:${c.or[0]}"><\/i>${esc(c.n)}<\/button>`).join('');
@@ -2293,6 +2301,8 @@ function doSell(force){
  const items=S.cart.map(c=>{const p=c.p?D.all.get(c.p):null;const it={p:c.libre?'':c.p,n:p?p.nombre:c.n,u:p?p.unidad:c.u,q:r3(num(c.q)),pv:r2(num(c.pv)),pc:p&&p.pc!=null?p.pc:null};
   if(SB){const d=dPct(c);if(d>0){it.d=r2(d);it.pvn=pvNet(c)}if(c.libre){it.libre=true;it.afe=c.afe||'10'}}return it});
  const rec=S.pay==='Efectivo'?num($('#tk-rec').value):null;
+ 
+ if(rec!=null&&rec<T.t-0.004){$('#tk-rec').focus();return toast('Recibiste '+S$(rec)+' y el total es '+S$(T.t)+': falta '+S$(r2(T.t-rec))+'. Corrige lo recibido, o déjalo vacío si te pagan exacto.',true)}
  const d={id:uid('v'),t:Date.now(),items,total:T.t,metodo:S.pay,clienteId:S.cli&&S.cli.id||'',cliente:S.cli?S.cli.nombre:null,recibido:rec!=null&&rec>=T.t?r2(rec):null,vendedor:S.yo};
  if(cred&&ac>0)d.aCuenta={monto:r2(ac),metodo:S.acPay};
  if(S.cot&&S.cot.convertir)d.cotId=S.cot.id;
@@ -2341,6 +2351,7 @@ const RADIO={afe:'afe',ab:'met',ct:'tipo',gc:'cat',gm:'met',pm:'met',cc:'cond',c
 
 const ACT={
  go:a=>go(a.dataset.r),
+ billete:a=>{const r=$('#tk-rec');if(r){r.value=a.dataset.v;updCart()}},
  rackf:a=>{S.rackF=a.dataset.k;rInicio()},
  prod:a=>sheetProd(a.dataset.id),
  add:a=>addToCart(a.dataset.id),
@@ -4439,12 +4450,13 @@ function sbGenerico(){
  const ra=$('.rail [data-go="ajustes"]');if(ra&&!$('.rail [data-r="cuenta"]'))ra.after(btn('cuenta','user','Mi cuenta'));
  
  for(const id of ['#aj-vend','#aj-pin']){const c=$(id);if(c&&c.closest('.card'))c.closest('.card').hidden=true}
+ const asub=$('#v-ajustes .vh .sub');if(asub)asub.textContent='Datos del negocio, logo, formas de pago, cotizaciones, gastos y respaldo.';
  const rc=$('#r-comp');if(rc&&rc.previousElementSibling)rc.previousElementSibling.textContent='Ventas del periodo con boleta o factura';
  const ay=$('#v-ayuda .vh .sub');if(ay)ay.textContent='Cómo usar Gestor en tu negocio, paso a paso.';
  gAyudaSet('Nota de venta, boleta y factura',`<p>En <a href="#vender">Vender<\/a>, antes de registrar, elige <b>Boleta<\/b> o <b>Factura<\/b> y escribe el DNI o RUC del cliente: Gestor trae su nombre solo. Al registrar, la venta se envía a SUNAT y te queda el ticket, el PDF y el botón de WhatsApp.<\/p>
   <p>Si eliges <b>Nota de venta<\/b>, sale un documento interno numerado (NV-000001…): <b>no es comprobante de pago<\/b>. Si luego el cliente lo pide, emite su boleta o factura desde <b>Comprobantes<\/b>.<\/p>
   <ul><li>Boleta de más de S\/ 700: pide el DNI del cliente.<\/li><li>Para anular o corregir una boleta o factura, emite una nota de crédito desde Comprobantes.<\/li><li>Cada sucursal tiene sus propias series (B001, F001…), y debe estar registrada en SUNAT como establecimiento anexo.<\/li><\/ul>`);
- gAyudaSet('Tenerlo como app en el celular',`<ol><li><b>Android:<\/b> instala la app de Gestor (APK) desde su página de descarga, o abre Gestor en Chrome, toca el menú ⋮ y elige <b>Agregar a la pantalla principal<\/b>.<\/li><li><b>iPhone:<\/b> abre Gestor en Safari, toca <b>Compartir<\/b> (el cuadrado con la flecha) y elige <b>Agregar a pantalla de inicio<\/b>.<\/li><li>Te queda un ícono como cualquier app.<\/li><\/ol>`);
+ gAyudaSet('Tenerlo como app en el celular',`<ol><li><b>Android:<\/b> instala Gestor desde Google Play, o abre Gestor en Chrome, toca el menú ⋮ y elige <b>Agregar a la pantalla principal<\/b>.<\/li><li><b>iPhone:<\/b> abre Gestor en Safari, toca <b>Compartir<\/b> (el cuadrado con la flecha) y elige <b>Agregar a pantalla de inicio<\/b>.<\/li><li>Te queda un ícono como cualquier app.<\/li><\/ol>`);
  gAyudaSet('Usarlo en varios celulares o laptops',`<ol><li>Abre Gestor en el otro equipo e ingresa con tu correo y tu contraseña.<\/li><li>Entras directo a tu negocio: verás los mismos productos, ventas y caja.<\/li><\/ol>
   <p>Para cambiar de sucursal o de empresa, toca tu nombre arriba a la derecha (<b>Mi cuenta<\/b>) y elige otra. Ahí también están tus datos, la contraseña y cerrar sesión.<\/p>
   <p>Todo queda guardado en tu cuenta de Gestor y se actualiza solo en todos los equipos cada pocos segundos. Si se va el internet, las ventas se guardan en el equipo y se envían solas al volver.<\/p>`);
@@ -4469,7 +4481,23 @@ if(S.srv){
 }
 }
 if(SB&&!G)sbGenerico();
-if(G)gInicio(arrancar);else arrancar();
+
+
+function arranqueSeguro(){
+ try{arrancar();sessionStorage.removeItem('gx-rearranque')}
+ catch(e){console.error(e);
+  if(!sessionStorage.getItem('gx-rearranque')){sessionStorage.setItem('gx-rearranque','1');try{localStorage.removeItem(LKEY('fn-cache'));localStorage.removeItem(LKEY('fn-cart'))}catch(x){}location.reload();return}
+  const m=document.createElement('div');m.className='gx-falla';m.setAttribute('role','alert');
+  m.innerHTML='<b>No pudimos abrir esta pantalla.<\/b><span>Revisa tu internet y vuelve a intentar. Tus ventas guardadas en el equipo no se pierden.<\/span><button type="button" class="btn pri">Reintentar<\/button>';
+  m.querySelector('button').onclick=()=>{sessionStorage.removeItem('gx-rearranque');location.reload()};document.body.appendChild(m)}
+}
+
+let gxFallaT=0;
+function gxFalla(e){const m=String(e&&(e.message||e.reason&&e.reason.message||e.reason)||'');
+ if(/fetch|network|internet|Load failed|AbortError|ResizeObserver|Script error/i.test(m))return;
+ if(Date.now()-gxFallaT<30000)return;gxFallaT=Date.now();try{toast('Algo no salió bien. Si se repite, recarga la pantalla.',true)}catch(x){}}
+addEventListener('error',gxFalla);addEventListener('unhandledrejection',gxFalla);
+if(G)gInicio(arranqueSeguro);else arranqueSeguro();
 
 window.__fnOk = 1;
 }
