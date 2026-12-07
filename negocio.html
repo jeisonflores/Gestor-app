@@ -572,6 +572,7 @@ textarea{min-height:84px;resize:vertical;line-height:1.4}
 .as-msg.ia{align-self:flex-start;background:var(--sf);border-bottom-left-radius:4px}
 .as-msg.lin{background:var(--okb);font-size:14px}.as-msg.lin small{display:block;font-weight:700;color:var(--ok);margin-bottom:2px}
 .as-msg.oido{align-self:flex-end;background:none;color:var(--mu);font-size:13px;font-style:italic;padding:2px 4px;display:flex;gap:4px;align-items:center}
+.as-fuentes{margin-top:6px;font-size:12px;color:var(--mu);white-space:normal}.as-fuentes a{color:inherit;text-decoration:underline}
 .as-msg.oido .ic{width:14px;height:14px}
 .as-ops{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .as-card{align-self:stretch;display:grid;gap:4px;padding:12px 14px;border-radius:14px;border:2px solid var(--or);background:var(--orb);font-size:15px}
@@ -2669,7 +2670,9 @@ const GUIA=[
  ['sin internet|offline|se fue el internet|sin señal','Sin internet','Puedes seguir vendiendo: las ventas se guardan en el equipo y se envían solas al volver la conexión. Lo demás necesita internet.'],
  ['asistente|voz|hablar|microfono|dictar|mostrador|manos libres','El asistente','Escríbeme o díctame. «Modo mostrador» escucha mientras atiendes y va armando la venta. «Conversar» te responde en voz alta y vuelve a escuchar. Si el micrófono no funciona aquí, usa el del teclado del celular.']
 ];
-const guiaTexto=()=>GUIA.map(g=>g[1]+': '+g[2]).join('\n');
+
+function ayudaTexto(){const l=[];for(const c of document.querySelectorAll('#v-ayuda .help > .card')){const h=c.querySelector('h2'),t=(c.innerText||c.textContent||'').replace(/\s+/g,' ').trim();if(t)l.push('['+(h?h.textContent.trim():'Ayuda')+'] '+t.slice(h?h.textContent.trim().length:0).trim())}return l.join('\n')}
+const guiaTexto=()=>GUIA.map(g=>g[1]+': '+g[2]).join('\n')+'\nPANTALLA AYUDA:\n'+ayudaTexto();
 function guiaBuscar(t){const n=' '+norm(t)+' ';let best=null,bs=0;for(const g of GUIA){let s=0;for(const k of g[0].split('|'))if(n.includes(norm(k)))s+=k.length;if(s>bs){bs=s;best=g}}return best}
 
  
@@ -2880,6 +2883,49 @@ async function registrar(){
  return {ok:false,aviso:'falta poner el nombre de quien vende (se abrió la ventana)'}}
 function ventaPor(numero){const n=String(numero||'').trim().toUpperCase();if(!n)return D.ventas.find(v=>!v.anulada)||null;const d=n.replace(/\D/g,'');return D.ventas.find(v=>v.numero===n||(d&&v.numero&&v.numero.replace(/\D/g,'').replace(/^0+/,'')===d.replace(/^0+/,'')))||null}
 const UNIDADES=UNITS;
+ 
+const PERFIL_K=()=>'fn-perfil-ia:'+(S.cfg.ruc||S.cfg.nombre||'negocio');
+function perfilNeg(){const p=LS.get(PERFIL_K(),null);return p&&typeof p==='object'?p:{}}
+const pct=(a,b)=>b>0?r2(a/b*100):null;
+function verNegocio(){const ps=D.list,f=perfilNeg();
+ return {nombre:S.cfg.nombre||null,ruc:S.cfg.ruc||null,direccion:S.cfg.direccion||null,sucursal:S.cfg.sucursal||null,rubro:S.cfg.rubro||null,usuario:S.yo||null,
+  productos:ps.length,categorias:D.cats.length,clientes:S.clientes.size,proveedores:S.provs.size,
+  inventario_a_costo:r2(D.valorCompra),inventario_a_precio_venta:r2(D.valorVenta),productos_sin_precio_de_compra:D.nSinPC,productos_sin_precio_de_venta:D.nSinPV,
+  te_deben:D.porCobrar,debes_a_proveedores:D.porPagar,formas_de_pago:payList(),
+  datos_que_pidio_recordar:Object.keys(f).length?f:'ninguno todavía (pregunta el régimen tributario si lo necesitas)'}}
+function anteriorDe(a,b){return [a-(b-a),a]}
+function analizarVentas(x){const per=x.periodo||'mes',[a,b]=rangoPer(per),vs=D.live.filter(v=>v.t>=a&&v.t<b),g=agg(vs);
+ const [pa,pb]=anteriorDe(a,Math.min(b,Date.now()+1)),gp=agg(D.live.filter(v=>v.t>=pa&&v.t<pb));
+ const k=x.agrupar||'producto',lim=Math.min(25,Math.max(3,num(x.limite)||10));let grupos;
+ if(k==='producto')grupos=[...g.byP.values()].sort((m,n)=>n.s-m.s).slice(0,lim).map(z=>({producto:z.n,cantidad:r3(z.q),unidad:z.u||null,total:r2(z.s)}));
+ else{const mp={categoria:g.byCat,dia:g.byDay,vendedor:g.byVend,cliente:g.byCli,metodo:g.byPay}[k]||g.byCat;
+  grupos=[...mp.entries()].sort((m,n)=>k==='dia'?String(m[0]).localeCompare(String(n[0])):n[1]-m[1]).slice(k==='dia'?-lim:0,k==='dia'?undefined:lim).map(([n,t])=>({[k]:n,total:r2(t),parte_del_total:pct(t,g.total)}))}
+ if(k==='producto'){const gan=new Map();for(const v of vs)for(const it of v.items||[]){const q=n0(it.q),p=S.prods.get(it.p),pc=num(it.pc)??num(p&&p.precioCompra);const kk=(p&&p.nombre)||it.n;const o=gan.get(kk)||{v:0,c:0,ok:true};o.v+=q*n0(it.pv);if(pc!=null)o.c+=q*pc;else o.ok=false;gan.set(kk,o)}
+  for(const z of grupos){const o=gan.get(z.producto);if(o&&o.ok){z.ganancia=r2(o.v-o.c);z.margen=pct(o.v-o.c,o.v)}}}
+ return {periodo:per,ventas:g.n,total:r2(g.total),ganancia_bruta:r2(g.gan),margen_bruto:pct(g.gan,g.total-g.sinCosto),ventas_sin_costo_conocido:r2(g.sinCosto),ticket_promedio:g.n?r2(g.total/g.n):0,al_credito:r2(g.credito),
+  periodo_anterior_mismo_largo:{ventas:gp.n,total:r2(gp.total),ganancia_bruta:r2(gp.gan),variacion_total:gp.total>0?pct(g.total-gp.total,gp.total):null},agrupado_por:k,grupos,
+  nota:'precios con IGV incluido; la ganancia solo cuenta productos con precio de compra'}}
+function resumenTributario(x){const per=x.periodo||'mes',[a,b]=rangoPer(per),vs=D.live.filter(v=>v.t>=a&&v.t<b);
+ const tot=r2(vs.reduce((s,v)=>s+n0(v.total),0)),base=r2(tot/1.18),igv=r2(tot-base);
+ const porTipo={};for(const v of vs){const t=v.comp&&v.comp.tipo?String(v.comp.tipo):'Sin boleta ni factura';porTipo[t]=r2((porTipo[t]||0)+n0(v.total))}
+ const cs=S.compras.filter(c=>!c.anulada&&c.t>=a&&c.t<b),cf=cs.filter(c=>/fact|^f/i.test(c.doc||'')),ctot=r2(cs.reduce((s,c)=>s+c.total,0)),cft=r2(cf.reduce((s,c)=>s+c.total,0)),igvC=r2(cft-cft/1.18);
+ const gs=gastosEn(a,b),gt=r2(gs.reduce((s,g)=>s+g.monto,0));
+ return {periodo:per,ventas_con_igv:tot,valor_de_venta_sin_igv:base,igv_de_ventas:igv,ventas_por_comprobante:porTipo,
+  compras_registradas:ctot,compras_con_factura:cft,igv_de_compras_con_factura:igvC,igv_estimado_a_pagar:r2(Math.max(0,igv-igvC)),saldo_a_favor_estimado:r2(Math.max(0,igvC-igv)),
+  gastos_registrados:gt,regimen_recordado:perfilNeg().regimen||null,
+  nota:'Estimado con lo registrado en Gestor, suponiendo todo gravado con 18 por ciento. Los gastos con factura no están separados y no se cuentan como crédito fiscal. El monto real lo determina el contador con el SIRE.'}}
+function analizarInventario(x){const dias=Math.min(365,Math.max(7,num(x.dias_sin_venta)||60)),desde=Date.now()-dias*DAY,ult=new Map();
+ for(const v of D.live)if(v.t>=desde)for(const it of v.items||[])ult.set(it.p,(ult.get(it.p)||0)+n0(it.q)*n0(it.pv));
+ const conStock=D.list.filter(p=>n0(p.s)>0);
+ const parados=conStock.filter(p=>!ult.has(p.id)).map(p=>({producto:p.nombre,stock:p.s,valor_a_costo:p.pc!=null?r2(p.s*p.pc):null})).sort((m,n)=>(n.valor_a_costo||0)-(m.valor_a_costo||0));
+ const bajos=D.list.filter(p=>p.pv>0&&p.pc!=null&&(p.pv-p.pc)/p.pv<0.1).map(p=>({producto:p.nombre,precio:p.pv,costo:p.pc,margen:pct(p.pv-p.pc,p.pv)})).slice(0,15);
+ const vend=[...ult.entries()].sort((m,n)=>n[1]-m[1]),tv=vend.reduce((s,z)=>s+z[1],0);let acc=0;const A=[];for(const [id,t] of vend){if(acc>=tv*0.8)break;acc+=t;const p=D.all.get(id);if(p)A.push(p.nombre)}
+ return {dias_analizados:dias,inventario_a_costo:r2(D.valorCompra),inventario_a_precio_venta:r2(D.valorVenta),productos_con_stock:conStock.length,
+  sin_ventas_en_el_periodo:{cantidad:parados.length,valor_a_costo:r2(parados.reduce((s,z)=>s+(z.valor_a_costo||0),0)),ejemplos:parados.slice(0,12)},
+  margen_menor_a_10_por_ciento:bajos,sin_precio_de_compra:D.nSinPC,
+  abc:{productos_A_que_dan_el_80_por_ciento:A.slice(0,20),cuantos_A:A.length,productos_que_vendieron:vend.length},agotados_o_por_reponer:D.list.filter(p=>p.st!=='ok').length}}
+function recordarNegocio(x){const f=perfilNeg();if(['NRUS','RER','RMT','General'].includes(x.regimen))f.regimen=x.regimen;if(num(x.trabajadores)>=0&&x.trabajadores!=null)f.trabajadores=Math.round(num(x.trabajadores));
+ if(x.actividad)f.actividad=String(x.actividad).slice(0,80);if(x.nota)f.nota=String(x.nota).slice(0,200);LS.set(PERFIL_K(),f);return {ok:true,guardado:f}}
 const HERR={
  buscar_productos:a=>({productos:buscarProd(a.texto||'',Math.min(15,num(a.limite)||8)).map(x=>prodInfo(x.p))}),
  consultar_resumen:a=>resumen(a.periodo||'hoy'),
@@ -2942,7 +2988,12 @@ const HERR={
  anular_venta:async a=>{const v=ventaPor(a.numero);if(!v)return {error:'no encontré esa venta'};if(v.anulada)return {error:'esa venta ya está anulada'};if(v.pend)return {error:'esa venta aún no llega al servidor; espera a que tenga número'};
   if(!(await confirmar('¿Anulo la venta '+(v.numero||'')+'?',[S$(v.total)+(cliNom(v)?' · '+cliNom(v):'')+' · '+fCorta(v.t)+' '+hora(v.t),'Los productos regresan al stock. Pide la clave del dueño.'],'Sí, anular')))return {cancelado:true};
   await call('anularVenta',[v.id,usrA(),String(a.motivo||'Corrección (asistente)').slice(0,120)],'anular');return {ok:true,anulada:v.numero}},
- abrir_pantalla:a=>{const r=String(a.pantalla||'');if(!ROUTES.includes(r))return {error:'pantalla desconocida'};go(r);return {ok:true}}
+ abrir_pantalla:a=>{const r=String(a.pantalla||'');if(!ROUTES.includes(r))return {error:'pantalla desconocida'};go(r);return {ok:true}},
+ ver_negocio:()=>verNegocio(),
+ analizar_ventas:a=>analizarVentas(a),
+ resumen_tributario:a=>resumenTributario(a),
+ analizar_inventario:a=>analizarInventario(a),
+ recordar_negocio:a=>recordarNegocio(a)
 };
 async function ejecutar(n,a){const f=HERR[n];if(!f)return JSON.stringify({error:'herramienta desconocida: '+n});
  try{return JSON.stringify(await f(a||{}))}catch(e){return JSON.stringify({error:e&&e.code==='cancel'?'el vendedor canceló':errMsg(e)})}}
@@ -3123,9 +3174,9 @@ async function agente(texto,modo){
  for(let paso=0;paso<6;paso++){
   A.pensando=true;asEstado();
   let r;try{r=await API('asistente',[{msgs:histRecortado(),ctx:ctxIA(texto),guia:guiaTexto(),modo}])}finally{A.pensando=false;asEstado()}
-  A.hist.push({role:'assistant',text:r.texto||'',calls:r.llamadas||[],raw:r.raw||null,prov:r.prov});
+  A.hist.push({role:'assistant',text:r.texto||'',calls:r.llamadas||[],raw:r.raw||null,prov:r.prov,exp:!!r.experto,mod:r.modelo||''});
   if(S.cfg.ia){S.cfg.ia.hoy=r.uso||S.cfg.ia.hoy}
-  if(r.texto&&!(modo==='mostrador'&&!(r.llamadas||[]).length&&r.texto.length<3)){chat('ia',r.texto);hablar(r.texto);dijo=true}
+  if(r.texto&&!(modo==='mostrador'&&!(r.llamadas||[]).length&&r.texto.length<3)){chat('ia',r.texto,r.fuentes&&r.fuentes.length?{fuentes:r.fuentes}:null);hablar(r.texto);dijo=true}
   if(!(r.llamadas||[]).length)break;
   const res=[];for(const k of r.llamadas)res.push({id:k.id,name:k.nombre,content:await ejecutar(k.nombre,k.args)});
   A.hist.push({role:'tool',results:res});
@@ -3414,7 +3465,7 @@ function logHtml(){
   if(m.lineas)return `<div class="as-msg ia lin"><small>${esc(m.tit||'')}<\/small>${m.lineas.map(l=>`<div>${esc(l)}<\/div>`).join('')}<\/div>`;
   if(m.who==='oido')return `<div class="as-msg oido">${ic('mic')}${esc(m.txt)}<\/div>`;
   if(!m.txt&&!m.opciones)return '';
-  return `<div class="as-msg ${m.who}">${esc(m.txt)}${m.opciones?`<div class="as-ops">${m.opciones.map(o=>`<button class="btn sm" data-act="asopt" data-p="${esc(o.p)}" data-q="${o.q}">${esc(o.label)}<\/button>`).join('')}<\/div>`:''}<\/div>`}).join('')}
+  return `<div class="as-msg ${m.who}">${esc(m.txt)}${m.fuentes?`<div class="as-fuentes">Fuentes: ${m.fuentes.map(f=>/^https:\x2f\x2f/.test(f.url)?`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo||f.url)}<\/a>`:'').join(' · ')}<\/div>`:''}${m.opciones?`<div class="as-ops">${m.opciones.map(o=>`<button class="btn sm" data-act="asopt" data-p="${esc(o.p)}" data-q="${o.q}">${esc(o.label)}<\/button>`).join('')}<\/div>`:''}<\/div>`}).join('')}
 function asLog(){const h=logHtml();enTodos(['#as-log','#asp-log'],e=>{e.innerHTML=h;e.scrollTop=e.scrollHeight})}
 const CHIPS=()=>['Quiero una nota de venta',EJ().chip,'¿Cuánto vendí hoy?','¿Quién me debe?','¿Qué falta reponer?','¿Cómo hago una cotización?','Imprime la última venta'].filter(Boolean);
 const frasesEj=()=>{const e=EJ(),l=[...new Set(['quiero una nota de venta',e.corto,e.precio,'¿cómo hago una cotización?'])].map(x=>'«'+x+'»');return l.slice(0,-1).join(', ')+' o '+l[l.length-1]};
@@ -3461,6 +3512,7 @@ document.addEventListener('submit',e=>{const f=e.target;if(f&&(f.id==='as-form'|
  
 function guiaPon(tit,claves,txt,nuevo){const g=GUIA.find(x=>x[1]===tit||x[1]===nuevo);if(g){if(claves)g[0]=claves;g[1]=nuevo||tit;g[2]=txt}else GUIA.push([claves,nuevo||tit,txt])}
 guiaPon('El asistente','asistente|voz|hablar|microfono|dictar|mostrador|manos libres|oye asistente|siempre atento|conversar','Escríbeme o díctame con el micrófono 🎙️. «Conversar» te responde en voz alta y vuelve a escuchar; «Siempre atento» espera a que digas «oye asistente»; «Modo mostrador» escucha mientras atiendes y va armando la venta. Si el celular corta el micrófono, tócalo y sigo escuchando. Si aquí no funciona, usa el 🎙️ del teclado.');
+ guiaPon('Asesor del negocio','asesor|contador|leyes|impuestos|consulta|analiza|recomienda|regimen|planilla|igv a pagar','Pregúntame como a tu contador o administrador: cuánto IGV te tocaría pagar este mes, qué régimen te conviene, cuánto pagar de CTS o gratificación, qué productos no se mueven, cómo mejorar tu margen o cómo hacer un contrato. Uso los datos reales de tu negocio y, en las dudas legales importantes, te digo cuándo confirmarlo con tu contador. Necesita la IA activada en Ajustes.');
 if(SB&&typeof window.__SB_SUNAT==='function'){
  guiaPon('Boleta o factura','boleta|factura|comprobante|emitir|emito|electronica|enviar a sunat|sunat','En «Vender», antes de registrar, elige «Boleta» o «Factura» (o «Nota de venta» si no hace falta comprobante) y escribe el DNI o RUC del cliente: Gestor trae su nombre solo. Al registrar, la firma y la envía a SUNAT al momento; sin internet queda en cola y se envía sola al volver. Después la imprimes (ticket o A4) o la mandas por WhatsApp. Si ya la registraste como nota de venta, emítela desde «Comprobantes».');
  guiaPon('Boleta o factura: cuál dar','diferencia|cual uso|cual le doy|cuando factura|cuando boleta|necesita dni|pide dni|lleva dni|dni|700|consumidor final|ruc del cliente|razon social|credito fiscal|ruc 10|ruc 20','Boleta: para el consumidor final. Si pasa de S\/ 700 debe llevar el DNI y el nombre del cliente; si no, puede ir sin datos. Factura: cuando el cliente tiene RUC y la necesita para su negocio (usa el IGV como crédito fiscal); lleva el RUC (11 dígitos: empieza con 10 si es una persona con negocio o con 20 si es una empresa) y la razón social.');
@@ -3471,7 +3523,17 @@ if(SB&&typeof window.__SB_SUNAT==='function'){
  guiaPon('Nota de venta','nota de venta|notas de venta|documento interno|sin comprobante','La nota de venta es un documento interno para tu control: no es comprobante de pago ni se envía a SUNAT. Si el cliente pide boleta o factura, elige «Boleta» o «Factura» antes de registrar, o emítela después desde «Comprobantes».');
  guiaPon('Series y numeración','serie|series|b001|f001|numeracion|correlativo|numero de boleta|numero de factura','Gestor pone las series solo: B001 para boletas y F001 para facturas en el local principal (cada sucursal tiene las suyas: B002, F002…) y BC01 o FC01 para las notas de crédito. El número avanza solo y nunca se repite.');
  guiaPon('Excel y respaldo',null,'En el menú toca «Descargar Excel»: baja tus productos, ventas y kárdex. Además todo queda guardado en tu cuenta de Gestor y lo ves desde cualquier equipo.');
- guiaPon('Otros negocios','sucursal|sucursales|otro local|otro negocio|otra tienda|anexo|otra empresa|cambiar de empresa','Toca tu nombre arriba a la derecha («Mi cuenta»): ahí eliges la sucursal o la empresa donde trabajas, y si eres dueño o administrador agregas otro local en «Agregar o revisar sucursales». Cada sucursal tiene sus propios productos, ventas, caja y series de boletas y facturas.','Sucursales')}
+ guiaPon('Otros negocios','sucursal|sucursales|otro local|otro negocio|otra tienda|anexo|otra empresa|cambiar de empresa','Toca tu nombre arriba a la derecha («Mi cuenta»): ahí eliges la sucursal o la empresa donde trabajas, y si eres dueño o administrador agregas otro local en «Agregar o revisar sucursales». Cada sucursal tiene sus propios productos, ventas, caja y series de boletas y facturas.','Sucursales');
+ guiaPon('Comprobantes SUNAT','comprobantes|ver boletas|ver facturas|lista de comprobantes|buscar comprobante|reporte de comprobantes|excel de comprobantes','En el menú, «Comprobantes» (en el celular, «Más» → Boletas y facturas) muestra lo emitido con su estado ante SUNAT. Buscas por cliente, DNI\/RUC o número y eliges el periodo (día, mes, año o un rango). Al abrir uno puedes ver el PDF A4 o el ticket de 58 u 80 mm, compartirlo por WhatsApp, reenviarlo, consultar su estado en SUNAT, hacer una nota de crédito o de débito, o anularlo. «Descargar» baja el reporte para Excel.');
+ guiaPon('Anular en SUNAT','anular en sunat|comunicacion de baja|dar de baja|resumen diario|anular boleta|anular factura|anular comprobante|baja','Abre el comprobante en «Comprobantes» y toca «Anular en SUNAT», con el motivo. Se puede hasta el 7.º día calendario desde la emisión: las facturas van por comunicación de baja y las boletas por resumen diario. Pasado ese plazo, o si solo devuelves una parte, usa una nota de crédito («Hacer nota de crédito», con «Devolver algunos productos» si es parcial).');
+ guiaPon('Nota de débito','nota de debito|intereses|mora|penalidad|aumentar el monto','En «Comprobantes» abre la factura o boleta y toca «Nota de débito»: escribe el concepto (por ejemplo intereses por atraso) y el monto con IGV. Sirve para cobrar más sobre un comprobante ya emitido.');
+ guiaPon('Factura al crédito','factura al credito|factura a credito|cuotas|pago en cuotas|forma de pago credito','Al emitir una factura elige forma de pago «Crédito» y escribe las cuotas con sus fechas: SUNAT exige que la factura al crédito diga cuánto y cuándo se paga.');
+ guiaPon('Detracción','detraccion|detracciones|spot|banco de la nacion|cuenta de detracciones','La detracción está en «Configuración SUNAT» → Opciones avanzadas: escribe tu cuenta de detracciones del Banco de la Nación, elige el tipo de bien o servicio y marca las categorías de productos que la llevan. Desde ahí, la factura de más de S\/ 700 con esos productos sale sola con la leyenda, el porcentaje y la cuenta. Si tu negocio no vende bienes o servicios sujetos, déjala apagada.');
+ guiaPon('Indicadores','indicadores|cuanto facture|ingreso neto|cuadre|resumen de comprobantes|boletas del dia','En el menú, «Indicadores» muestra del día, mes, año o un rango: cuántas boletas, facturas y notas emitiste, el ingreso neto, las formas de pago, las notas de venta sin comprobante y el cuadre de caja de la sucursal.');
+ guiaPon('Mi cuenta','mi cuenta|perfil|cambiar de sucursal|editar empresa|cerrar sesion|seguridad','Toca tu nombre arriba a la derecha: en «Mi cuenta» ves tu nombre y correo, editas la empresa, entras a Configuración SUNAT, cambias de sucursal o de empresa, creas otra empresa, cambias la contraseña, cierras sesión, lees la ayuda y lo legal, o eliminas tu cuenta.');
+ guiaPon('DNI y RUC automático','dni|ruc|buscar cliente|traer nombre|consulta ruc|consulta dni|razon social del cliente','Al emitir o al crear un cliente, escribe el DNI (8 dígitos) o el RUC (11 dígitos): Gestor trae el nombre o la razón social y la dirección solo. Si no lo encuentra o no hay internet, escríbelo a mano.');
+ guiaPon('Escanear códigos','escanear|escaner|codigo de barras|camara|lector','En «Vender» cambia a la pestaña del escáner y apunta la cámara al código de barras: cada lectura suma 1 a la venta. En «Stock» también buscas un producto por su código, y al crear un producto puedes escanear su código. Un lector USB o Bluetooth escribe el código en el buscador.');
+}
 
  
 
