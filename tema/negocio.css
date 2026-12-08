@@ -281,3 +281,49 @@ html { scroll-padding-top: calc(80px + var(--safe-area-inset-top, env(safe-area-
 .gx-falla { position: fixed; inset: auto 16px 50% 16px; transform: translateY(50%); z-index: 200; display: grid; gap: 10px; padding: 20px;
   background: #fff; border: 1px solid var(--gx-linea); border-radius: 20px; box-shadow: var(--gx-sombra); text-align: center; }
 .gx-falla .btn { justify-self: center; min-width: 160px; }
+
+/* ---------- Inventario (antes «Stock»): tarjetas en el celular, tabla formal en la computadora ---------- */
+.inv-kpis .inv-k { font: inherit; text-align: left; cursor: pointer; color: var(--ink); display: grid; align-content: start; }
+.inv-kpis .inv-k.wa { background: var(--gx-pendiente-fondo); border-color: #f5d08a; }
+.inv-kpis .inv-k.wa b, .inv-kpis .inv-k.wa span { color: var(--gx-pendiente); }
+.inv-kpis .inv-k.bd { background: var(--gx-alerta-fondo); border-color: #f5b5b5; }
+.inv-kpis .inv-k.bd b, .inv-kpis .inv-k.bd span { color: var(--gx-alerta); }
+.inv-ubi { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 8px; background: var(--gx-celeste-fondo); color: var(--gx-cobalto); font-weight: 700; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.inv-ubi svg { width: 14px; height: 14px; }
+.inv .tbl .pn .inv-cod { display: block; font-size: 12px; letter-spacing: .02em; }
+.inv .tbl .pn .inv-marca { display: inline; font-size: 13px; }
+.inv .inv-ubim { display: none; }
+.inv .inv-s b { font-size: 18px; }
+.inv .inv-cj, .inv .inv-g { display: block; color: var(--mu); font-size: 12px; font-weight: 400; }
+.inv .inv-g { color: var(--gx-esmeralda); }
+.inv .inv-d { display: flex; justify-content: space-between; gap: 8px; color: var(--mu); font-size: 12px; margin-top: 4px; }
+.inv .inv-d .st { display: none; }
+.inv-ubc { color: var(--gx-cobalto); font-family: var(--gx-titulos); font-size: 1.15em; letter-spacing: .04em; }
+@media (max-width: 700px) {
+  .inv .stack tr.inv-r { background: var(--gx-vidrio); border: 1px solid var(--gx-linea); border-radius: 16px; box-shadow: var(--gx-sombra); padding: 14px; margin-bottom: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .inv .stack tbody { display: block; }
+  .inv .inv-ubim { display: block; margin-top: 6px; }
+  .inv .stack td.inv-u, .inv .stack td.inv-e { display: none; }
+  .inv .inv-s b { font-size: 28px; font-family: var(--gx-titulos); }
+  .inv .inv-d .st { display: inline-block; }
+  .inv tr.bajo .inv-s b { color: var(--gx-pendiente); }
+  .inv tr.agotado .inv-s b { color: var(--gx-alerta); }
+}
+/* formulario: ubicación y presentaciones */
+.inv-f .inv-ub > span, .inv-f .inv-pr > span { font-weight: 600; }
+.inv-ubg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.inv-ubg label { display: grid; gap: 4px; font-size: 13px; color: var(--mu); }
+.inv-ubg input { font-weight: 700; text-transform: uppercase; }
+.inv-ubv { margin: 6px 0 0; font-size: 14px; color: var(--mu); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.inv-pf { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; margin-top: 8px; }
+.inv-pf [name=pcb] { grid-column: 1 / 4; }
+.inv-pf .icbtn { grid-row: 1 / 3; grid-column: 4; }
+.inv-px { display: flex; align-items: center; gap: 4px; }
+.inv-px span { color: var(--mu); }
+.inv-px input { min-width: 0; }
+.inv-padd { margin-top: 8px; justify-self: start; }
+.inv-hall { padding: 12px 14px; border-radius: 14px; background: var(--sf); border: 1px solid var(--gx-linea); font-size: 14px; line-height: 1.4; display: grid; gap: 8px; }
+.inv-hall.ok { background: var(--gx-esmeralda-fondo); border-color: #a7dcc9; }
+.inv-hall .btn { justify-self: start; }
+input.inv-auto { background: var(--gx-esmeralda-fondo); }
+.inv-facts { margin-top: 0; }

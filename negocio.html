@@ -1159,7 +1159,7 @@ const saveCache=()=>{if(!LS.set('fn-cache',{schema:2,raw:S.raw,n:S.n,vc:S.vc,ver
 let D=null;
 
  
-const ERRC=[[/\bPRONTO\b/,'pronto'],[/CODIGO_BARRAS/,'codbarras'],[/\bSTOCK\b/,'stock'],[/\bEXCESO\b/,'exceso'],[/\bSESION\b/,'sesion'],[/SIN_NEGOCIO/,'sin_negocio'],[/\bROL\b/,'rol'],[/CREDENCIALES/,'cred'],[/\bEXISTE\b/,'existe'],[/CODIGO_VENCIDO/,'cod_venc'],[/\bCODIGO\b/,'codigo'],[/\bESPERA\b/,'espera'],[/CORREO_CUPO/,'cupo'],[/\bCORREO\b/,'correo'],[/\bNOMBRE\b/,'nombre'],[/\bACEPTAR\b/,'aceptar'],[/CLAVE_MAL/,'clave_mal'],[/YA_MIEMBRO/,'ya_miembro'],[/ULTIMO_DUENO/,'ultimo_dueno'],[/\bLIMITE\b/,'limite'],[/\bRUC\b/,'ruc'],[/PIN_REQUERIDO/,'pinreq'],[/IA_NO\b/,'ia_no'],[/IA_LIMITE/,'ia_lim'],[/IA_SALDO/,'ia_saldo'],[/IA_CLAVE/,'ia_clave'],[/IA_MODELO/,'ia_modelo'],[/IA_ERROR/,'ia_err'],[/BLOQUEADO/,'locked'],[/\bPIN\b/,'pin'],[/\bSALDO\b/,'saldo'],[/\bESTADO\b/,'estado'],[/CAJA_ABIERTA/,'caja_abierta'],[/CAJA_CERRADA/,'caja_cerrada'],[/\bNEGOCIO\b/,'negocio'],[/\bESQUEMA\b/,'esquema'],[/\bDATOS\b/,'data'],[/NO_EXISTE/,'missing'],[/network|conexi|connection|HTTP 0|fetch|timeout|tiempo/i,'offline']];
+const ERRC=[[/\bPRONTO\b/,'pronto'],[/CODIGO_BARRAS/,'codbarras'],[/CODIGO_INTERNO/,'codint'],[/\bSTOCK\b/,'stock'],[/\bEXCESO\b/,'exceso'],[/\bSESION\b/,'sesion'],[/SIN_NEGOCIO/,'sin_negocio'],[/\bROL\b/,'rol'],[/CREDENCIALES/,'cred'],[/\bEXISTE\b/,'existe'],[/CODIGO_VENCIDO/,'cod_venc'],[/\bCODIGO\b/,'codigo'],[/\bESPERA\b/,'espera'],[/CORREO_CUPO/,'cupo'],[/\bCORREO\b/,'correo'],[/\bNOMBRE\b/,'nombre'],[/\bACEPTAR\b/,'aceptar'],[/CLAVE_MAL/,'clave_mal'],[/YA_MIEMBRO/,'ya_miembro'],[/ULTIMO_DUENO/,'ultimo_dueno'],[/\bLIMITE\b/,'limite'],[/\bRUC\b/,'ruc'],[/PIN_REQUERIDO/,'pinreq'],[/IA_NO\b/,'ia_no'],[/IA_LIMITE/,'ia_lim'],[/IA_SALDO/,'ia_saldo'],[/IA_CLAVE/,'ia_clave'],[/IA_MODELO/,'ia_modelo'],[/IA_ERROR/,'ia_err'],[/BLOQUEADO/,'locked'],[/\bPIN\b/,'pin'],[/\bSALDO\b/,'saldo'],[/\bESTADO\b/,'estado'],[/CAJA_ABIERTA/,'caja_abierta'],[/CAJA_CERRADA/,'caja_cerrada'],[/\bNEGOCIO\b/,'negocio'],[/\bESQUEMA\b/,'esquema'],[/\bDATOS\b/,'data'],[/NO_EXISTE/,'missing'],[/network|conexi|connection|HTTP 0|fetch|timeout|tiempo/i,'offline']];
 const API=(fn,args=[],pin='')=>new Promise((res,rej)=>{
  if(!S.srv){rej({code:'offline',message:'sin servidor'});return}
  const fail=e=>{const m=String((e&&e.message)||e||'');const f=ERRC.find(([re])=>re.test(m));const code=f?f[1]:'server';if(G&&code==='sesion')setTimeout(()=>gSesionPerdida(),0);if(G&&code==='sin_negocio'&&fn!=='gElegirNegocio')setTimeout(()=>gSinNegocio(),0);rej({code,message:m})};
@@ -1170,7 +1170,7 @@ const API=(fn,args=[],pin='')=>new Promise((res,rej)=>{
    .then(j=>{clearTimeout(tm);if(j&&j.ok)res(j.r);else fail({message:(j&&j.e)||'server'})})
    .catch(e=>{clearTimeout(tm);fail({message:'network '+((e&&e.message)||'')})});return}
  google.script.run.withSuccessHandler(res).withFailureHandler(fail).api({neg:S.neg,fn,args,pin,tok:G?GTOK():undefined})});
-const errMsg=e=>{const c=e&&e.code;return c==='pronto'?'Esta parte de la app llega en el siguiente paso.':c==='stock'?'No hay stock suficiente para esa venta.':c==='exceso'?'Es más de lo que falta entregar. Revisa las cantidades.':c==='codbarras'?'Otro producto ya tiene ese código de barras.':c==='sesion'?'Tu sesión terminó. Vuelve a ingresar.':c==='sin_negocio'?'Ya no tienes acceso a ese negocio.':c==='rol'?'Eso solo lo puede hacer el dueño del negocio.':c==='cred'?'Correo o contraseña incorrectos.':c==='existe'?'Ese correo ya tiene cuenta. Ingresa o recupera tu contraseña.':c==='cod_venc'?'El código venció o tuvo muchos intentos. Pide uno nuevo.':c==='codigo'?'El código no es correcto.':c==='espera'?'Espera un minuto antes de pedir otro código.':c==='cupo'?'Hoy ya no se pueden enviar más correos. Intenta mañana.':c==='correo'?'Escribe bien el correo.':c==='nombre'?'Escribe un nombre válido (2 a 60 letras).':c==='aceptar'?'Debes aceptar los Términos y la Política de privacidad.':c==='clave_mal'?'La contraseña no es correcta.':c==='ya_miembro'?'Esa persona ya está en tu equipo.':c==='ultimo_dueno'?'El negocio necesita al menos un dueño.':c==='limite'?'Llegaste al máximo permitido.':c==='ruc'?'Revisa el RUC: el último número no cuadra.':G&&c==='locked'?'Demasiados intentos. Espera 15 minutos y vuelve a intentar.':c==='pin'?'Clave de dueño incorrecta.':c==='locked'?'Demasiados intentos con la clave. Espera 10 minutos.':c==='data'?'Revisa los datos: hay algo que no es válido.':c==='missing'?'Ese registro ya no existe. Actualiza la página.':c==='saldo'?'El monto es mayor a lo que se debe.':c==='estado'?'Ese registro ya cambió de estado (anulado o aceptado). Actualiza la página.':c==='caja_abierta'?'La caja ya está abierta.':c==='caja_cerrada'?'La caja no está abierta (o ya se cerró en otro equipo).':c==='esquema'?'La hoja de Google Sheets tiene columnas cambiadas. Revisa que nadie haya escrito encima de los encabezados.':c==='offline'?'Sin internet. Intenta de nuevo cuando vuelva la conexión.':c==='pinreq'?'Primero pon una clave de dueño en Ajustes.':c==='negocio'?'Esto solo se puede hacer desde el negocio principal.':c==='ia_no'?'La IA todavía no está activada en el servidor.':c==='ia_lim'?'Se llegó al límite de consultas de IA de hoy.':c==='ia_clave'?'La clave de la IA no es válida o no tiene saldo.':c==='ia_saldo'?'La cuenta de la IA o de la voz no tiene saldo: recárgala en la página de tu proveedor.':c==='ia_modelo'?'Ese modelo de IA no existe: en Ajustes deja vacío «Modelo» para usar el de siempre.':c==='ia_err'?'La IA no respondió. Intenta otra vez.':'No se pudo guardar. Intenta otra vez.'};
+const errMsg=e=>{const c=e&&e.code;return c==='pronto'?'Esta parte de la app llega en el siguiente paso.':c==='stock'?'No hay stock suficiente para esa venta.':c==='exceso'?'Es más de lo que falta entregar. Revisa las cantidades.':c==='codbarras'?'Otro producto ya tiene ese código de barras.':c==='codint'?'Otro producto ya tiene ese código interno.':c==='sesion'?'Tu sesión terminó. Vuelve a ingresar.':c==='sin_negocio'?'Ya no tienes acceso a ese negocio.':c==='rol'?'Eso solo lo puede hacer el dueño del negocio.':c==='cred'?'Correo o contraseña incorrectos.':c==='existe'?'Ese correo ya tiene cuenta. Ingresa o recupera tu contraseña.':c==='cod_venc'?'El código venció o tuvo muchos intentos. Pide uno nuevo.':c==='codigo'?'El código no es correcto.':c==='espera'?'Espera un minuto antes de pedir otro código.':c==='cupo'?'Hoy ya no se pueden enviar más correos. Intenta mañana.':c==='correo'?'Escribe bien el correo.':c==='nombre'?'Escribe un nombre válido (2 a 60 letras).':c==='aceptar'?'Debes aceptar los Términos y la Política de privacidad.':c==='clave_mal'?'La contraseña no es correcta.':c==='ya_miembro'?'Esa persona ya está en tu equipo.':c==='ultimo_dueno'?'El negocio necesita al menos un dueño.':c==='limite'?'Llegaste al máximo permitido.':c==='ruc'?'Revisa el RUC: el último número no cuadra.':G&&c==='locked'?'Demasiados intentos. Espera 15 minutos y vuelve a intentar.':c==='pin'?'Clave de dueño incorrecta.':c==='locked'?'Demasiados intentos con la clave. Espera 10 minutos.':c==='data'?'Revisa los datos: hay algo que no es válido.':c==='missing'?'Ese registro ya no existe. Actualiza la página.':c==='saldo'?'El monto es mayor a lo que se debe.':c==='estado'?'Ese registro ya cambió de estado (anulado o aceptado). Actualiza la página.':c==='caja_abierta'?'La caja ya está abierta.':c==='caja_cerrada'?'La caja no está abierta (o ya se cerró en otro equipo).':c==='esquema'?'La hoja de Google Sheets tiene columnas cambiadas. Revisa que nadie haya escrito encima de los encabezados.':c==='offline'?'Sin internet. Intenta de nuevo cuando vuelva la conexión.':c==='pinreq'?'Primero pon una clave de dueño en Ajustes.':c==='negocio'?'Esto solo se puede hacer desde el negocio principal.':c==='ia_no'?'La IA todavía no está activada en el servidor.':c==='ia_lim'?'Se llegó al límite de consultas de IA de hoy.':c==='ia_clave'?'La clave de la IA no es válida o no tiene saldo.':c==='ia_saldo'?'La cuenta de la IA o de la voz no tiene saldo: recárgala en la página de tu proveedor.':c==='ia_modelo'?'Ese modelo de IA no existe: en Ajustes deja vacío «Modelo» para usar el de siempre.':c==='ia_err'?'La IA no respondió. Intenta otra vez.':'No se pudo guardar. Intenta otra vez.'};
 
  
 const parseJ=(s,d)=>{try{const v=JSON.parse(s);return v==null?d:v}catch(e){return d}};
@@ -1179,7 +1179,7 @@ function rebuild(){
  const anul=new Map();for(const r of R.anul)if(r&&r[0]!=='')anul.set(String(r[0]),{t:n0(r[1]),por:String(r[2]||''),motivo:String(r[3]||'')});
  S.anul=new Set(anul.keys());
  const prods=new Map();
- for(const r of R.productos){if(!r||r[0]===''||r[0]==null)continue;const id=String(r[0]);prods.set(id,{id,nombre:String(r[1]),cat:String(r[2]||'Otros'),unidad:String(r[3]||'Unidad'),presentacion:r[4]===''||r[4]==null?null:String(r[4]),stockInicial:n0(r[5]),stockMin:n0(r[6]),precioCompra:num(r[7]),precioVenta:num(r[8]),activo:!(r[9]===false||String(r[9]).toUpperCase()==='FALSE'),creado:n0(r[10]),cb:String(r[12]==null?'':r[12]).trim().toUpperCase(),afe:String(r[13]||'10')})}
+ for(const r of R.productos){if(!r||r[0]===''||r[0]==null)continue;const id=String(r[0]);prods.set(id,{id,nombre:String(r[1]),cat:String(r[2]||'Otros'),unidad:String(r[3]||'Unidad'),presentacion:r[4]===''||r[4]==null?null:String(r[4]),stockInicial:n0(r[5]),stockMin:n0(r[6]),precioCompra:num(r[7]),precioVenta:num(r[8]),activo:!(r[9]===false||String(r[9]).toUpperCase()==='FALSE'),creado:n0(r[10]),cb:String(r[12]==null?'':r[12]).trim().toUpperCase(),afe:String(r[13]||'10'),marca:String(r[14]||''),fam:String(r[15]||''),cod:String(r[16]||''),ubi:String(r[17]||''),pres:Array.isArray(r[18])?r[18]:[]})}
  S.prods=prods;
  const cl=new Map();for(const r of R.clientes)if(r&&r[0]!=='')cl.set(String(r[0]),{id:String(r[0]),nombre:String(r[1]||''),tipoDoc:String(r[2]||''),numDoc:String(r[3]||''),tel:String(r[4]||''),dir:String(r[5]||''),notas:String(r[6]||''),creado:n0(r[7])});
  S.clientes=cl;
@@ -1728,6 +1728,7 @@ function updCart(){
 
  
 function rStock(){
+ if(SB)return rInv();
  if(!S.got){$('#s-body').innerHTML=`<tr><td colspan="7">${loading()}<\/td><\/tr>`;return}
  const sel=$('#f-cat'),cur=sel.value;sel.innerHTML='<option value="">Todas las categorías<\/option>'+D.cats.map(c=>`<option${c===cur?' selected':''}>${esc(c)}<\/option>`).join('');
  const arch=[...D.all.values()].filter(p=>p.activo===false);
@@ -1939,7 +1940,7 @@ let raf=0;
 function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{try{derive();R[S.route]();if(S.route!=='vender')$('#cartbar').hidden=true;if(S.sheet&&S.sheet.refresh)S.sheet.refresh()}catch(e){console.error(e)}})}
 
  
-function openSheet(html,meta=null){S.sheet=meta;$('#sheet').innerHTML=html;$('#ov').hidden=false;document.body.classList.add('lock');setTimeout(()=>{const f=$('#sheet [autofocus]');if(f)f.focus()},60)}
+function openSheet(html,meta=null){S.sheet=meta;$('#sheet').innerHTML=html;$('#ov').hidden=false;document.body.classList.add('lock');setTimeout(()=>{const f=$('#sheet [autofocus]');if(f&&!$('#sheet').contains(document.activeElement))f.focus()},60)}
 function closeSheet(){if(S.sheet&&S.sheet.type==='pin'&&pinRes){const r=pinRes;pinRes=null;r(false)}S.sheet=null;S.doc=null;$('#ov').hidden=true;$('#sheet').innerHTML='';if(!$('#ticket').classList.contains('open'))document.body.classList.remove('lock')}
 let tt=0;function toast(msg,bad){const t=$('#toast');t.textContent=msg;t.className='toast'+(bad?' bad':'');t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,bad?6000:3400)}
 const head=(t,sub)=>`<div class="sh-h"><div>${sub?`<p class="sub">${esc(sub)}<\/p>`:''}<h2>${esc(t)}<\/h2><\/div><button type="button" class="icbtn" data-act="close" aria-label="Cerrar">${ic('x')}<\/button><\/div>`;
@@ -1950,12 +1951,12 @@ const needNet=()=>{if(S.online===false){toast('Necesitas internet para esto.',tr
 function sheetProd(id,refresh){
  const p=D.all.get(id);if(!p)return;
  const ev=kEvents().filter(e=>e.p===id).slice(-6).reverse(),m=p.pv!=null&&p.pc!=null?p.pv-p.pc:null;
- const html=`${head(p.nombre,(p.cat||'')+(p.presentacion?' · '+p.presentacion:''))}
+ const html=`${head(p.nombre,[p.cod,p.fam&&p.fam!==p.cat?p.fam+' › '+(p.cat||''):p.cat,p.presentacion].filter(Boolean).join(' · '))}
  <div class="pbig"><b>${esc(Q(p.s))}<\/b><span>${esc(uL(p.unidad,p.s))} en stock<\/span>${stChip(p.st)}${p.activo===false?'<span class="st np">Archivado<\/span>':''}<\/div>${gauge(p)}
  <dl class="facts"><div><dt>Precio de venta<\/dt><dd>${p.pv!=null?esc(S$(p.pv))+' \/ '+esc(uL(p.unidad,1)):'Sin precio'}<\/dd><\/div><div><dt>Precio de compra<\/dt><dd>${esc(S$(p.pc))}<\/dd><\/div>
   <div><dt>Ganancia por ${esc(u1(p.unidad))}<\/dt><dd>${m!=null?esc(S$(m))+(p.pv>0?' · '+Math.round(m/p.pv*100)+'%':''):'—'}<\/dd><\/div><div><dt>Stock mínimo<\/dt><dd>${esc(Q(p.min))} ${esc(uL(p.unidad,p.min))}<\/dd><\/div>${p.cb?`<div><dt>Código de barras<\/dt><dd>${esc(p.cb)}<\/dd><\/div>`:''}
   <div><dt>Vendido en 30 días<\/dt><dd>${esc(Q(p.q30))} ${esc(uL(p.unidad,p.q30))}<\/dd><\/div><div><dt>Alcanza para<\/dt><dd>${p.cob!=null?'~'+Math.max(0,Math.round(p.cob))+' días':p.q30>0?'Ya no queda':'Sin ventas aún'}<\/dd><\/div>
-  <div><dt>Valor a precio de venta<\/dt><dd>${p.pv!=null&&p.s>0?esc(S$(p.s*p.pv)):'—'}<\/dd><\/div><div><dt>Sugerido pedir<\/dt><dd>${p.sug?esc(Q(p.sug))+' '+esc(uL(p.unidad,p.sug)):'Nada por ahora'}<\/dd><\/div><\/dl>
+  <div><dt>Valor a precio de venta<\/dt><dd>${p.pv!=null&&p.s>0?esc(S$(p.s*p.pv)):'—'}<\/dd><\/div><div><dt>Sugerido pedir<\/dt><dd>${p.sug?esc(Q(p.sug))+' '+esc(uL(p.unidad,p.sug)):'Nada por ahora'}<\/dd><\/div><\/dl>${SB?invFicha(p):''}
  <div class="row wrap"><button class="btn pri" data-act="entrada" data-id="${esc(id)}">${ic('in')}Registrar entrada<\/button><button class="btn" data-act="ajuste" data-id="${esc(id)}">Ajustar stock<\/button><button class="btn" data-act="editp" data-id="${esc(id)}">Editar<\/button><\/div>
  <div class="row wrap"><button class="btn" data-act="addgo" data-id="${esc(id)}">${ic('cart')}Agregar a la venta<\/button><button class="btn ghost" data-act="kgo" data-id="${esc(id)}">Ver kárdex completo<\/button><\/div>
  <h3 style="margin:4px 0 0">Últimos movimientos<\/h3>
@@ -1985,12 +1986,12 @@ function prodFields(p,isNew){const cats=[...new Set([...CATS,...D.cats])];
  <label class="fld">Stock mínimo <small>(avisa para reponer)<\/small><input name="min" inputmode="decimal" value="${isNew?'':esc(p.stockMin??0)}" placeholder="${isNew?'Automático: '+esc(n0(S.cfg.minPct??20))+'% del inicial':''}"><\/label>
  <label class="fld">Precio de venta (S\/)<input name="pv" inputmode="decimal" value="${p.precioVenta!=null?esc(p.precioVenta):''}" placeholder="Pendiente"><\/label>
  <label class="fld">Precio de compra (S\/)<input name="pc" inputmode="decimal" value="${p.precioCompra!=null?esc(p.precioCompra):''}" placeholder="Pendiente"><\/label>
- ${SB?`<div class="fld full">Tipo de IGV<div class="chips">${Object.entries(AFE).map(([k,l])=>`<button type="button" class="chip" data-act="radio" data-g="afe" data-v="${k}" aria-pressed="${(p.afe||'10')===k}">${l}<\/button>`).join('')}<\/div><input type="hidden" name="afe" value="${esc(p.afe||'10')}"><small class="sub">Gravado: el precio incluye IGV 18 % (lo normal). Exonerado o inafecto: solo si tu contador te lo indica.<\/small><\/div>`:''}<\/div>`}
+ ${SB?`<div class="fld full">Tipo de IGV<div class="chips">${Object.entries(AFE).map(([k,l])=>`<button type="button" class="chip" data-act="radio" data-g="afe" data-v="${k}" aria-pressed="${(p.afe||'10')===k}">${l}<\/button>`).join('')}<\/div><input type="hidden" name="afe" value="${esc(p.afe||'10')}"><small class="sub">Gravado: el precio incluye IGV 18 % (lo normal). Exonerado o inafecto: solo si tu contador te lo indica.<\/small><\/div>`:''}<\/div>${SB?invCampos(p):''}`}
 function sheetEdit(id){const p=S.prods.get(id);if(!p)return;
  openSheet(`<form data-form="edit" data-id="${esc(id)}" style="display:grid;gap:14px">${head('Editar producto',p.nombre)}${prodFields(p,false)}<p class="note">Para cambiar la cantidad usa “Registrar entrada” o “Ajustar stock”, así queda en el kárdex.<\/p>
  <p class="err" hidden><\/p><div class="row wrap"><button type="button" class="btn" data-act="close">Cancelar<\/button><button class="btn pri grow">Guardar cambios<\/button><\/div>
- <button type="button" class="btn dan sm" data-act="archivar" data-id="${esc(id)}">${p.activo===false?'Volver a mostrar':'Archivar producto'}<\/button><\/form>`,{type:'form'})}
-function sheetNew(pre={}){openSheet(`<form data-form="new" style="display:grid;gap:14px">${head('Nuevo producto')}${prodFields(pre,true)}${formBtns('Agregar producto')}<\/form>`,{type:'form'})}
+ <button type="button" class="btn dan sm" data-act="archivar" data-id="${esc(id)}">${p.activo===false?'Volver a mostrar':'Archivar producto'}<\/button><\/form>`,{type:'form'});if(SB)invFormInit()}
+function sheetNew(pre={}){openSheet(`<form data-form="new" style="display:grid;gap:14px">${head('Nuevo producto')}${prodFields(pre,true)}${formBtns('Agregar producto')}<\/form>`,{type:'form'});if(SB)invFormInit(pre)}
 function confirmSheet(title,body,btn,act,data){openSheet(`${head(title)}<p style="font-size:16px">${body}<\/p><div class="row"><button class="btn" data-act="close">Cancelar<\/button><button class="btn pri grow" data-act="${act}" ${Object.entries(data||{}).map(([k,v])=>`data-${k}="${esc(v)}"`).join(' ')}>${esc(btn)}<\/button><\/div>`,{type:'confirm'})}
 function sheetYo(){const vs=S.cfg.vendedores||[];openSheet(`<form data-form="yo" style="display:grid;gap:14px">${head('¿Quién está vendiendo?')}<p class="sub">Cada venta queda con tu nombre. Se recuerda en este equipo.<\/p>${vs.length?`<div class="chips">${vs.map(n=>`<button type="button" class="chip" data-act="yo" data-n="${esc(n)}" aria-pressed="${S.yo===n}">${esc(n)}<\/button>`).join('')}<\/div>`:''}<label class="fld">${vs.length?'O escribe tu nombre':'Tu nombre'}<input name="n" maxlength="40" autocomplete="off" value="${esc(vs.includes(S.yo)?'':S.yo)}" ${vs.length?'':'autofocus'}><\/label><div class="row"><button type="button" class="btn" data-act="close">Después<\/button><button class="btn pri grow">Listo<\/button><\/div><\/form>`,{type:'yo'})}
 
@@ -2229,7 +2230,7 @@ async function saveForm(f){
   else if(kind==='edit'||kind==='new'){const nombre=T('nombre'),cat=T('cat');if(!nombre)return fail('Escribe el nombre.');if(!cat)return fail('Escribe la categoría.');
    const pv=num(fd.get('pv')),pc=num(fd.get('pc'));let min=num(fd.get('min'));if((pv!=null&&pv<0)||(pc!=null&&pc<0)||(min!=null&&min<0))return fail('Los números no pueden ser negativos.');
    const data={nombre,cat,unidad:String(fd.get('unidad')||'Unidad'),presentacion:T('presentacion'),stockMin:min,precioVenta:pv,precioCompra:pc};
-   if(SB){const cb=cbNorm(fd.get('cb'));if(cb&&!cbValido(cb))return fail('El código de barras lleva de 4 a 40 letras o números.');const o=cb?porCodigo(cb):null;if(o&&o.id!==id)return fail('Ese código de barras ya lo tiene '+o.nombre+'.');data.codigoBarras=cb;const afe=String(fd.get('afe')||'10');if(AFE[afe])data.afectacion=afe}
+   if(SB){const cb=cbNorm(fd.get('cb'));if(cb&&!cbValido(cb))return fail('El código de barras lleva de 4 a 40 letras o números.');const o=cb?porCodigoX(cb):null;if(o&&o.p.id!==id)return fail('Ese código de barras ya lo tiene '+o.p.nombre+'.');data.codigoBarras=cb;const ix=invDatos(f);if(typeof ix==='string')return fail(ix);Object.assign(data,ix);const afe=String(fd.get('afe')||'10');if(AFE[afe])data.afectacion=afe}
    if(kind==='edit'){data.id=id;if(min==null)data.stockMin=0;await call('guardarProducto',[data],'editar');closeSheet();toast('Producto actualizado.')}
    else{const ini=num(fd.get('ini'));if(ini==null||ini<0)return fail('Escribe el stock inicial (0 o más).');if(D.list.some(p=>norm(p.nombre)===norm(nombre)))return fail('Ya existe un producto con ese nombre.');if(min==null)data.stockMin=Math.round(ini*n0(S.cfg.minPct??20)/100);data.stockInicial=ini;await call('guardarProducto',[data],'editar');closeSheet();toast('Producto agregado.')}}
   else if(kind==='negnuevo')await guardarNegNuevo(f,fd,fail);
@@ -3641,11 +3642,12 @@ function escAviso(t,bien,cb){
 }
 function scanAdd(code){
  if(!S.got)return false;
- const c=cbNorm(code),p=porCodigo(c);
+ const c=cbNorm(code),hit=porCodigoX(c),p=hit&&hit.p;
  if(!p){escAviso('El código '+c+' no está en tus productos.',false,cbValido(c)?c:'');return false}
  addToCart(p.id);
  const l=S.cart.find(x=>x.p===p.id);
- escAviso(p.nombre+' · '+Q(l?num(l.q):1)+' '+uL(p.unidad,l?num(l.q):1)+(p.pv!=null?' · '+S$(p.pv):''),true);
+ if(hit.pr&&l&&n0(hit.pr.f)>1){l.q=r3(n0(l.q)-1+n0(hit.pr.f));rCart()}
+ escAviso(p.nombre+(hit.pr?' · '+hit.pr.n+' de '+Q(n0(hit.pr.f)):'')+' · '+Q(l?num(l.q):1)+' '+uL(p.unidad,l?num(l.q):1)+(p.pv!=null?' · '+S$(p.pv):''),true);
  return true}
 function escPosSync(){
  const tabs=$('#pos-tabs');if(!tabs)return;
@@ -3685,8 +3687,8 @@ function escInit(){
  escPosSync();
 }
 function stockScan(code){
- const c=cbNorm(code),p=porCodigo(c);
- if(p){sheetProd(p.id);return}
+ const c=cbNorm(code),hit=porCodigoX(c);
+ if(hit){sheetProd(hit.p.id);return}
  openSheet(`${head('Código sin producto',c)}<p style="font-size:16px">Ningún producto tiene el código <b>${esc(c)}<\/b>. Puedes crearlo ahora, o abrir un producto, tocar <b>Editar<\/b> y escanear el código ahí.<\/p>
  <div class="row"><button class="btn" data-act="close">Cerrar<\/button>${cbValido(c)?`<button class="btn pri grow" data-act="cbnuevo" data-cb="${esc(c)}">${ic('plus')}Crear producto<\/button>`:''}<\/div>`,{type:'confirm'});
 }
@@ -3695,8 +3697,8 @@ Object.assign(ACT,{
  stkscan:()=>{if(!ESC)return;ESC.abrir({titulo:'Buscar producto por su código'}).then(c=>{if(c)stockScan(c)})},
  cbnuevo:a=>{const c=a.dataset.cb;closeSheet();sheetNew({codigoBarras:c})},
  cbscan:a=>{if(!ESC)return;const f=a.closest('form');ESC.abrir({titulo:'Escanear el código del producto'}).then(c=>{if(!c||!f||!document.contains(f))return;
-  const v=cbNorm(c),i=f.querySelector('[name=cb]');i.value=v;const o=porCodigo(v);
-  if(o&&o.id!==f.dataset.id)toast('Ojo: ese código ya lo tiene '+o.nombre+'.',true);else toast('Código leído: '+v)})},
+  const v=cbNorm(c),i=f.querySelector('[name=cb]');i.value=v;const o=porCodigoX(v);
+  if(o&&o.p.id!==f.dataset.id)toast('Ojo: ese código ya lo tiene '+o.p.nombre+'.',true);else toast('Código leído: '+v)})},
 });
 
  
@@ -3705,13 +3707,13 @@ document.addEventListener('keydown',e=>{
  const t=e.target,ahora=Date.now();
  if(t&&t.id==='q-pos'&&e.key==='Enter'){
   const v=t.value.trim();if(!v)return;
-  const p=porCodigo(v);
+  const p=porCodigoX(v);
   if(p){e.preventDefault();t.value='';rPosGrid();scanAdd(v);escPosSync();return}
   const vis=$$('#pos-grid [data-act="add"]');
   if(vis.length===1){e.preventDefault();addToCart(vis[0].dataset.id);t.value='';rPosGrid();escPosSync();return}
   if(!vis.length&&/^\d{8,14}$/.test(v)){e.preventDefault();t.value='';rPosGrid();scanAdd(v);escPosSync()}
   return}
- if(t&&t.id==='q-stk'&&e.key==='Enter'){const p=porCodigo(t.value);if(p){e.preventDefault();t.value='';rStock();sheetProd(p.id)}return}
+ if(t&&t.id==='q-stk'&&e.key==='Enter'){const h=porCodigoX(t.value);if(h){e.preventDefault();t.value='';rStock();sheetProd(h.p.id)}return}
  const escribe=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);
  if(escribe||!$('#ov').hidden||(S.route!=='vender'&&S.route!=='stock'))return;
  if(e.key==='Enter'){const c=KB.s;KB.s='';if(c.length>=4&&ahora-KB.t<120){e.preventDefault();if(S.route==='vender')scanAdd(c);else stockScan(c)}return}
@@ -3899,7 +3901,7 @@ Object.assign(ACT,{
   window.__SB_SUNAT('reenviar',{id:q.res.comprobante.id}).then(r=>{if(r&&r.ok){q.res=r;emiPintar(q);if(emiOk(r.comprobante)){emiArchivos(q);sync()}}else{a.disabled=false;a.textContent='Reenviar a SUNAT';toast(r&&r.error==='RED'?'Sin internet: inténtalo cuando vuelva la conexión.':emiMsg(r&&r.error),true)}})},
 });
 if(EMI){setInterval(()=>{if(!document.hidden)emiProcesar()},15000);addEventListener('online',()=>setTimeout(emiProcesar,1500))}
-escInit();emiInit();
+escInit();emiInit();if(SB)invInit();
 
  
 function cajaAvisoSync(){
@@ -4263,6 +4265,207 @@ Object.assign(ACT,{
 });
 document.addEventListener('change',e=>{const f=e.target.closest&&e.target.closest('form[data-form=entrega]');if(f&&e.target.name==='tipo')entSoloSync(f)});
 if(SB){entInit();entVista();const ri=R.inicio;R.inicio=function(){ri();entAvisoInicio()}}
+
+
+
+
+
+
+
+ICON.pin='<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"\/><circle cx="12" cy="9.5" r="2.5"\/>';
+const INV_PRES=[['Caja',null],['Paquete',null],['Docena',12],['Bolsa',null],['Saco',null],['Rollo',null],['Balde',null],['Ciento',100],['Millar',1000],['Plancha',null],['Galonera',null],['Juego',null]];
+const invCodNorm=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,'').replace(/[^0-9A-Z.\-]/g,'');
+const invCodOk=v=>/^[0-9A-Z][0-9A-Z.\-]{0,23}$/.test(v);
+const invFam=p=>p.fam||p.cat||'Otros';
+
+ 
+function invEnCajas(p,s){
+ s=s==null?p.s:s;const pr=(p.pres||[]).filter(x=>n0(x.f)>1).sort((a,b)=>n0(b.f)-n0(a.f))[0];
+ if(!pr||s<n0(pr.f))return '';
+ const k=Math.floor(s/n0(pr.f)+1e-9),r=r3(s-k*n0(pr.f)),nom=String(pr.n).toLowerCase();
+ const pl=k===1?nom:(/[aeiou]$/.test(nom)?nom+'s':nom+'es');
+ return '= '+k+' '+pl+(r>0?' + '+Q(r):' de '+Q(n0(pr.f)));
+}
+const invUbi=p=>p.ubi?`<span class="inv-ubi">${ic('pin')}${esc(p.ubi)}<\/span>`:'';
+
+ 
+function rInv(){
+ if(!S.got){$('#s-body').innerHTML=`<tr><td colspan="7">${loading()}<\/td><\/tr>`;return}
+ const sel=$('#f-cat'),cur=sel.value,grupos=[...new Set(D.list.map(invFam))].sort((a,b)=>a.localeCompare(b,'es'));
+ sel.innerHTML='<option value="">Todas las familias<\/option>'+grupos.map(c=>`<option${c===cur?' selected':''}>${esc(c)}<\/option>`).join('');
+ const arch=[...D.all.values()].filter(p=>p.activo===false);
+ const cnt={todos:D.list.length,ok:0,bajo:0,agotado:0,np:D.nSinPV,arch:arch.length,sinubi:0};for(const p of D.list){cnt[p.st]++;if(!p.ubi)cnt.sinubi++}
+ if(S.stF==='arch'&&!arch.length)S.stF='todos';
+ $('#f-st').innerHTML=[['todos','Todos'],['ok','Disponible'],['bajo','Reponer'],['agotado','Agotado'],['np','Sin precio'],...(cnt.sinubi&&cnt.sinubi<D.list.length?[['sinubi','Sin ubicación']]:[]),...(arch.length?[['arch','Archivados']]:[])].map(([k,l])=>`<button class="chip" data-act="stf" data-f="${k}" aria-pressed="${S.stF===k}">${l} (${cnt[k]})<\/button>`).join('');
+ $('#s-sum').textContent=`${D.list.length} ${D.list.length===1?'producto':'productos'} · ${S.cfg.sucursal||S.cfg.nombre||''}`.replace(/ · $/,'');
+ const k=$('#s-kpis');
+ if(k)k.innerHTML=kpi('Tu inventario vale',S$(D.valorCompra),D.nSinPC?'a costo · '+D.nSinPC+' sin costo':'a precio de costo',true)+kpi('A precio de venta',S$(D.valorVenta),'si vendes todo')
+  +`<button type="button" class="kpi inv-k wa" data-act="stf" data-f="bajo"><span>Por reponer<\/span><b>${cnt.bajo}<\/b><small>ver cuáles<\/small><\/button>`
+  +`<button type="button" class="kpi inv-k bd" data-act="stf" data-f="agotado"><span>Agotados<\/span><b>${cnt.agotado}<\/b><small>se pierden ventas<\/small><\/button>`;
+ const q=$('#q-stk').value,c=sel.value;
+ const ps=(S.stF==='arch'?arch:D.list).filter(p=>(!c||invFam(p)===c)&&match([p.nombre,p.cat,p.fam,p.marca,p.cod,p.ubi,p.cb,...(p.pres||[]).map(x=>x.cb||'')].join(' '),q)
+  &&(S.stF==='todos'||S.stF==='arch'||(S.stF==='np'?p.pv==null:S.stF==='sinubi'?!p.ubi:p.st===S.stF)));
+ $('#s-body').innerHTML=ps.length?ps.map(p=>{const m=p.pv!=null&&p.pc!=null?p.pv-p.pc:null,cj=invEnCajas(p);
+  const dias=p.cob!=null?'alcanza ~'+Math.max(0,Math.round(p.cob))+' días':p.st==='agotado'?'':p.q30>0?'':'sin ventas en 30 días';
+  return `<tr data-act="prod" data-id="${esc(p.id)}" class="inv-r ${p.st}"><td class="pn"><small class="inv-cod">${esc([p.cod,p.fam&&p.cat&&p.fam!==p.cat?p.fam+' › '+p.cat:p.cat].filter(Boolean).join(' · '))}<\/small>${esc(p.nombre)}${p.marca?` <small class="inv-marca">${esc(p.marca)}<\/small>`:''}<span class="inv-ubim">${invUbi(p)}<\/span><\/td>
+  <td class="inv-u" data-l="Ubicación">${invUbi(p)||'<span class="sub">—<\/span>'}<\/td>
+  <td class="sk" data-l="Stock"><span class="inv-s"><b class="num">${esc(Q(p.s))}<\/b> ${esc(uL(p.unidad,p.s))}<\/span>${cj?`<small class="inv-cj">${esc(cj)}<\/small>`:''}${gauge(p)}<small class="inv-d"><span>${p.min>0?'mínimo '+esc(Q(p.min))+(dias?' · ':''):''}${esc(dias)}<\/span>${stChip(p.st)}<\/small><\/td>
+  <td class="r" data-l="Precio">${p.pv!=null?esc(S$(p.pv)):'<span class="st np">Sin precio<\/span>'}${m!=null?`<small class="inv-g">gana ${esc(S$(m))}${p.pv>0?' ('+Math.round(m/p.pv*100)+' %)':''}<\/small>`:''}<\/td>
+  <td class="r" data-l="Costo">${esc(S$(p.pc))}<\/td>
+  <td class="r" data-l="Valor">${p.pc!=null&&p.s>0?esc(S$(p.s*p.pc)):'—'}<\/td>
+  <td class="inv-e" data-l="Estado">${stChip(p.st)}<\/td><\/tr>`}).join(''):`<tr><td colspan="7" class="full">${empty('No hay productos con este filtro.')}<\/td><\/tr>`;
+}
+
+function invInit(){
+ for(const a of $$('[data-go="stock"]'))for(const n of a.childNodes)if(n.nodeType===3&&/Stock/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace('Stock','Inventario');
+ const v=$('#v-stock');if(!v||$('#s-kpis'))return;
+ v.classList.add('inv');
+ const h=v.querySelector('.vh h1');if(h)h.textContent='Inventario';
+ const nb=v.querySelector('[data-act="newp"]');if(nb)nb.lastChild.textContent='Nuevo producto';
+ const kp=document.createElement('div');kp.className='kpis inv-kpis';kp.id='s-kpis';v.querySelector('.vh').after(kp);
+ const t=v.querySelector('thead tr');if(t)t.innerHTML='<th>Producto<\/th><th>Ubicación<\/th><th>Stock<\/th><th class="r">Precio<\/th><th class="r">Costo<\/th><th class="r">Valor<\/th><th>Estado<\/th>';
+ const qi=$('#q-stk');if(qi)qi.placeholder='Nombre, código, marca o ubicación';
+}
+
+ 
+function invPresFila(x){x=x||{};
+ return `<div class="inv-pf"><input name="pn" list="inv-pres-dl" maxlength="20" value="${esc(x.n||'')}" placeholder="Caja" aria-label="Presentación"><label class="inv-px"><span>x<\/span><input name="pf" inputmode="decimal" value="${x.f!=null?esc(x.f):''}" placeholder="24" aria-label="Cuántas unidades trae"><\/label><input name="ppv" inputmode="decimal" value="${x.pv!=null?esc(x.pv):''}" placeholder="Precio S\/" aria-label="Precio de la presentación"><input name="pcb" maxlength="40" autocomplete="off" value="${esc(x.cb||'')}" placeholder="Código de la caja (opcional)" aria-label="Código de barras de la presentación"><button type="button" class="icbtn" data-act="invpdel" aria-label="Quitar presentación">${ic('x')}<\/button><\/div>`}
+function invCampos(p){
+ const fams=[...new Set(D.list.map(x=>x.fam).filter(Boolean))].sort(),marcas=[...new Set(D.list.map(x=>x.marca).filter(Boolean))].sort();
+ const zonas=[...new Set(D.list.map(x=>(x.ubi||'').split('-')[0]).filter(Boolean))].sort();
+ const u=String(p.ubi||'').split('-');
+ return `<div class="fgrid inv-f">
+ <label class="fld">Familia <small>(grupo grande)<\/small><input name="fam" list="inv-fam-dl" maxlength="40" value="${esc(p.fam||'')}" placeholder="Ej.: Gasfitería"><\/label><datalist id="inv-fam-dl">${fams.map(c=>`<option value="${esc(c)}">`).join('')}<\/datalist>
+ <label class="fld">Marca <small>(opcional)<\/small><input name="marca" list="inv-marca-dl" maxlength="40" value="${esc(p.marca||'')}"><\/label><datalist id="inv-marca-dl">${marcas.map(c=>`<option value="${esc(c)}">`).join('')}<\/datalist>
+ <label class="fld">Código interno <small>(opcional)<\/small><input name="cod" maxlength="24" autocomplete="off" autocapitalize="characters" value="${esc(p.cod||'')}" placeholder="Ej.: GAS-0142"><\/label>
+ <div class="fld full inv-ub"><span>Ubicación en el almacén <small>(opcional)<\/small><\/span>
+  <div class="inv-ubg"><label>Zona<input name="uz" list="inv-zona-dl" maxlength="8" value="${esc(u[0]||'')}" placeholder="B"><\/label><label>Pasillo<input name="up" maxlength="4" value="${esc(u[1]||'')}" placeholder="03"><\/label><label>Estante<input name="ue" maxlength="4" value="${esc(u[2]||'')}" placeholder="2"><\/label><label>Nivel<input name="un" maxlength="4" value="${esc(u[3]||'')}" placeholder="4"><\/label><\/div><datalist id="inv-zona-dl">${zonas.map(c=>`<option value="${esc(c)}">`).join('')}<\/datalist>
+  <p class="inv-ubv" id="inv-ubv"><\/p><\/div>
+ <div class="fld full inv-pr"><span>Otras formas de venderlo <small>(caja, docena, bolsa… cuántas unidades trae y su precio)<\/small><\/span>
+  <div id="inv-pl">${(p.pres||[]).map(invPresFila).join('')}<\/div><datalist id="inv-pres-dl">${INV_PRES.map(([n])=>`<option value="${n}">`).join('')}<\/datalist>
+  <button type="button" class="btn sm inv-padd" data-act="invpadd">${ic('plus')}Agregar presentación<\/button><\/div>
+ <\/div>`}
+function invUbiDe(f){
+ const g=k=>invCodNorm(f.querySelector(`[name=${k}]`).value);
+ let z=g('uz'),pa=g('up');const e=g('ue'),n=g('un');if(/^\d$/.test(pa))pa='0'+pa;
+ return [z,pa,e,n].filter(Boolean).join('-')}
+function invUbiPrev(f){
+ const o=f.querySelector('#inv-ubv');if(!o)return;const u=invUbiDe(f);
+ if(!u){
+  const cat=String((f.querySelector('[name=cat]')||{}).value||'').trim(),fam=String((f.querySelector('[name=fam]')||{}).value||'').trim();
+  const cerca=D.list.filter(x=>x.ubi&&x.id!==f.dataset.id&&((cat&&x.cat===cat)||(fam&&x.fam===fam)));
+  if(cerca.length){const cnt=new Map();for(const x of cerca){const k=x.ubi.split('-').slice(0,3).join('-');cnt.set(k,(cnt.get(k)||0)+1)}
+   const [k,n]=[...cnt].sort((a,b)=>b[1]-a[1])[0];
+   o.innerHTML=`<span>${n===1?'Otro producto':'Otros '+n+' productos'} de ${esc(cat||fam)} están en <b>${esc(k)}<\/b>.<\/span> <button type="button" class="btn sm" data-act="invubiusar" data-u="${esc(k)}">Ponerlo ahí<\/button>`;return}
+  o.textContent='Ejemplo: zona B, pasillo 03, estante 2, nivel 4 = B-03-2-4. Para un lugar suelto escribe solo la zona: PATIO, MOSTRADOR.';return}
+ o.innerHTML=invCodOk(u)?`Código del lugar: <b class="inv-ubc">${esc(u)}<\/b>`:'<span class="err">Usa solo letras y números.<\/span>'}
+function invCodSug(f){
+ const ci=f.querySelector('[name=cod]');if(!ci||ci.value.trim()||ci.dataset.toc)return;
+ const fam=String(f.querySelector('[name=fam]').value||f.querySelector('[name=cat]').value||'').trim();if(!fam)return;
+ const pre=invCodNorm(fam).replace(/[^A-Z]/g,'').slice(0,3);if(pre.length<2)return;
+ let mx=0;for(const x of D.all.values()){const m=String(x.cod||'').match(new RegExp('^'+pre+'-(\\d+)$'));if(m)mx=Math.max(mx,+m[1])}
+ ci.placeholder=pre+'-'+String(mx+1).padStart(4,'0');ci.dataset.sug=ci.placeholder}
+function invFormInit(pre){
+ const f=$('#sheet form[data-form="new"],#sheet form[data-form="edit"]');if(!f||!SB)return;
+ invUbiPrev(f);invCodSug(f);
+ if(pre&&pre.presNueva){const l=$('#inv-pl');l.insertAdjacentHTML('beforeend',invPresFila(pre.presNueva));const i=l.lastElementChild.querySelector('[name=pf]');if(i)setTimeout(()=>i.focus(),120)}
+ if(pre&&pre.codigoBarras&&f.dataset.form==='new')invBuscar(f,cbNorm(pre.codigoBarras));
+}
+ 
+function invDatos(f){
+ const T=k=>String((f.querySelector(`[name=${k}]`)||{}).value||'').trim();
+ const ci=f.querySelector('[name=cod]');let cod=invCodNorm(T('cod'));if(!cod&&ci&&ci.dataset.sug&&f.dataset.form==='new')cod=ci.dataset.sug;
+ if(cod&&!invCodOk(cod))return 'El código interno lleva solo letras, números, puntos o guiones.';
+ if(cod){const o=[...D.all.values()].find(x=>x.cod===cod&&x.id!==f.dataset.id);if(o)return 'Ese código interno ya lo tiene '+o.nombre+'.'}
+ const ubi=invUbiDe(f);if(ubi&&!invCodOk(ubi))return 'En la ubicación usa solo letras y números.';
+ const pres=[];
+ for(const r of f.querySelectorAll('.inv-pf')){const g=k=>r.querySelector(`[name=${k}]`).value.trim();
+  const n=g('pn'),fa=num(g('pf')),pv=num(g('ppv')),cb=cbNorm(g('pcb'));
+  if(!n&&fa==null&&pv==null&&!cb)continue;
+  if(!n)return 'Escribe el nombre de la presentación (caja, docena…).';
+  if(!(fa>0))return 'Escribe cuántas unidades trae «'+n+'».';
+  if(pv!=null&&pv<0)return 'El precio no puede ser negativo.';
+  if(cb&&!cbValido(cb))return 'El código de «'+n+'» lleva de 4 a 40 letras o números.';
+  if(cb){const o=porCodigoX(cb);if(o&&o.p.id!==f.dataset.id)return 'El código de «'+n+'» ya lo tiene '+o.p.nombre+'.'}
+  pres.push({n:n.slice(0,20),f:r3(fa),pv:pv!=null?r2(pv):null,cb:cb||null})}
+ if(pres.length>6)return 'Máximo 6 presentaciones por producto.';
+ const cbs=pres.map(x=>x.cb).filter(Boolean),ucb=cbNorm(T('cb'));
+ if(new Set(cbs).size<cbs.length||(ucb&&cbs.includes(ucb)))return 'Cada presentación necesita un código de barras distinto.';
+ return {marca:T('marca').slice(0,40),familia:T('fam').slice(0,40),codigo:cod,ubicacion:ubi,presentaciones:pres};
+}
+
+ 
+function porCodigoX(c){
+ const p=porCodigo(c);if(p)return {p,pr:null};
+ c=cbNorm(c);if(c.length<4||!D)return null;
+ for(const x of D.list)for(const pr of x.pres||[])if(pr.cb&&cbNorm(pr.cb)===c)return {p:x,pr};
+ return null}
+ 
+function gs1Check(d){let s=0;for(let i=0;i<d.length;i++)s+=(+d[d.length-1-i])*(i%2?1:3);return String((10-s%10)%10)}
+function gs1Unidad(c){if(!/^[1-8]\d{13}$/.test(c))return null;const b=c.slice(1,13);if(gs1Check(c.slice(0,13))!==c[13])return null;return b+gs1Check(b)}
+const gs1Pais=c=>/^775\d{10}$/.test(c)?'Es un producto hecho en Perú (código 775).':'';
+
+ 
+async function invBuscar(f,c){
+ const box=document.createElement('div');box.className='inv-hall';box.setAttribute('aria-live','polite');
+ f.querySelector('.fgrid').before(box);
+ const caja=gs1Unidad(c),dueno=caja?porCodigo(caja):null;
+ if(dueno){box.className='inv-hall ok';box.innerHTML=`<span>Este código es de una <b>caja<\/b> de <b>${esc(dueno.nombre)}<\/b>, que ya tienes.<\/span><button type="button" class="btn sm pri" data-act="invcomocaja" data-id="${esc(dueno.id)}" data-cb="${esc(c)}">Agregarlo como caja de ese producto<\/button>`;return}
+ const arch=[...D.all.values()].find(x=>x.activo===false&&x.cb===c);
+ if(arch){box.className='inv-hall';box.innerHTML=`<span>Ya tienes este código en <b>${esc(arch.nombre)}<\/b>, que está archivado.<\/span><button type="button" class="btn sm" data-act="prod" data-id="${esc(arch.id)}">Abrirlo<\/button>`;return}
+ if(S.online===false){box.innerHTML='<span>Sin internet: escribe los datos del producto.<\/span>';return}
+ box.innerHTML=`<span>Buscando el código ${esc(c)} en internet…<\/span>`;
+ const r=await invInternet(caja||c);
+ if(!document.contains(f))return;
+ const pais=gs1Pais(caja||c);
+ if(!r){box.innerHTML=`<span>No encontramos este código en internet: escribe el nombre. Desde ahora Gestor ya lo reconoce al escanearlo.${pais?' '+esc(pais):''}<\/span>`;return}
+ const put=(k,v)=>{const i=f.querySelector(`[name=${k}]`);if(i&&v&&!i.value.trim()){i.value=v;i.classList.add('inv-auto')}};
+ put('nombre',r.nombre);put('marca',r.marca);put('cat',r.cat);
+ box.className='inv-hall ok';box.innerHTML=`<span><b>Lo encontramos y llenamos los datos.<\/b> Fuente: ${esc(r.fuente)}. Revisa y cambia lo que quieras.${pais?' '+esc(pais):''}<\/span>`;
+ invCodSug(f);invUbiPrev(f);
+}
+const INV_BASES=[['world.openfoodfacts.org','Open Food Facts'],['world.openproductsfacts.org','Open Products Facts']];
+async function invInternet(c){
+ if(!/^\d{8,14}$/.test(c))return null;
+ for(const [h,nom] of INV_BASES){
+  try{
+   const ctl=typeof AbortController==='function'?new AbortController():null,tm=setTimeout(()=>{if(ctl)ctl.abort()},6000);
+   const r=await fetch('https:'+'\/'+'\/'+h+'\/api\/v2\/product\/'+c+'.json?fields=product_name,product_name_es,generic_name_es,brands,quantity,categories_tags',{signal:ctl?ctl.signal:undefined});
+   clearTimeout(tm);if(!r.ok)continue;
+   const j=await r.json();const p=j&&j.status===1&&j.product;if(!p)continue;
+   let n=String(p.product_name_es||p.product_name||p.generic_name_es||'').trim();if(!n)continue;
+   const qn=String(p.quantity||'').trim();if(qn&&!norm(n).includes(norm(qn)))n+=' '+qn;
+   const marca=String(p.brands||'').split(',')[0].trim();
+   if(marca&&!norm(n).includes(norm(marca)))n=n+' '+marca;
+   const tag=(p.categories_tags||[]).map(t=>String(t)).find(t=>/^es:/.test(t));
+   const cat=tag?tag.slice(3).replace(/-/g,' ').replace(/^./,x=>x.toUpperCase()).slice(0,40):'';
+   return {nombre:n.slice(0,90),marca:marca.slice(0,40),cat,fuente:nom};
+  }catch(e){}
+ }
+ return null}
+
+ 
+function invFicha(p){
+ const cj=invEnCajas(p),fila=(t,v)=>v?`<div><dt>${esc(t)}<\/dt><dd>${v}<\/dd><\/div>`:'';
+ const pres=(p.pres||[]).map(x=>`${esc(x.n)} x${esc(Q(x.f))}${x.pv!=null?' · '+esc(S$(x.pv)):''}${x.cb?' · <small>'+esc(x.cb)+'<\/small>':''}`).join('<br>');
+ const h=fila('Ubicación',p.ubi?`<b class="inv-ubc">${esc(p.ubi)}<\/b>`:'')+fila('Código interno',p.cod?esc(p.cod):'')+fila('Marca',p.marca?esc(p.marca):'')
+  +fila('Familia',p.fam?esc(p.fam)+(p.cat&&p.cat!==p.fam?' › '+esc(p.cat):''):'')+fila('En cajas',cj?esc(cj.replace(/^= /,'')):'')+fila('Se vende también por',pres)
+  +fila('Valor a costo',p.pc!=null&&p.s>0?esc(S$(p.s*p.pc)):'');
+ return h?`<dl class="facts inv-facts">${h}<\/dl>`:'';
+}
+
+Object.assign(ACT,{
+ invpadd:()=>{const l=$('#inv-pl');if(!l)return;if(l.children.length>=6){toast('Máximo 6 presentaciones.',true);return}l.insertAdjacentHTML('beforeend',invPresFila());const i=l.lastElementChild.querySelector('input');if(i)i.focus()},
+ invpdel:a=>{const r=a.closest('.inv-pf');if(r)r.remove()},
+ invubiusar:a=>{const f=a.closest('form'),u=String(a.dataset.u||'').split('-');['uz','up','ue','un'].forEach((k,i)=>{const x=f.querySelector(`[name=${k}]`);if(x&&u[i]!=null&&i<u.length)x.value=u[i]});invUbiPrev(f);const n=f.querySelector('[name=un]');if(n)n.focus()},
+ invcomocaja:a=>{const id=a.dataset.id,cb=a.dataset.cb;closeSheet();sheetEdit(id);setTimeout(()=>{const l=$('#inv-pl');if(!l)return;l.insertAdjacentHTML('beforeend',invPresFila({n:'Caja',cb}));const i=l.lastElementChild.querySelector('[name=pf]');if(i)i.focus();toast('Escribe cuántas unidades trae la caja y su precio.')},80)},
+});
+document.addEventListener('input',e=>{const t=e.target,f=t&&t.form;if(!SB||!f||!f.querySelector('#inv-ubv'))return;
+ if(['uz','up','ue','un','cat','fam'].includes(t.name))invUbiPrev(f);
+ if(t.name==='cod')t.dataset.toc='1';
+ if(t.name==='fam'||t.name==='cat')invCodSug(f);
+ if(t.name==='pn'){const d=INV_PRES.find(([n])=>norm(n)===norm(t.value));const fi=t.closest('.inv-pf').querySelector('[name=pf]');if(d&&d[1]&&!fi.value)fi.value=d[1]}
+});
 
  
 function rAjustesB(){
