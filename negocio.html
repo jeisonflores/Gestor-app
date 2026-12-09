@@ -1136,6 +1136,12 @@ const NEG=(()=>{let n=String(window.__NEG||'');if(G){try{n=localStorage.getItem(
 const GTOK=()=>{try{return localStorage.getItem('g-tok')||''}catch(e){return ''}};
 const LKEY=k=>NEG?k+'@'+NEG:k;
 const LS={get(k,d){try{const v=localStorage.getItem(LKEY(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(LKEY(k),JSON.stringify(v));return true}catch(e){return false}}};
+
+
+const ATIENDE={k:'gestor-atiende',kl:'gestor-atiende-ult',
+ get(){try{return String(localStorage.getItem(ATIENDE.k)||'').trim().slice(0,40)}catch(e){return ''}},
+ ult(){try{const l=JSON.parse(localStorage.getItem(ATIENDE.kl)||'[]');return Array.isArray(l)?l.filter(x=>typeof x==='string'&&x.trim()).slice(0,6):[]}catch(e){return []}},
+ set(n){try{localStorage.setItem(ATIENDE.k,n);localStorage.setItem(ATIENDE.kl,JSON.stringify([n,...ATIENDE.ult().filter(x=>norm(x)!==norm(n))].slice(0,6)))}catch(e){}}};
 const SS={get(k){try{return sessionStorage.getItem(LKEY(k))||''}catch(e){return ''}},set(k,v){try{v?sessionStorage.setItem(LKEY(k),v):sessionStorage.removeItem(LKEY(k))}catch(e){}}};
 const FULLK=['productos','anul','clientes','provs','cotiz','entregas','credito','factores','conteos'],INCK=['ventas','detalle','movs','pagos','gastos','compras','caja','comp'];
 const emptyRaw=()=>Object.fromEntries([...FULLK,...INCK].map(k=>[k,[]]));
@@ -1150,7 +1156,7 @@ const SB=typeof window.__SB_API==='function';
 const NOSUNAT=SB;
 const S={srv:!!(window.google&&google.script&&google.script.run)||EXT||SB,online:null,got:false,ver:'',url:'',neg:NEG,
  n:Object.fromEntries(INCK.map(k=>[k,0])),vc:{},raw:emptyRaw(),cfg:{...CFG0},logo:LS.get('fn-logo',null),outbox:LS.get('fn-outbox',[]),
- yo:LS.get('fn-yo',''),pin:SS.get('fn-pin'),prods:new Map(),ventas:[],movs:[],clientes:new Map(),provs:new Map(),cotiz:[],pagos:[],gastos:[],compras:[],caja:[],comp:new Map(),anul:new Set(),
+ yo:SB&&!G?ATIENDE.get():LS.get('fn-yo',''),pin:SS.get('fn-pin'),prods:new Map(),ventas:[],movs:[],clientes:new Map(),provs:new Map(),cotiz:[],pagos:[],gastos:[],compras:[],caja:[],comp:new Map(),anul:new Set(),
  cart:[],pay:'Efectivo',mode:'venta',cli:null,cot:null,acPay:'Efectivo',route:'inicio',rackF:'todo',posCat:'',stF:'todos',vPer:'hoy',vF:'todas',rPer:'30',kTipo:'todos',kProd:'',qF:'pend',cF:'todos',gPer:'mes',cpPer:'mes',open:{},sheet:null,busy:false,doc:null,needFull:false};
 {const c=LS.get('fn-cart',null);if(c&&Array.isArray(c.items))S.cart=c.items.filter(i=>i&&(i.p||i.libre));if(c&&typeof c.pay==='string')S.pay=c.pay;if(c&&c.mode==='cot')S.mode='cot';if(c&&c.cli&&typeof c.cli==='object')S.cli=c.cli;if(c&&c.cot&&typeof c.cot==='object')S.cot=c.cot}
 {const c=LS.get('fn-cache',null);
@@ -1622,7 +1628,7 @@ function updLock(){const b=$('#lockb');if(!b)return;b.hidden=!S.cfg.hasPin;b.inn
 function updYo(){const b=$('#me');if(!b)return;
  
  if(SB){const n=String(S.yo||'').trim(),ini=n.split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
-  b.innerHTML=`<b class="me-av" aria-hidden="true">${ini?esc(ini):ic('user')}<\/b><span><\/span>`;$('span',b).textContent=n||'Mi cuenta';b.setAttribute('aria-label','Mi cuenta'+(n?': '+n:''));b.title='Mi cuenta';return}
+  b.innerHTML=`<b class="me-av" aria-hidden="true">${ini?esc(ini):ic('user')}<\/b><span><\/span>`;$('span',b).textContent=n||'¿Quién atiende?';b.setAttribute('aria-label',n?'Atiende '+n+'. Toca para cambiar':'¿Quién atiende? Toca para poner tu nombre');b.title='Quién atiende';return}
  b.innerHTML=`${ic('user')}<span><\/span>`;$('span',b).textContent=S.yo||'¿Quién eres?'}
 
  
@@ -2014,7 +2020,11 @@ function sheetEdit(id){const p=S.prods.get(id);if(!p)return;
  <button type="button" class="btn dan sm" data-act="archivar" data-id="${esc(id)}">${p.activo===false?'Volver a mostrar':'Archivar producto'}<\/button><\/form>`,{type:'form'});if(SB)invFormInit()}
 function sheetNew(pre={}){openSheet(`<form data-form="new" style="display:grid;gap:14px">${head('Nuevo producto')}${prodFields(pre,true)}${formBtns('Agregar producto')}<\/form>`,{type:'form'});if(SB)invFormInit(pre)}
 function confirmSheet(title,body,btn,act,data){openSheet(`${head(title)}<p style="font-size:16px">${body}<\/p><div class="row"><button class="btn" data-act="close">Cancelar<\/button><button class="btn pri grow" data-act="${act}" ${Object.entries(data||{}).map(([k,v])=>`data-${k}="${esc(v)}"`).join(' ')}>${esc(btn)}<\/button><\/div>`,{type:'confirm'})}
-function sheetYo(){const vs=S.cfg.vendedores||[];openSheet(`<form data-form="yo" style="display:grid;gap:14px">${head('¿Quién está vendiendo?')}<p class="sub">Cada venta queda con tu nombre. Se recuerda en este equipo.<\/p>${vs.length?`<div class="chips">${vs.map(n=>`<button type="button" class="chip" data-act="yo" data-n="${esc(n)}" aria-pressed="${S.yo===n}">${esc(n)}<\/button>`).join('')}<\/div>`:''}<label class="fld">${vs.length?'O escribe tu nombre':'Tu nombre'}<input name="n" maxlength="40" autocomplete="off" value="${esc(vs.includes(S.yo)?'':S.yo)}" ${vs.length?'':'autofocus'}><\/label><div class="row"><button type="button" class="btn" data-act="close">Después<\/button><button class="btn pri grow">Listo<\/button><\/div><\/form>`,{type:'yo'})}
+function sheetYo(){if(SB&&!G)return sheetAtiende();const vs=S.cfg.vendedores||[];openSheet(`<form data-form="yo" style="display:grid;gap:14px">${head('¿Quién está vendiendo?')}<p class="sub">Cada venta queda con tu nombre. Se recuerda en este equipo.<\/p>${vs.length?`<div class="chips">${vs.map(n=>`<button type="button" class="chip" data-act="yo" data-n="${esc(n)}" aria-pressed="${S.yo===n}">${esc(n)}<\/button>`).join('')}<\/div>`:''}<label class="fld">${vs.length?'O escribe tu nombre':'Tu nombre'}<input name="n" maxlength="40" autocomplete="off" value="${esc(vs.includes(S.yo)?'':S.yo)}" ${vs.length?'':'autofocus'}><\/label><div class="row"><button type="button" class="btn" data-act="close">Después<\/button><button class="btn pri grow">Listo<\/button><\/div><\/form>`,{type:'yo'})}
+
+
+function sheetAtiende(){const vs=ATIENDE.ult(),ya=!!S.yo;
+ openSheet(`<form data-form="yo" style="display:grid;gap:14px">${head('¿Quién atiende?')}<p class="sub">Tu nombre queda en cada venta. Se guarda solo en este equipo y no se vuelve a pedir; para cambiarlo, toca tus iniciales arriba a la derecha.<\/p>${vs.length?`<div class="chips" aria-label="Nombres usados en este equipo">${vs.map(n=>`<button type="button" class="chip" data-act="yo" data-n="${esc(n)}" aria-pressed="${S.yo===n}">${esc(n)}<\/button>`).join('')}<\/div>`:''}<label class="fld">${vs.length?'O escribe otro nombre':'Tu nombre'}<input name="n" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(vs.includes(S.yo)?'':S.yo||'')}" ${vs.length?'':'autofocus'}><\/label><div class="row"><button type="button" class="btn" data-act="close">${ya?'Cancelar':'Después'}<\/button><button class="btn pri grow">Listo<\/button><\/div>${ya&&window.__SB_VOLVER?`<button type="button" class="btn ghost" data-act="emiir" data-r="cuenta">${ic('user')}Mi cuenta: perfil, empresa y sucursal<\/button>`:''}<\/form>`,{type:'yo'})}
 
  
 function cliResults(q){
@@ -2333,7 +2343,7 @@ function doSell(force){
  if(cred&&!(S.cli&&S.cli.id)){sheetCliPick();toast('Para vender al crédito elige un cliente guardado.',true);return}
  const ac=cred?n0(num($('#tk-ac').value)):0;if(ac>T.t)return toast('Lo de a cuenta no puede ser mayor al total.',true);
  if(T.over.length&&!force){confirmSheet('Más de lo que hay en stock',`${esc(T.over.map(p=>p.nombre+' (hay '+Q(p.s)+' '+uL(p.unidad,p.s)+')').join(', '))}. Si el conteo está mal, luego corrígelo con un ajuste. ¿Registrar la venta igual?`,'Registrar igual','sellf');return}
- if(!S.yo){if(SB&&window.__SB_YO){sbYo().then(n=>{if(n)doSell(true);else{S.afterYo=()=>doSell(true);sheetYo()}});return}S.afterYo=()=>doSell(true);sheetYo();return}
+ if(!S.yo){S.afterYo=()=>doSell(true);sheetYo();return}
  const items=S.cart.map(c=>{const p=c.p?D.all.get(c.p):null,fx=!c.libre&&n0(c.f)>1?n0(c.f):1;const it={p:c.libre?'':c.p,n:p?p.nombre:c.n,u:fx>1?c.u:(p?p.unidad:c.u),q:r3(num(c.q)),pv:r2(num(c.pv)),pc:p&&p.pc!=null?r2(p.pc*fx):null};if(fx>1)it.f=fx;
   if(SB){const d=dPct(c);if(d>0){it.d=r2(d);it.pvn=pvNet(c)}if(c.libre){it.libre=true;it.afe=c.afe||'10'}}return it});
  const rec=S.pay==='Efectivo'?num($('#tk-rec').value):null;
@@ -2359,7 +2369,7 @@ function doSell(force){
 async function doCot(){
  const T=cartTotals();if(!T.ok||S.busy)return;
  if(needNet())return;
- if(!S.yo){if(SB&&window.__SB_YO){sbYo().then(n=>{if(n)doCot();else{S.afterYo=()=>doCot();sheetYo()}});return}S.afterYo=()=>doCot();sheetYo();return}
+ if(!S.yo){S.afterYo=()=>doCot();sheetYo();return}
  const val=Math.round(n0(num($('#tk-val').value))||S.cfg.validez||7);if(val<1||val>365)return toast('La validez va de 1 a 365 días.',true);
  const q={id:S.cot&&!S.cot.convertir?S.cot.id:uid('q'),clienteId:S.cli&&S.cli.id||'',cliente:S.cli?S.cli.nombre:'',validez:val,notas:$('#tk-notas').value.trim(),vendedor:S.yo,formaPago:SB&&$('#tk-fp')?$('#tk-fp').value.trim():'',entrega:SB&&$('#tk-ent')?$('#tk-ent').value.trim():'',
   items:S.cart.map(c=>c.libre?{p:'',n:c.n,u:c.u,q:r3(num(c.q)),pv:r2(num(c.pv))}:(n0(c.f)>1?{p:c.p,q:r3(num(c.q)),pv:r2(num(c.pv)),f:n0(c.f),u:c.u}:{p:c.p,q:r3(num(c.q)),pv:r2(num(c.pv))}))};
@@ -2502,12 +2512,12 @@ const ACT={
  logodel:()=>confirmSheet('Quitar logo','Se quitará el logo de arriba y de los documentos. Puedes subir otro cuando quieras.','Quitar logo','logodelf'),
  logodelf:async()=>{closeSheet();await run('quitarLogo',[],'ajustes','Logo quitado.')},
  catren:async a=>{const inp=$$('#aj-cats input[data-cat]')[+a.dataset.i];if(!inp)return;const from=inp.dataset.cat,to=inp.value.trim();if(!to||to===from)return;a.disabled=true;const r=await run('renombrarCategoria',[from,to],'editar',r=>`Categoría renombrada en ${r&&r.n||0} productos.`);a.disabled=false;if(r)inp.blur()},
- quien:()=>{if(SB&&window.__SB_VOLVER)window.__SB_VOLVER('cuenta');else sheetYo()},
+ quien:()=>sheetYo(),
  yo:a=>setYo(a.dataset.n),
  close:()=>closeSheet(),
  more:()=>sheetMore()
 };
-function setYo(n){n=String(n||'').trim().slice(0,40);if(!n)return;S.yo=n;LS.set('fn-yo',n);updYo();closeSheet();toast('Hola, '+n+'.');const f=S.afterYo;S.afterYo=null;if(f)f()}
+function setYo(n){n=String(n||'').trim().slice(0,40);if(!n)return;S.yo=n;if(SB&&!G)ATIENDE.set(n);else LS.set('fn-yo',n);updYo();closeSheet();toast('Hola, '+n+'.');const f=S.afterYo;S.afterYo=null;if(f)f()}
 
  
 async function uploadLogo(file){
@@ -2637,7 +2647,7 @@ document.addEventListener('click',e=>{
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#ov').hidden)closeSheet();else if($('#ticket').classList.contains('open'))ACT.cartclose()}});
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();
- if(f.dataset.form==='yo'){setYo(new FormData(f).get('n'));return}
+ if(f.dataset.form==='yo'){const n=String(new FormData(f).get('n')||'').trim();if(!n){const i=f.elements.n;if(i)i.focus();toast('Escribe tu nombre'+(f.querySelector('.chip')?' o toca uno de la lista.':'.'),true);return}setYo(n);return}
  if(f.dataset.form==='pin'){const p=String(new FormData(f).get('pin')||'').trim();if(!p)return;const b=$('button.pri',f);b.disabled=true;API('verificarPin',[p]).then(r=>{if(r&&r.ok){S.pin=p;SS.set('fn-pin',p);updLock();const res=pinRes;pinRes=null;S.sheet=null;closeSheet();if(res)res(true)}else formFail(f,'Clave incorrecta.')}).catch(err=>formFail(f,errMsg(err))).finally(()=>{if(document.contains(b))b.disabled=false});return}
  if(['clitxt','libre','pedido'].includes(f.dataset.form)){saveForm(f);return}
  if(!S.srv){toast('Sin conexión con el servidor.',true);return}
@@ -5766,13 +5776,9 @@ function gRubro(){if(!G)return;const e=EJ(),r=gRubroAct();
  gGuiaSet('Crear un producto',null,'Crear un producto','En «Stock» toca «Nuevo producto»: nombre (la marca al final), categoría, cómo se vende, precio y stock inicial.')}
 
  
- 
-function sbYo(){
- if(!window.__SB_YO)return Promise.resolve(S.yo);
- return window.__SB_YO.then(n=>{n=String(n||'').trim().slice(0,40);if(n&&n!==S.yo){S.yo=n;LS.set('fn-yo',n);updYo()}return S.yo}).catch(()=>S.yo);
-}
+
+
 function sbGenerico(){
- sbYo();
  
  const btn=(r,i,t)=>{const b=document.createElement('button');b.type='button';b.className='rl';b.dataset.act='emiir';b.dataset.r=r;b.innerHTML=ic(i)+esc(t);return b};
  const rv=$('.rail [data-go="ventas"]');if(rv&&!NOSUNAT&&!$('.rail [data-r="comprobantes"]'))rv.after(btn('comprobantes','receipt','Comprobantes'),btn('indicadores','chart','Indicadores'));
@@ -5794,10 +5800,10 @@ function sbGenerico(){
   <p>Todo queda guardado en tu cuenta de Gestor y se actualiza solo en todos los equipos cada pocos segundos. Si se va el internet, las ventas se guardan en el equipo y se envían solas al volver.<\/p>`,'Usarlo en varios equipos');
  gAyudaSet('Excel, datos y ajustes',`<p><b>Descargar Excel<\/b> (en el menú o en Reportes) baja el inventario, las ventas y el kárdex del momento, listo para abrir en Excel. Hazlo de vez en cuando como respaldo propio.<\/p>
   <p>La ganancia se calcula solo en los productos que tienen precio de compra. Cuando lo completes, las ventas anteriores también se recalculan.<\/p>
-  <p>En <a href="#ajustes">Ajustes<\/a> cambias el logo, los datos del negocio y las formas de pago. Tus datos, la contraseña y cerrar sesión están en <b>Mi cuenta<\/b> (toca tu nombre arriba a la derecha).<\/p>`);
- gGuiaSet('Clave de dueño','clave|contrasena|contraseña|pin|modo dueño|proteger|permiso|olvide','Contraseña','Entras con tu correo y tu contraseña. La contraseña se cambia en «Mi cuenta» (toca tu nombre arriba a la derecha). Si la olvidaste, en la pantalla de ingreso toca «¿Olvidaste tu contraseña?» y te llega un código al correo.');
- gGuiaSet('Vendedores','vendedor|quien vende|usuario|mi nombre|cambiar mi nombre','Tu nombre en las ventas','Cada venta queda con el nombre de la cuenta que entró. Para cambiarlo, toca tu nombre arriba a la derecha («Mi cuenta») y luego «Editar».');
- gGuiaSet('Tu cuenta y tus datos','mi cuenta|perfil|borrar cuenta|borrar mi cuenta|eliminar cuenta|cerrar sesion|salir|privacidad|mis datos|datos personales','Tu cuenta y tus datos','Toca tu nombre arriba a la derecha para abrir «Mi cuenta»: ahí ves tus datos, la empresa y la sucursal, cambias tu contraseña, cierras sesión y puedes eliminar tu cuenta. En «Ayuda y legal» lees cómo se cuidan tus datos.');
+  <p>En <a href="#ajustes">Ajustes<\/a> cambias el logo, los datos del negocio y las formas de pago. Tus datos, la contraseña y cerrar sesión están en <b>Mi cuenta<\/b>, en el menú (o tocando tus iniciales arriba a la derecha).<\/p>`);
+ gGuiaSet('Clave de dueño','clave|contrasena|contraseña|pin|modo dueño|proteger|permiso|olvide','Contraseña','Entras con tu correo y tu contraseña. La contraseña se cambia en «Mi cuenta», en el menú. Si la olvidaste, en la pantalla de ingreso toca «¿Olvidaste tu contraseña?» y te llega un código al correo.');
+ gGuiaSet('Vendedores','vendedor|quien vende|quien atiende|usuario|mi nombre|cambiar mi nombre|trabajador','Quién atiende','Cada venta queda con el nombre de quien atiende en ese equipo. La primera vez se pregunta y se guarda solo en ese celular o computadora: en otro equipo, cada uno pone el suyo. Para cambiarlo, toca tus iniciales arriba a la derecha.');
+ gGuiaSet('Tu cuenta y tus datos','mi cuenta|perfil|borrar cuenta|borrar mi cuenta|eliminar cuenta|cerrar sesion|salir|privacidad|mis datos|datos personales','Tu cuenta y tus datos','Abre «Mi cuenta» en el menú (o toca tus iniciales arriba a la derecha y luego «Mi cuenta»): ahí ves tus datos, la empresa y la sucursal, cambias tu contraseña, cierras sesión y puedes eliminar tu cuenta. En «Ayuda y legal» lees cómo se cuidan tus datos.');
 }
 
  
@@ -5806,7 +5812,8 @@ applyCfg();rebuild();
 go((location.hash||'').slice(1)||'inicio');
 setConn();
 if(S.srv){
- sync(!S.got||S.needFull).then(()=>{flush();if(!S.yo&&S.got&&!SB)sheetYo()});
+ 
+ sync(!S.got||S.needFull).then(()=>{flush();if(!S.yo&&S.got&&!S.sheet)sheetYo()});
  setInterval(()=>{if(document.visibilityState!=='hidden'){flush();sync()}},10000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){flush();sync()}});
  addEventListener('online',()=>{flush();sync()});
