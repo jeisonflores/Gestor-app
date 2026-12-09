@@ -4,9 +4,9 @@
    - Sin internet se usa la última copia guardada. Las ventas se guardan en el equipo y se envían solas al volver.
    - Los archivos con huella en el nombre (assets/…-abc123.js) no cambian nunca: se sirven desde la copia.
    - Nunca guarda nada de Supabase (datos, sesión) ni el video. */
-const VERSION = 'gestor-v4';
+const VERSION = 'gestor-v5';
 const BASICOS = ['./', './index.html', './negocio.html', './puente.js', './icon.svg', './tema/base.css', './tema/gx.js',
-  './tema/negocio.css', './tema/caja.css', './tema/cobranza.css', './media/presentacion-v4.jpg'];
+  './tema/negocio.css', './tema/caja.css', './tema/cobranza.css', './media/presentacion-v5.jpg'];
 
 self.addEventListener('install', ev => {
   ev.waitUntil(caches.open(VERSION).then(c => Promise.all(BASICOS.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
