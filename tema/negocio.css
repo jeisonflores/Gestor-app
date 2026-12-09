@@ -327,3 +327,31 @@ html { scroll-padding-top: calc(80px + var(--safe-area-inset-top, env(safe-area-
 .inv-hall .btn { justify-self: start; }
 input.inv-auto { background: var(--gx-esmeralda-fondo); }
 .inv-facts { margin-top: 0; }
+
+/* Inventario parte 2: ¿Dónde está? (zonas) y conteo físico */
+#inv-mapa:empty { display: none; }
+.inv-mapa { margin: 0 0 12px; display: grid; gap: 8px; }
+.inv-mt { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--mut, #5b6474); }
+.inv-mt svg { width: 16px; height: 16px; }
+.inv-zs { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.inv-z { font: inherit; text-align: left; cursor: pointer; display: grid; gap: 2px; padding: 10px 12px; min-height: 56px; border-radius: 12px; background: var(--sf, #fff); color: var(--ink); border: 1px solid var(--gx-linea); }
+.inv-z b { font-size: 17px; }
+.inv-z small { font-size: 12px; color: var(--mut, #5b6474); }
+.inv-z.sin { border-style: dashed; }
+.inv-z.todo { background: var(--gx-esmeralda-fondo); border-color: #a7dcc9; }
+.inv-z.on { background: var(--gx-cobalto); border-color: var(--gx-cobalto); color: #fff; }
+.inv-z.on small { color: #dfe7ff; }
+.inv-z:focus-visible { outline: 3px solid #7aa2ff; outline-offset: 2px; }
+.con-bar { height: 8px; border-radius: 99px; background: var(--gx-linea); overflow: hidden; margin: 4px 0 10px; }
+.con-bar i { display: block; height: 100%; background: var(--ok); transition: width .25s; }
+.con-l { display: grid; gap: 6px; max-height: 52vh; overflow: auto; margin: 6px 0 10px; }
+.con-i { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--gx-linea); background: var(--sf, #fff); }
+.con-i > span { display: grid; min-width: 0; }
+.con-i > span b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
+.con-i > span small { font-size: 12px; color: var(--mut, #5b6474); }
+.con-i.ok { border-color: #a7dcc9; background: var(--gx-esmeralda-fondo); }
+.con-i.fl { box-shadow: 0 0 0 3px #7aa2ff; }
+.con-i .qty { display: flex; align-items: center; gap: 4px; flex: none; }
+.con-i .qty button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--gx-linea); background: #fff; font-size: 20px; cursor: pointer; color: var(--ink); }
+.con-i .qty input { width: 70px; height: 40px; text-align: center; font-size: 17px; font-weight: 700; border-radius: 10px; border: 1px solid var(--gx-linea); }
+.ln-u .in-pr { display: inline-block; width: auto; min-width: 0; height: auto; min-height: 34px; padding: 4px 28px 4px 10px; font-size: 14px; font-weight: 600; border-radius: 10px; }
