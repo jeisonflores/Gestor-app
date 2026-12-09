@@ -49,21 +49,7 @@
   color-scheme: light;
 }
 
-/* ---------- espacio para el video o avatar de Higgsfield AI (16:9) ---------- */
-.gx-higgs {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-  align-items: stretch;
-  padding: 18px;
-  border-radius: 22px;
-  border: 1px solid var(--gx-linea);
-  background: linear-gradient(135deg, #eaf1ff, #e7f7fd);
-  box-shadow: var(--gx-sombra);
-  color: var(--gx-texto);
-  font-family: var(--gx-texto-f);
-}
+/* ---------- recuadro 16:9 del video de presentación (ingreso y registro) ---------- */
 .gx-higgs-v {
   position: relative;
   flex: 1 1 260px;
@@ -87,21 +73,6 @@
 }
 .gx-higgs-ph svg { width: 44px; height: 44px; }
 .gx-higgs-ph strong { font-size: 15px; }
-.gx-higgs-ph span { font-size: 13px; padding: 0 8px; color: var(--gx-cobalto); font-weight: 600; }
-.gx-higgs-t {
-  flex: 1 1 220px; display: flex; flex-direction: column; justify-content: center; gap: 10px;
-}
-.gx-higgs-t .gx-pill {
-  align-self: flex-start; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px;
-  background: #dbeafe; color: var(--gx-cobalto-osc);
-}
-.gx-higgs-t p {
-  margin: 0; font-family: var(--gx-titulos); font-size: clamp(19px, 2.4vw, 24px); line-height: 1.25; font-weight: 600;
-}
-.gx-higgs-t a {
-  align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px;
-  border-radius: 12px; background: var(--gx-esmeralda); color: #fff; font-weight: 700; font-size: 15px; text-decoration: none;
-}
 
 /* ---------- tarjetas 3D: inclinación suave que sigue al dedo o al mouse ---------- */
 .gx-3d {

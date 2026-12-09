@@ -1,7 +1,6 @@
 /* Gestor · piezas del tema claro 3D, compartidas por la app (index.html) y la pantalla del negocio (negocio.html).
    - GX.videoFijo(): el recuadro 16:9 con el video de presentación (media/presentacion-v5.mp4, póster presentacion-v5.jpg), en bucle,
      sin sonido y fijo (el usuario no lo puede pausar, mover, descargar ni cambiar). Sale en el ingreso y el registro.
-   - GX.higgs(...): banner del asistente en el Inicio del negocio (sin video).
    - Tarjetas 3D: las que llevan la clase gx-3d se inclinan siguiendo al mouse (en celular quedan con la
      inclinación fija y flotan suave). La caja (vender) no lleva animaciones, para cobrar rápido. */
 (function () {
@@ -45,7 +44,6 @@
     var ph = el('div', 'gx-higgs-ph');
     ph.appendChild(iconoPlay());
     ph.appendChild(el('strong', null, 'Gestor'));
-    ph.appendChild(el('span', null, 'Vende, cobra y controla tu negocio'));
     v.appendChild(ph);
     // si la imagen llegó, el recuadro de espera ya no hace falta
     var img = new Image();
@@ -100,24 +98,6 @@
     return v;
   }
 
-  // Banner del Inicio del negocio (asistente). Ya no lleva video dentro de la app, para no gastar datos ni batería:
-  // el video de presentación solo sale en el ingreso y el registro.
-  // opciones: { etiqueta, mensaje, accion: { texto, href } }
-  function higgs(op) {
-    op = op || {};
-    var caja = el('section', 'gx-higgs gx-higgs-solo');
-    var t = el('div', 'gx-higgs-t');
-    if (op.etiqueta) t.appendChild(el('span', 'gx-pill', op.etiqueta));
-    if (op.mensaje) t.appendChild(el('p', null, op.mensaje));
-    if (op.accion) {
-      var a = el('a', null, op.accion.texto);
-      a.href = op.accion.href;
-      t.appendChild(a);
-    }
-    caja.appendChild(t);
-    return caja;
-  }
-
   // ---------- inclinación 3D con el mouse ----------
   var SEL = '.gx-3d';
   var actual = null;
@@ -145,20 +125,12 @@
     document.addEventListener('pointerleave', soltar);
   }
 
-  // ---------- pantalla del negocio: Higgsfield y tarjetas 3D en «Inicio» ----------
+  // ---------- pantalla del negocio: tarjetas 3D en «Inicio» ----------
+  // (2026-12-09: se quitó la tarjeta «Asistente · Dime qué vendiste…»: parecía un anuncio. El asistente se abre
+  // desde el menú y desde el botón «Asistente» de Inicio)
   function negocio() {
     var ini = document.getElementById('v-inicio');
     if (!ini) return;
-    if (!document.getElementById('gx-higgs-neg')) {
-      var b = higgs({
-        etiqueta: 'Asistente',
-        mensaje: '«Dime qué vendiste y lo registro por ti. También te aviso qué productos reponer.»',
-        accion: { texto: 'Hablar con el asistente', href: '#asist' },
-      });
-      b.id = 'gx-higgs-neg';
-      var cab = ini.querySelector('.vh');
-      if (cab && cab.nextSibling) ini.insertBefore(b, cab.nextSibling); else ini.insertBefore(b, ini.firstChild);
-    }
     // las KPI se vuelven a dibujar en cada carga: se marcan cada vez
     var marcar = function () {
       var ks = document.querySelectorAll('#v-inicio .kpi, #v-caja .kpi, #v-reportes .kpi');
@@ -263,7 +235,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar);
   else arrancar();
 
-  window.GX = { higgs: higgs, videoFijo: videoFijo, ajustarCifras: ajustarCifras };
+  window.GX = { videoFijo: videoFijo, ajustarCifras: ajustarCifras };
   if (document.documentElement.hasAttribute('data-gx-negocio')) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', negocio);
     else negocio();
