@@ -30,3 +30,24 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; gap:
 .cob-kpi .kpi { padding: 12px; }
 .cob-kpi .kpi b { font-size: clamp(17px, 4.6vw, 26px); }
 .cob-plazo .chip .ic { margin-right: 4px; }
+
+/* campana de avisos (gas/src/47-avisos.js) */
+.top .avb { position: relative; min-width: 44px; min-height: 44px; border-radius: 999px; background: #fff; border: 1px solid var(--gx-linea, #e2e8f0); color: var(--gx-cobalto, #1d4ed8); }
+.top .avb .ic { width: 21px; height: 21px; }
+.top .avb i { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--gx-alerta, #be123c);
+  color: #fff; font: 700 11px/20px var(--gx-texto, Inter, sans-serif); font-style: normal; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.top .avb i[hidden] { display: none; }
+.av-l { display: grid; gap: 8px; margin: 4px 0 14px; }
+.av-i { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; padding: 11px 12px; border-radius: 14px; background: #fff;
+  border: 1px solid var(--gx-linea, #e2e8f0); font: inherit; color: inherit; cursor: pointer; min-height: 44px; }
+.av-i.nuevo { border-color: var(--gx-cobalto, #1d4ed8); box-shadow: 0 0 0 1px var(--gx-cobalto, #1d4ed8) inset; }
+.av-i b { display: block; font-size: 15px; }
+.av-i small { display: block; color: var(--mu, #475569); font-size: 13px; margin-top: 2px; }
+.av-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--gx-cobalto-fondo, #e8efff); color: var(--gx-cobalto, #1d4ed8); }
+.av-ic .ic { width: 18px; height: 18px; }
+.av-i.bd .av-ic { background: #fff1f2; color: var(--gx-alerta, #be123c); }
+.av-i.wa .av-ic, .av-i.or .av-ic { background: #fff7ed; color: #b45309; }
+.av-co { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--gx-esmeralda-fondo, #ecfdf5); margin-bottom: 12px; }
+.av-co small { display: block; color: var(--mu, #475569); font-size: 13px; }
+.av-coh { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+@media (max-width: 380px) { .top .avb { min-width: 40px; } }

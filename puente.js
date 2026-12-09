@@ -95,6 +95,15 @@
       return { ok: false, error: 'SERVIDOR' };
     }, function () { return { ok: false, error: 'RED' }; });
   };
+  // Resumen del día por correo: «Enviarme uno de prueba ahora» (función «avisos-correo»; el servidor revisa el rol).
+  window.__SB_AVISO_PRUEBA = function () {
+    return sb.functions.invoke('avisos-correo', { body: { prueba: true, empresa: empresa } }).then(function (r) {
+      if (r.data && typeof r.data === 'object' && !r.error) return r.data;
+      var ctx = r.error && r.error.context;
+      if (ctx && typeof ctx.json === 'function') return ctx.json().then(function (j) { return j && typeof j === 'object' ? j : { ok: false, error: 'SERVIDOR' }; }, function () { return { ok: false, error: 'SERVIDOR' }; });
+      return { ok: false, error: 'RED' };
+    }, function () { return { ok: false, error: 'RED' }; });
+  };
   // Asistente con IA y voz natural: la función del servidor «asistente» (claves cifradas del dueño, límite por día).
   // Responde como Apps Script; los errores llegan como código (IA_NO, IA_LIMITE, IA_CLAVE…) y la pantalla los explica.
   var IA = { asistente: 1, voz: 1, guardarIA: 1, probarIA: 1 };

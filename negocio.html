@@ -1298,7 +1298,7 @@ function derive(){
  D={now,all:new Map(all.map(p=>[p.id,p])),list,cats:[...new Set(list.map(p=>p.cat||'Otros'))],ventas,live,movs:S.movs,valorVenta:vv,valorCompra:vc,nSinPV:list.filter(p=>p.pv==null).length,nSinPC:list.filter(p=>p.pc==null).length,ke:null,
   deu:[...deu.values()].sort((a,b)=>b.saldo-a.saldo),ppag:[...ppag.values()].sort((a,b)=>b.saldo-a.saldo),caja:cajaState()};
  D.porCobrar=r2(D.deu.reduce((s,d)=>s+d.saldo,0));D.porPagar=r2(D.ppag.reduce((s,d)=>s+d.saldo,0));
- if(SB)cobDeu();
+ if(SB){cobDeu();avBadge()}
 }
 function agg(vs){
  const a={n:0,total:0,gan:0,costo:0,sinCosto:0,credito:0,byP:new Map(),byPay:new Map(),byCat:new Map(),byDay:new Map(),byVend:new Map(),byCli:new Map()};
@@ -2264,6 +2264,7 @@ async function saveForm(f){
   else if(kind==='banco')await guardarBanco(f,fd,fail);
   else if(kind==='entrega')await entGuardarForm(f,fd,fail);
   else if(kind==='credito')await cobGuardarForm(f,fd,fail);
+  else if(kind==='avcorreo')await avGuardarForm(f,fd,fail);
   else if(kind==='despacho')await entDesForm(f,fd,fail);
   else if(kind==='salida')await entSalForm(f,fd);
   else if(kind==='gcat'){const n=T('n');if(!n)return;const l=[...(S.cfg.gastosCats||GCATS)];if(l.some(x=>norm(x)===norm(n)))return toast('Esa categoría ya está.');l.push(n);await call('guardarAjustes',[{gastosCats:l}],'ajustes');f.reset();toast('Categoría agregada.')}
@@ -4814,6 +4815,87 @@ document.addEventListener('keydown',e=>{const t=e.target;if(!t||t.id!=='con-q'||
  const h=porCodigoX(v);if(h){conLeer(v);return}
  const k=S.conteo,m=k&&k.items.map(id=>D.all.get(id)).filter(p=>p&&match([p.nombre,p.cod,p.ubi].join(' '),v));
  if(m&&m.length===1){const el=$(`.con-c[data-id="${CSS.escape(m[0].id)}"]`);if(el){el.scrollIntoView({block:'center'});el.focus()}}else conLeer(v)},true);
+
+
+
+
+
+
+ICON.bell='<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"\/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"\/>';
+S.avCorreo=null;
+
+function avLista(){
+ if(!D||!S.got)return [];
+ const L=[],hoy=cobHoy(),now=Date.now(),add=(k,cls,i,t,s,act,id)=>L.push({k,cls,i,t,s,act,id});
+ if(D.cob){
+  const venc=D.deu.filter(d=>d.atraso>0);
+  for(const d of venc.slice(0,4))add('venc:'+d.k+':'+d.vence+':'+hoy,'bd','users',d.nombre+' · cuenta vencida',S$(d.saldo)+' · '+cobEstado(d.atraso,d.vence)[0].toLowerCase()+(d.ultRec?' · recordado '+cobHace(d.ultRec):' · sin recordar'),d.id?'cli':'cobver',d.id||'venc');
+  if(venc.length>4)add('venc+:'+venc.length+':'+hoy,'bd','users',(venc.length-4)+' cuentas vencidas más',S$(r2(venc.slice(4).reduce((s,d)=>s+d.saldo,0))),'cobver','venc');
+  for(const d of D.deu.filter(d=>d.atraso===0||d.atraso===-1))add('vence:'+d.k+':'+d.vence,'wa','cal',d.nombre+(d.atraso===0?' · vence hoy':' · vence mañana'),S$(d.saldo),d.id?'cli':'cobver',d.id||'semana');
+  for(const d of D.cob.promHoy)add('prom:'+d.k+':'+d.promesa,'or','cal',d.nombre+' prometió pagar '+(d.promesa===hoy?'hoy':'el '+cobCorta(d.promesa)),S$(d.saldo)+(d.promNota?' · '+d.promNota:''),d.id?'cli':'cobver',d.id||'deuda');
+ }
+ const ag=D.list.filter(p=>p.st==='agotado'),bj=D.list.filter(p=>p.st==='bajo');
+ if(ag.length)add('agot:'+hoy+':'+ag.length,'bd','box',ag.length+(ag.length===1?' producto agotado':' productos agotados'),ag.slice(0,3).map(p=>p.nombre).join(', ')+(ag.length>3?'…':''),'avstk','agotado');
+ if(bj.length)add('bajo:'+hoy+':'+bj.length,'wa','box',bj.length+(bj.length===1?' producto por reponer':' productos por reponer'),bj.slice(0,3).map(p=>p.nombre+' ('+Q(p.s)+')').join(', ')+(bj.length>3?'…':''),'avstk','bajo');
+ for(const q of S.cotiz.filter(q=>q.estado==='Pendiente'&&!q.vencida&&q.vence-now<2*DAY).slice(0,3))
+  add('cot:'+q.id+':'+dk(q.vence),'or','quote','Cotización '+q.numero+' vence '+(dk(q.vence)===hoy?'hoy':'pronto'),(q.cliente||'Sin cliente')+' · '+S$(q.total),'cot',q.id);
+ const ped=S.ventas.filter(v=>v.ent&&v.ent.falta&&!v.anulada&&(v.ent.tipo==='recoger'?now-v.t>3*DAY:v.ent.fecha&&v.ent.fecha<hoy));
+ if(ped.length)add('ped:'+hoy+':'+ped.length,'wa','truck',ped.length+(ped.length===1?' pedido atrasado':' pedidos atrasados'),'Por llevar con fecha pasada o por recoger hace más de 3 días','go','pedidos');
+ const cj=D.caja&&D.caja.open;if(cj&&dk(cj.t)<hoy)add('caja:'+cj.t,'bd','cash','La caja sigue abierta desde el '+fCorta(cj.t),'Ciérrala para que el día cuadre','go','caja');
+ return L;
+}
+const avVistos=()=>{const v=LS.get('av-vistos',{});return v&&typeof v==='object'?v:{}};
+function avBadge(){
+ if(!SB)return;let b=$('#avb');
+ if(!b){const me=$('#me');if(!me)return;b=document.createElement('button');b.id='avb';b.className='icbtn avb';b.dataset.act='avisos';b.setAttribute('aria-label','Avisos');b.innerHTML=ic('bell')+'<i hidden><\/i>';me.before(b)}
+ const vis=avVistos(),n=avLista().filter(x=>!vis[x.k]).length,i=b.querySelector('i');
+ i.hidden=!n;i.textContent=n>9?'9+':String(n);b.setAttribute('aria-label',n?n+(n===1?' aviso nuevo':' avisos nuevos'):'Avisos');
+}
+function sheetAvisos(refresh){
+ const L=avLista(),vis=avVistos(),now=Date.now();
+ const html=`${head('Avisos',L.length?L.length+(L.length===1?' cosa por atender':' cosas por atender'):'Todo en orden')}
+ ${L.length?`<div class="av-l">${L.map(x=>`<button class="av-i ${x.cls}${vis[x.k]?'':' nuevo'}" data-act="avir" data-a="${esc(x.act)}" data-id="${esc(x.id)}"><span class="av-ic">${ic(x.i)}<\/span><span><b>${esc(x.t)}<\/b><small>${esc(x.s)}<\/small><\/span><\/button>`).join('')}<\/div>`:empty('No hay nada pendiente. 👍')}
+ <div class="av-co" id="av-co">${avCorreoHTML()}<\/div>
+ <button class="btn ghost" data-act="resumen">${ic('wa')}Enviar el resumen del día ${S.cfg.whatsDueno?'a mi WhatsApp':'por WhatsApp'}<\/button>`;
+ if(refresh){$('#sheet').innerHTML=html}else openSheet(html,{type:'avisos'});
+ 
+ const nv={};for(const[k,t]of Object.entries(vis))if(now-n0(t)<30*DAY)nv[k]=t;for(const x of L)if(!nv[x.k])nv[x.k]=now;LS.set('av-vistos',nv);avBadge();
+ if(!S.avCorreo&&S.online!==false)API('leerAvisos',[]).then(r=>{S.avCorreo=r||null;const el=$('#av-co');if(el)el.innerHTML=avCorreoHTML()}).catch(()=>{});
+}
+function avCorreoHTML(){
+ const a=S.avCorreo;
+ if(!a)return `<b>Resumen por correo<\/b><small>${S.online===false?'Sin internet.':'Cargando…'}<\/small>`;
+ const para=a.correo||a.correoDueno||'tu correo';
+ return `<div class="av-coh"><span><b>Resumen por correo a las 8:00 p. m.<\/b><small>${a.activo?'Activado · llega a '+esc(para):'Apagado'}${a.ultimo?' · último: '+esc(cobCorta(a.ultimo)):''}<\/small><\/span>${a.puede?`<button class="btn sm${a.activo?' ghost':' pri'}" data-act="avcorreo">${a.activo?'Cambiar':'Activar'}<\/button>`:''}<\/div>${a.puede?'':'<small>Solo el dueño o el administrador puede activarlo.<\/small>'}`;
+}
+function sheetAvCorreo(){
+ const a=S.avCorreo||{};
+ openSheet(`<form data-form="avcorreo" style="display:grid;gap:14px">${head('Resumen por correo','Todos los días a las 8:00 p. m.')}
+ <p class="sub">Ventas del día, lo cobrado, cuentas vencidas y por vencer, productos por reponer y pedidos pendientes. Si un día no hay nada, no se envía.<\/p>
+ <label class="ck"><input type="checkbox" name="activo" ${a.activo?'checked':''}> Enviarme el resumen todos los días<\/label>
+ <label class="fld">Correo <small>(vacío: ${esc(a.correoDueno||'el del dueño')})<\/small><input name="correo" type="email" maxlength="80" autocomplete="email" value="${esc(a.correo||'')}" placeholder="${esc(a.correoDueno||'correo@ejemplo.com')}"><\/label>
+ <button type="button" class="btn ghost" data-act="avprueba">${ic('send')}Enviarme uno de prueba ahora<\/button>
+ ${formBtns('Guardar')}<\/form>`,{type:'form'});
+}
+async function avGuardarForm(f,fd,fail){
+ if(needNet())return;
+ const co=String(fd.get('correo')||'').trim().toLowerCase();
+ if(co&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(co))return fail('Escribe bien el correo.');
+ const r=await API('guardarAvisos',[{activo:!!fd.get('activo'),correo:co,usuario:S.yo||''}]);
+ S.avCorreo=r;sheetAvisos();toast(r.activo?'Listo: te llegará el resumen a las 8:00 p. m.':'Resumen por correo apagado.');
+}
+const AVP_ERR={LIMITE:'Ya enviaste 5 de prueba hoy. Intenta mañana.',ROL:'Solo el dueño o el administrador puede hacerlo.',SIN_CORREO:'Falta el correo: escríbelo arriba y guarda.',CORREO:'El servidor no pudo enviar el correo. Intenta más tarde.',RED:'Sin internet.',SESION:'Tu sesión terminó. Vuelve a ingresar.'};
+
+Object.assign(ACT,{
+ avisos:()=>sheetAvisos(),
+ avir:a=>{const x=a.dataset.a,id=a.dataset.id;closeSheet();
+  if(x==='cli'){if(S.clientes.has(id))sheetCliFicha(id)}else if(x==='cobver'){S.cF=id||'deuda';go('clientes')}
+  else if(x==='avstk'){S.stF=id;go('stock')}else if(x==='cot'){if(ACT.cot)ACT.cot(a)}else go(id)},
+ avcorreo:()=>sheetAvCorreo(),
+ avprueba:async a=>{if(needNet()||typeof window.__SB_AVISO_PRUEBA!=='function')return;a.disabled=true;
+  try{const r=await window.__SB_AVISO_PRUEBA();toast(r&&r.ok?'Correo de prueba enviado a '+r.correo+'.':AVP_ERR[r&&r.error]||'No se pudo enviar. Intenta otra vez.',!(r&&r.ok))}
+  finally{if(document.contains(a))a.disabled=false}},
+});
 
  
 function rAjustesB(){
