@@ -1,5 +1,5 @@
 /* Gestor · piezas del tema claro 3D, compartidas por la app (index.html) y la pantalla del negocio (negocio.html).
-   - GX.videoFijo(): el recuadro 16:9 con el video de presentación (media/presentacion-v3.mp4, póster presentacion-v3.jpg), en bucle,
+   - GX.videoFijo(): el recuadro 16:9 con el video de presentación (media/presentacion-v4.mp4, póster presentacion-v4.jpg), en bucle,
      sin sonido y fijo (el usuario no lo puede pausar, mover, descargar ni cambiar). Sale en el ingreso y el registro.
    - GX.higgs(...): banner del asistente en el Inicio del negocio (sin video).
    - Tarjetas 3D: las que llevan la clase gx-3d se inclinan siguiendo al mouse (en celular quedan con la
@@ -31,17 +31,17 @@
     return svg;
   }
 
-  // Recuadro 16:9 con el video de presentación (media/presentacion-v3.mp4), en bucle, sin sonido y fijo:
+  // Recuadro 16:9 con el video de presentación (media/presentacion-v4.mp4), en bucle, sin sonido y fijo:
   // sin controles, sin descargar, sin pantalla completa ni ventana flotante, no responde a toques y se reanuda solo.
-  // Para que no se vea «cargando»: la primera imagen del video (media/presentacion-v3.jpg, ~30 KB) sale al instante como
+  // Para que no se vea «cargando»: la primera imagen del video (media/presentacion-v4.jpg, ~30 KB) sale al instante como
   // fondo y póster; el video (540p, ~0.4 MB) se pide recién cuando el recuadro está en pantalla y aparece con un
   // fundido cuando ya está corriendo. Con «ahorro de datos» o «reducir movimiento» se queda solo la imagen.
   // alListo se llama cuando el video ya cargó.
   function videoFijo(alListo) {
-    var POSTER = './media/presentacion-v3.jpg';
+    var POSTER = './media/presentacion-v4.jpg';
     var v = el('div', 'gx-higgs-v');
     // debajo, una miniatura de 0.5 KB ya incluida aquí: el recuadro nunca se ve vacío, ni por un instante
-    v.style.backgroundImage = 'url("' + POSTER + '"), url("data:image/jpeg;base64,/9j//gAQTGF2YzYwLjMxLjEwMgD/2wBDAAgYGBwYHCEhISEhISckJygoKCcnJycoKCgrKyszMzMrKysoKCsrMDAzMzc5NzQ0MzQ5OTw8PEhIRUVUVFdnZ3z/xABoAAEBAQEBAQAAAAAAAAAAAAAEBQMCAAcBAAMBAQEAAAAAAAAAAAAAAAIBAwAEBRAAAgICAAcBAQAAAAAAAAAAAQIAEQNBUTEhExIEkUJxEQEBAQADAQAAAAAAAAAAAAAAEQExA0EC/8AAEQgAGwAwAwESAAISAAMSAP/aAAwDAQACEQMRAD8A+1WYnxnYhXCvGYM2qUSoMVjSQ/YdGV8fcCEjet7oH7ELBkqGSfXKBFTuKxArmLNXfSNtMizEyqNCIEr5bqNh6nUN+b6uSCDykfB+/wCiKR2dnjZt4cPVxqwb0anpwm9Bk9sKObZUJ4lQTHxkRp4xKhsBQeIUAxhmYLCWd9Z4xGmbi5zEYWf/2Q==")';
+    v.style.backgroundImage = 'url("' + POSTER + '"), url("data:image/jpeg;base64,/9j//gAQTGF2YzYwLjMxLjEwMgD/2wBDAAgYGBwYHCEhISEhISckJygoKCcnJycoKCgrKyszMzMrKysoKCsrMDAzMzc5NzQ0MzQ5OTw8PEhIRUVUVFdnZ3z/xABoAAEBAQEBAQAAAAAAAAAAAAAEBQMCAQcBAAMBAQEAAAAAAAAAAAAAAAIBAwAEBRAAAwABAwQDAQAAAAAAAAAAAAIBEUEEA1ExExJCcZEhEQEBAQADAQAAAAAAAAAAAAAAEQExA0EC/8AAEQgAGwAwAwESAAISAAMSAP/aAAwDAQACEQMRAD8A+1Zon1OxCuFeM5TbBRKgxWNCHuHRkfj8kS2a6a64l/RCwZKlJO3qRFTyK1kx3mbjOf4NtMi6JKo0IgavtrgaHqdQ35vq5MsvYj8Hz+4KR2dnjZt4cPVxq0cnCb0GT24Ua5ZUt61ZkeMiNOnEq3Miy9YsG0ZBYW08ojAzjJyIws//2Q==")';
     var ph = el('div', 'gx-higgs-ph');
     ph.appendChild(iconoPlay());
     ph.appendChild(el('strong', null, 'Gestor'));
@@ -86,7 +86,7 @@
     function cargar() {
       if (cargado) return;
       cargado = true;
-      video.src = './media/presentacion-v3.mp4';
+      video.src = './media/presentacion-v4.mp4';
       video.load();
       jugar();
     }
