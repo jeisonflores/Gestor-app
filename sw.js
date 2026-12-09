@@ -4,9 +4,9 @@
    - Sin internet se usa la última copia guardada. Las ventas se guardan en el equipo y se envían solas al volver.
    - Los archivos con huella en el nombre (assets/…-abc123.js) no cambian nunca: se sirven desde la copia.
    - Nunca guarda nada de Supabase (datos, sesión) ni el video. */
-const VERSION = 'gestor-v1';
+const VERSION = 'gestor-v2';
 const BASICOS = ['./', './index.html', './negocio.html', './puente.js', './icon.svg', './tema/base.css', './tema/gx.js',
-  './tema/negocio.css', './tema/caja.css', './media/higgsfield.jpg'];
+  './tema/negocio.css', './tema/caja.css', './tema/cobranza.css', './media/higgsfield.jpg'];
 
 self.addEventListener('install', ev => {
   ev.waitUntil(caches.open(VERSION).then(c => Promise.all(BASICOS.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
@@ -26,8 +26,10 @@ function guardar(req, res) {
 }
 
 // primero la red (con un tope de espera para las pantallas); si no hay, la copia
+// «no-cache»: pregunta siempre al servidor si hay versión nueva (si no, el navegador usaba su propia copia
+// hasta 10 minutos y una versión recién publicada no se veía al abrir la app).
 async function primeroRed(req, tope) {
-  const red = fetch(req).then(r => guardar(req, r));
+  const red = fetch(req.mode === 'navigate' ? req.url : req, { cache: 'no-cache' }).then(r => guardar(req, r));
   try {
     if (!tope) return await red;
     return await Promise.race([red, new Promise((_, no) => setTimeout(() => no(new Error('lento')), tope))]);

@@ -691,6 +691,7 @@ body.g-vend #v-ajustes .ajg{display:none}
 <link rel="stylesheet" href="./tema/base.css">
 <link rel="stylesheet" href="./tema/negocio.css">
 <link rel="stylesheet" href="./tema/caja.css">
+<link rel="stylesheet" href="./tema/cobranza.css">
 <script src="./tema/gx.js" defer></script>
 </head>
 <body>
@@ -1131,7 +1132,7 @@ const GTOK=()=>{try{return localStorage.getItem('g-tok')||''}catch(e){return ''}
 const LKEY=k=>NEG?k+'@'+NEG:k;
 const LS={get(k,d){try{const v=localStorage.getItem(LKEY(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(LKEY(k),JSON.stringify(v));return true}catch(e){return false}}};
 const SS={get(k){try{return sessionStorage.getItem(LKEY(k))||''}catch(e){return ''}},set(k,v){try{v?sessionStorage.setItem(LKEY(k),v):sessionStorage.removeItem(LKEY(k))}catch(e){}}};
-const FULLK=['productos','anul','clientes','provs','cotiz','entregas'],INCK=['ventas','detalle','movs','pagos','gastos','compras','caja','comp'];
+const FULLK=['productos','anul','clientes','provs','cotiz','entregas','credito'],INCK=['ventas','detalle','movs','pagos','gastos','compras','caja','comp'];
 const emptyRaw=()=>Object.fromEntries([...FULLK,...INCK].map(k=>[k,[]]));
 
  
@@ -1210,6 +1211,7 @@ function rebuild(){
   return {id,numero:String(r[1]||''),t:n0(r[2]),provId:String(r[3]||''),prov:String(r[4]||''),doc:String(r[5]||''),total:tot,credito:cred,metodo:String(r[8]||''),por:String(r[9]||''),resumen:String(r[10]||''),anulada:an,items:citems.get(id)||[],pagado:cred?r2(pg):tot,saldo:cred&&!an?Math.max(0,r2(tot-pg)):0}}).sort((a,b)=>b.t-a.t);
  S.caja=R.caja.filter(r=>r&&r[0]!=='').map(r=>({id:String(r[0]),t:n0(r[1]),tipo:String(r[2]),monto:n0(r[3]),esperado:num(r[4]),contado:num(r[5]),dif:num(r[6]),por:String(r[7]||''),nota:String(r[8]||''),ap:String(r[9]||''),res:parseJ(r[10],null)}));
  entRebuild();
+ if(SB)cobRebuild();
 }
 let syncing=null;
 function applySync(r){
@@ -1292,6 +1294,7 @@ function derive(){
  D={now,all:new Map(all.map(p=>[p.id,p])),list,cats:[...new Set(list.map(p=>p.cat||'Otros'))],ventas,live,movs:S.movs,valorVenta:vv,valorCompra:vc,nSinPV:list.filter(p=>p.pv==null).length,nSinPC:list.filter(p=>p.pc==null).length,ke:null,
   deu:[...deu.values()].sort((a,b)=>b.saldo-a.saldo),ppag:[...ppag.values()].sort((a,b)=>b.saldo-a.saldo),caja:cajaState()};
  D.porCobrar=r2(D.deu.reduce((s,d)=>s+d.saldo,0));D.porPagar=r2(D.ppag.reduce((s,d)=>s+d.saldo,0));
+ if(SB)cobDeu();
 }
 function agg(vs){
  const a={n:0,total:0,gan:0,costo:0,sinCosto:0,credito:0,byP:new Map(),byPay:new Map(),byCat:new Map(),byDay:new Map(),byVend:new Map(),byCli:new Map()};
@@ -1525,7 +1528,7 @@ function resumenDia(){
  const sinComp=vs.filter(v=>!v.comp).length;
  const L=[`*Resumen del día · ${fFecha(Date.now())}*`,`${S.cfg.nombre||NOMBRE0()}${S.cfg.sucursal?' · Sucursal '+S.cfg.sucursal:''}`,'',
   `Ventas: ${S$(A.total)} (${A.n})`,`Al contado: ${S$(contado)} · Al crédito: ${S$(A.credito)}`,`Abonos cobrados: ${S$(cob)}`,`Ganancia bruta: ${S$(A.gan)}`,`Gastos: ${S$(gas)}`,`*Utilidad del día: ${S$(r2(A.gan-gas))}*`,'',
-  cj?`Caja abierta · esperado ${S$(cj.esperado)}`:'Caja cerrada',`Cuentas por cobrar: ${S$(D.porCobrar)}`,`Debes a proveedores: ${S$(D.porPagar)}`,...(NOSUNAT?[]:[`Ventas sin boleta\/factura hoy: ${sinComp}`]),`Productos por reponer: ${nb}`];
+  cj?`Caja abierta · esperado ${S$(cj.esperado)}`:'Caja cerrada',`Cuentas por cobrar: ${S$(D.porCobrar)}`,...(SB?cobResumen():[]),`Debes a proveedores: ${S$(D.porPagar)}`,...(NOSUNAT?[]:[`Ventas sin boleta\/factura hoy: ${sinComp}`]),`Productos por reponer: ${nb}`];
  return L.join('\n');
 }
 
@@ -1627,7 +1630,7 @@ function rInicio(){
  else av.push(`<button class="aviso wa" data-act="go" data-r="caja"><span>${ic('cash')} La caja está cerrada<\/span><b>Abrir caja<\/b><\/button>`);
  const sinB=NOSUNAT?0:vh.filter(v=>!v.comp&&!v.pend).length;if(sinB)av.push(`<button class="aviso wa" data-act="vsin"><span>${ic('receipt')} ${sinB} ${sinB===1?'venta':'ventas'} de hoy ${SB?'solo con nota de venta (sin boleta ni factura)':'sin boleta\/factura anotada'}<\/span><b>Ver<\/b><\/button>`);
  const xv=S.cotiz.filter(q=>q.estado==='Pendiente'&&!q.vencida&&q.vence-Date.now()<2*DAY);if(xv.length)av.push(`<button class="aviso" data-act="go" data-r="cotiz"><span>${ic('quote')} ${xv.length} ${xv.length===1?'cotización vence':'cotizaciones vencen'} pronto<\/span><b>Ver<\/b><\/button>`);
- if(D.porCobrar>0)av.push(`<button class="aviso" data-act="qcobrar"><span>${ic('users')} Te deben ${D.deu.length} ${D.deu.length===1?'cliente':'clientes'}<\/span><b>${esc(S$(D.porCobrar))}<\/b><\/button>`);
+ if(SB)av.push(...cobAvisos());else if(D.porCobrar>0)av.push(`<button class="aviso" data-act="qcobrar"><span>${ic('users')} Te deben ${D.deu.length} ${D.deu.length===1?'cliente':'clientes'}<\/span><b>${esc(S$(D.porCobrar))}<\/b><\/button>`);
  if(D.porPagar>0)av.push(`<button class="aviso" data-act="go" data-r="provs"><span>${ic('factory')} Debes a proveedores<\/span><b>${esc(S$(D.porPagar))}<\/b><\/button>`);
  av.push(`<button class="aviso" data-act="resumen"><span>${ic('wa')} Enviar el resumen del día ${S.cfg.whatsDueno?'al WhatsApp del dueño':'por WhatsApp'}<\/span><b>Enviar<\/b><\/button>`);
  $('#i-avisos').innerHTML=av.join('');
@@ -1722,6 +1725,7 @@ function updCart(){
   const k=op.join('|');if(bl.dataset.k!==k){bl.dataset.k=k;bl.innerHTML=op.map((v,i)=>`<button type="button" class="chip" data-act="billete" data-v="${v.toFixed(2)}">${i===0?'Exacto':'S\/ '+(Number.isInteger(v)?v:v.toFixed(2))}<\/button>`).join('')}
   bl.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(rec!=null&&Math.abs(rec-Number(c.dataset.v))<0.005)))}
  if(cred){const ac=n0(num($('#tk-ac').value));$('#tk-saldo').textContent=T.t>0?(ac>T.t?'Lo de a cuenta no puede ser mayor al total.':'Queda debiendo '+S$(Math.max(0,r2(T.t-ac)))+(S.cli&&S.cli.id?'':' · elige un cliente guardado')):''}
+ if(SB)cobPlazoUI(cred&&!cot);
  const sell=$('#tk-sell');emiSync(T);const emT=!cot&&EMI&&S.emi.tipo!=='nv'?S.emi.tipo:'';
  sell.textContent=cot?(S.cot&&!S.cot.convertir?'Guardar cambios':'Guardar cotización'):(cred?'Registrar venta al crédito':'Registrar venta')+(emT?' y emitir '+(emT==='01'?'factura':'boleta'):'');
  sell.disabled=!T.ok||S.busy||!S.got||(!cot&&T.libres>0&&!SB)||(!cot&&cred&&(!(S.cli&&S.cli.id)||n0(num($('#tk-ac').value))>T.t))||(!cot&&!!emiFalta(T));
@@ -1771,7 +1775,7 @@ function vCard(v){
  const items=v.items||[],tot=v.total;
  const names=items.map(i=>{const p=S.prods.get(i.p);return Q(i.q)+' '+uL(p?p.unidad:i.u,n0(i.q))+' '+(p?p.nombre:i.n)});
  const open=!!S.open[v.id],a=agg([v]),cn=cliNom(v);
- return `<div class="vc${v.anulada?' an':''}"><button data-act="vopen" data-id="${esc(v.id)}" aria-expanded="${open}"><span class="h">${esc(hora(v.t))}<\/span><span class="d">${esc(names.join(' · '))}<small>${v.numero?esc(v.numero)+' · ':''}${esc(v.credito?'Crédito':v.metodo||'Efectivo')}${v.por?' · '+esc(v.por):''}${cn?' · '+esc(cn):''}${v.anulada?' · ANULADA':''}${v.pend?' · por enviar':''} ${v.credito&&v.saldo>0?pill('debe '+S$(v.saldo),'bd'):''} ${compPill(v)}${SB?' '+entPill(v):''}<\/small><\/span><span class="t">${esc(S$(tot))}<\/span><\/button>
+ return `<div class="vc${v.anulada?' an':''}"><button data-act="vopen" data-id="${esc(v.id)}" aria-expanded="${open}"><span class="h">${esc(hora(v.t))}<\/span><span class="d">${esc(names.join(' · '))}<small>${v.numero?esc(v.numero)+' · ':''}${esc(v.credito?'Crédito':v.metodo||'Efectivo')}${v.por?' · '+esc(v.por):''}${cn?' · '+esc(cn):''}${v.anulada?' · ANULADA':''}${v.pend?' · por enviar':''} ${v.credito&&v.saldo>0?pill('debe '+S$(v.saldo),'bd'):''}${SB?' '+cobPill(v):''} ${compPill(v)}${SB?' '+entPill(v):''}<\/small><\/span><span class="t">${esc(S$(tot))}<\/span><\/button>
  ${open?`<div class="vd"><table>${items.map(i=>{const p=S.prods.get(i.p);return `<tr><td>${esc(p?p.nombre:i.n)}<br><small class="sub">${esc(Q(i.q))} ${esc(uL(p?p.unidad:i.u,n0(i.q)))} × ${esc(S$(n0(i.pv)))}${i.d>0?' (precio '+esc(S$(n0(i.pl)))+' − '+esc(Q(i.d))+' %)':''}${!i.p?' · producto libre':''}<\/small><\/td><td class="r">${esc(S$(n0(i.q)*n0(i.pv)))}<\/td><\/tr>`}).join('')}<\/table>
  <div class="vmeta"><span>Nota <b>${esc(v.numero||'por asignar')}<\/b><\/span><span>Vendió <b>${esc(v.por||'—')}<\/b><\/span><span>Pago <b>${esc(v.credito?'Al crédito':v.metodo||'Efectivo')}<\/b><\/span>${v.recibido!=null?`<span>Recibido <b>${esc(S$(v.recibido))}<\/b><\/span>`:''}${v.credito?`<span>Pagado <b>${esc(S$(v.pagado))}<\/b><\/span><span>Saldo <b>${esc(S$(v.saldo))}<\/b><\/span>`:''}<span>Ganancia <b>${esc(S$(a.gan))}<\/b>${a.sinCosto>0?' (parcial)':''}<\/span>${v.comp?`<span>${esc(v.comp.tipo)} <b>${esc(v.comp.numero)}<\/b><\/span>`:''}${v.obs?`<span>Obs. <b>${esc(v.obs)}<\/b><\/span>`:''}${v.anulada?`<span class="st an">Anulada${v.anuladaT?' el '+esc(fCorta(v.anuladaT))+' '+esc(hora(v.anuladaT)):''}${v.anuladaPor?' por '+esc(v.anuladaPor):''}<\/span>`:''}${v.pend?'<span class="st bajo">Por enviar<\/span>':''}<\/div>
  ${SB?entBox(v):''}
@@ -1848,9 +1852,10 @@ function rClientes(){
  if(!S.got){$('#c-list').innerHTML=loading();return}
  const deuM=new Map(D.deu.filter(d=>d.id).map(d=>[d.id,d.saldo]));
  const all=[...S.clientes.values()].sort((a,b)=>(deuM.get(b.id)||0)-(deuM.get(a.id)||0)||a.nombre.localeCompare(b.nombre,'es'));
- $('#c-f').innerHTML=[['todos','Todos ('+all.length+')'],['deuda','Con deuda ('+D.deu.length+')']].map(([k,l])=>`<button class="chip" data-act="cf" data-k="${k}" aria-pressed="${S.cF===k}">${esc(l)}<\/button>`).join('');
+ $('#c-f').innerHTML=SB?cobChips(all.length):[['todos','Todos ('+all.length+')'],['deuda','Con deuda ('+D.deu.length+')']].map(([k,l])=>`<button class="chip" data-act="cf" data-k="${k}" aria-pressed="${S.cF===k}">${esc(l)}<\/button>`).join('');
  $('#c-sum').textContent=`${all.length} clientes · te deben ${S$(D.porCobrar)}`;
  const q=$('#q-cli').value;
+ if(SB){cobKpis();if(S.cF!=='todos')return cobLista(q)}
  const ls=all.filter(c=>(S.cF!=='deuda'||deuM.has(c.id))&&match(c.nombre+' '+c.numDoc+' '+c.tel,q));
  const sinFicha=S.cF==='deuda'?D.deu.filter(d=>!d.id&&match(d.nombre,q)):[];
  $('#c-list').innerHTML=(ls.length||sinFicha.length)?ls.map(c=>{const d=deuM.get(c.id);return `<button class="lrow" data-act="cli" data-id="${esc(c.id)}"><span class="t1">${esc(c.nombre)}<\/span><span class="t2">${esc([c.numDoc?c.tipoDoc+' '+c.numDoc:'',c.tel].filter(Boolean).join(' · ')||'Sin documento ni celular')}<\/span><span class="v">${d?esc(S$(d))+'<small>debe<\/small>':'<small>al día<\/small>'}<\/span><\/button>`}).join('')+sinFicha.map(d=>`<div class="lrow"><span class="t1">${esc(d.nombre)} ${pill('sin ficha')}<\/span><span class="t2">Venta al crédito sin cliente guardado. Cóbrala desde Ventas.<\/span><span class="v">${esc(S$(d.saldo))}<\/span><\/div>`).join(''):empty(all.length?'No hay clientes con este filtro.':'Aún no hay clientes guardados.','<br><button class="btn pri" data-act="newcli">Agregar cliente<\/button>');
@@ -2030,8 +2035,8 @@ function sheetCliFicha(id,refresh){const c=S.clientes.get(id);if(!c)return;
  const html=`${head(c.nombre,[c.numDoc?c.tipoDoc+' '+c.numDoc:'',c.tel].filter(Boolean).join(' · ')||'Cliente')}
  <div class="pbig"><b>${esc(S$(deu?deu.saldo:0))}<\/b><span>${deu?'debe en '+deu.ventas.length+(deu.ventas.length===1?' venta':' ventas'):'no debe nada'}<\/span><\/div>
  <dl class="facts"><div><dt>Compras<\/dt><dd>${vs.filter(v=>!v.anulada).length}<\/dd><\/div><div><dt>Total comprado<\/dt><dd>${esc(S$(tot))}<\/dd><\/div>${c.dir?`<div><dt>Dirección<\/dt><dd>${esc(c.dir)}<\/dd><\/div>`:''}${c.notas?`<div><dt>Notas<\/dt><dd>${esc(c.notas)}<\/dd><\/div>`:''}<\/dl>
- <div class="row wrap">${deu?`<button class="btn pri" data-act="abonar" data-id="${esc(deu.ventas[deu.ventas.length-1].id)}">Registrar abono<\/button>`:''}<button class="btn" data-act="cliventa" data-id="${esc(id)}">${ic('cart')}Venderle<\/button><button class="btn" data-act="clicot" data-id="${esc(id)}">${ic('quote')}Cotizarle<\/button>${c.tel?`<a class="btn" href="${esc(waLink(c.tel,saludoWA({cliente:c.nombre})+' '))}" target="_blank" rel="noopener">${ic('wa')}WhatsApp<\/a>`:''}${deu?`<a class="btn" href="${esc(waLink(c.tel,recordatorio(c,deu)))}" target="_blank" rel="noopener">${ic('send')}Recordar deuda<\/a>`:''}<button class="btn ghost" data-act="editcli" data-id="${esc(id)}">${ic('edit')}Editar<\/button><\/div>
- ${deu?`<h3>Ventas al crédito con saldo<\/h3>${deu.ventas.map(v=>`<div class="li2"><span class="nm">${esc(v.numero||'Venta')} · ${esc(fCorta(v.t))}<br><small class="sub">Total ${esc(S$(v.total))} · pagado ${esc(S$(v.pagado))}<\/small><\/span><button class="btn sm pri" data-act="abonar" data-id="${esc(v.id)}">Abonar ${esc(S$(v.saldo))}<\/button><\/div>`).join('')}`:''}
+ <div class="row wrap">${deu?`<button class="btn pri" data-act="abonar" data-id="${esc(deu.ventas[deu.ventas.length-1].id)}">Registrar abono<\/button>`:''}<button class="btn" data-act="cliventa" data-id="${esc(id)}">${ic('cart')}Venderle<\/button><button class="btn" data-act="clicot" data-id="${esc(id)}">${ic('quote')}Cotizarle<\/button>${c.tel?`<a class="btn" href="${esc(waLink(c.tel,saludoWA({cliente:c.nombre})+' '))}" target="_blank" rel="noopener">${ic('wa')}WhatsApp<\/a>`:''}${deu?(SB?cobBtn(deu,'btn ok'):`<a class="btn" href="${esc(waLink(c.tel,recordatorio(c,deu)))}" target="_blank" rel="noopener">${ic('send')}Recordar deuda<\/a>`):''}<button class="btn ghost" data-act="editcli" data-id="${esc(id)}">${ic('edit')}Editar<\/button><\/div>
+ ${deu?`<h3>Ventas al crédito con saldo<\/h3>${deu.ventas.map(v=>`<div class="li2${SB?' cob-li':''}"><span class="nm">${esc(v.numero||'Venta')} · ${esc(fCorta(v.t))}<br><small class="sub">Total ${esc(S$(v.total))} · pagado ${esc(S$(v.pagado))}<\/small>${SB?`<span class="cob-v">${cobPill(v)}${v.promesa?pill('promete pagar el '+cobCorta(v.promesa),'or'):''}<button class="btn sm ghost" data-act="cobfecha" data-id="${esc(v.id)}">${ic('cal')}Cambiar fecha<\/button><\/span>`:''}<\/span><button class="btn sm pri" data-act="abonar" data-id="${esc(v.id)}">Abonar ${esc(S$(v.saldo))}<\/button><\/div>`).join('')}`:''}
  ${abonos.length?`<h3>Últimos abonos<\/h3>${abonos.map(p=>`<div class="li2"><span class="nm">${esc(fCorta(p.t))} ${esc(hora(p.t))} · ${esc(p.metodo)}${p.nota?' · '+esc(p.nota):''}<\/span><b>${esc(S$(p.monto))}<\/b><button class="btn sm ghost" data-act="pagoanul" data-id="${esc(p.id)}" aria-label="Anular abono">${ic('x')}<\/button><\/div>`).join('')}`:''}
  <h3>Últimas compras<\/h3>${vs.length?vs.slice(0,8).map(v=>`<button class="li2" data-act="recibo" data-id="${esc(v.id)}"><span class="nm">${esc(v.numero||'Venta')} · ${esc(fCorta(v.t))}${v.anulada?' · anulada':''}<br><small class="sub">${esc((v.items||[]).length)} productos · ${esc(v.credito?'Crédito':v.metodo)}<\/small><\/span><b>${esc(S$(v.total))}<\/b><\/button>`).join(''):'<p class="sub">Todavía no le vendes.<\/p>'}`;
  if(refresh){$('#sheet').innerHTML=html;return}
@@ -2253,6 +2258,7 @@ async function saveForm(f){
   else if(kind==='cotcfg'){const v=num(fd.get('validez'));if(v==null||v<1||v>365)return fail('La validez va de 1 a 365 días.');const pc={validez:Math.round(v),igvCot:!!fd.get('igv'),condCot:T('cond')};if(SB){pc.pagoCot=T('pago')||'Contado';pc.entregaCot=T('entrega')||'Inmediato'}await call('guardarAjustes',[pc],'ajustes');delete f.dataset.dirty;toast('Guardado.')}
   else if(kind==='banco')await guardarBanco(f,fd,fail);
   else if(kind==='entrega')await entGuardarForm(f,fd,fail);
+  else if(kind==='credito')await cobGuardarForm(f,fd,fail);
   else if(kind==='despacho')await entDesForm(f,fd,fail);
   else if(kind==='salida')await entSalForm(f,fd);
   else if(kind==='gcat'){const n=T('n');if(!n)return;const l=[...(S.cfg.gastosCats||GCATS)];if(l.some(x=>norm(x)===norm(n)))return toast('Esa categoría ya está.');l.push(n);await call('guardarAjustes',[{gastosCats:l}],'ajustes');f.reset();toast('Categoría agregada.')}
@@ -2304,7 +2310,7 @@ async function saveForm(f){
  
 function addToCart(id){const p=D.all.get(id);if(!p)return;const c=S.cart.find(x=>x.p===id);if(c)c.q=r3(n0(c.q)+1);else S.cart.push({p:id,q:1,pv:p.pv,n:p.nombre,u:p.unidad});rCart();rPosGrid()}
 function setMode(m){S.mode=m==='cot'?'cot':'venta';if(S.cot)S.cot.convertir=S.mode==='venta';if(S.mode==='cot'&&S.pay==='Crédito')S.pay=payList()[0];rCart()}
-function resetCart(){S.cart=[];S.cli=null;S.cot=null;S.mode='venta';S.pay=payList()[0];S.acPay=payList()[0];for(const k of ['#tk-rec','#tk-ac','#tk-notas','#tk-val','#tk-obs','#tk-fp','#tk-ent'])if($(k))$(k).value='';delete $('#tk-notas').dataset.set;entReset();$('#ticket').classList.remove('open');document.body.classList.remove('lock');saveCart()}
+function resetCart(){S.cart=[];S.cli=null;S.cot=null;S.mode='venta';S.pay=payList()[0];S.acPay=payList()[0];for(const k of ['#tk-rec','#tk-ac','#tk-notas','#tk-val','#tk-obs','#tk-fp','#tk-ent'])if($(k))$(k).value='';delete $('#tk-notas').dataset.set;entReset();if(SB)cobReset();$('#ticket').classList.remove('open');document.body.classList.remove('lock');saveCart()}
 function doSell(force){
  if(S.mode==='cot')return doCot();
  const T=cartTotals();if(!T.ok||S.busy)return;
@@ -2321,6 +2327,8 @@ function doSell(force){
  if(rec!=null&&rec<T.t-0.004){$('#tk-rec').focus();return toast('Recibiste '+S$(rec)+' y el total es '+S$(T.t)+': falta '+S$(r2(T.t-rec))+'. Corrige lo recibido, o déjalo vacío si te pagan exacto.',true)}
  const d={id:uid('v'),t:Date.now(),items,total:T.t,metodo:S.pay,clienteId:S.cli&&S.cli.id||'',cliente:S.cli?S.cli.nombre:null,recibido:rec!=null&&rec>=T.t?r2(rec):null,vendedor:S.yo};
  if(cred&&ac>0)d.aCuenta={monto:r2(ac),metodo:S.acPay};
+ 
+ if(SB&&cred){const vz=cobVence();if(!vz)return;d.vence=vz}
  if(S.cot&&S.cot.convertir)d.cotId=S.cot.id;
  if(SB&&$('#tk-obs')&&$('#tk-obs').value.trim())d.obs=$('#tk-obs').value.trim().slice(0,300);
  
@@ -2665,7 +2673,8 @@ function setConn(){
 const GUIA=[
  ['vender|venta|cobrar|registrar venta','Vender','Toca «Vender» (o dime los productos). Toca cada producto, ajusta cantidad y precio, elige cómo paga y toca «Registrar venta». Al terminar puedes imprimir, mandar por WhatsApp o guardar en PDF.'],
  ['cotiza|proforma|presupuesto','Cotizar','En «Vender» cambia arriba a «Cotización», agrega los productos y toca «Guardar cotización». Sale con número COT y se manda por WhatsApp. Cuando el cliente acepta, ábrela en «Cotizaciones» y toca «Convertir en venta».'],
- ['credito|fiado|fiar','Vender al crédito','Elige un cliente guardado, en forma de pago toca «Crédito» y, si deja algo a cuenta, escríbelo. La deuda queda en «Cuentas por cobrar».'],
+ ['credito|fiado|fiar','Vender al crédito','Elige un cliente guardado, en forma de pago toca «Al crédito», elige hasta cuándo paga (7, 15 o 30 días u otra fecha) y, si deja algo a cuenta, escríbelo. La deuda queda en «Cuentas por cobrar», que te muestra los días de atraso.'],
+ ['recordar deuda|recordatorio|cobrar por whatsapp|avisar deuda|vencid|atrasad|fecha de pago|promesa de pago','Recordar una deuda por WhatsApp','En «Cuentas por cobrar» cada cliente muestra si su cuenta está vencida y hace cuántos días. Toca «Recordar»: se abre WhatsApp con un mensaje formal con su saldo, sus notas y cómo pagar; tú solo tocas Enviar. Con varios vencidos usa «Recordar a los vencidos, uno tras otro». En la ficha del cliente, «Cambiar fecha» cambia la fecha de pago o anota la promesa de pago.'],
  ['abono|abonar|cobrar deuda|me pago|pago parcial|pago a cuenta','Cobrar una venta al crédito','En «Cuentas por cobrar» abre al cliente, toca la venta y «Registrar abono». También me puedes decir: «Juan abonó 50 soles».'],
  ['anular|devolver|devolucion|cancelar venta|me equivoque|error en la venta','Anular o corregir una venta','Si aún no la registras, dime «eran 3, no 2» o «quita el cemento». Si ya se registró: en «Ventas» ábrela y toca «Anular» (pide la clave del dueño); el stock regresa y la vuelves a registrar bien.'],
  ['imprim|ticket|etiquetera|impresora|papel','Imprimir','Después de vender toca «Imprimir»: se adapta solo al papel (ticketera de 58 u 80 mm o una hoja A4). En el celular elige la impresora o «Guardar como PDF». También me puedes decir «imprime la última venta».'],
@@ -3947,6 +3956,191 @@ function vcInit(){
  const cb=$('#tk-cot [data-act=libre]');if(cb)cb.textContent='+ Producto libre (algo que no está en el catálogo)';
 }
 vcInit();
+
+
+
+
+
+
+
+const COB_PLAZOS=[7,15,30],COB_DEF=15;
+S.cred=new Map();S.cobPlazo=COB_DEF;S.cobFecha='';S.cobCola=null;if(SB)S.cF='deuda';
+const cobHoy=()=>dk(Date.now());
+const cobSum=(k,n)=>{const[y,m,d]=k.split('-').map(Number);return dk(new Date(y,m-1,d+n).getTime())};
+const cobDias=(a,b)=>{const p=a.split('-').map(Number),q=b.split('-').map(Number);return Math.round((Date.UTC(q[0],q[1]-1,q[2])-Date.UTC(p[0],p[1]-1,p[2]))/DAY)};
+const cobT=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getTime()};
+const cobLarga=k=>fDia(cobT(k)).replace(',','').replace(/^./,c=>c.toLowerCase());
+const cobCorta=k=>{const[y,m,d]=k.split('-');return d+'\/'+m+(y!==cobHoy().slice(0,4)?'\/'+y.slice(2):'')};
+const cobOk=k=>/^\d{4}-\d{2}-\d{2}$/.test(k||'')&&!isNaN(cobT(k));
+const cobHace=t=>{const n=cobDias(dk(t),cobHoy());return n<=0?'hoy':n===1?'ayer':'hace '+n+' días'};
+
+ 
+function cobRebuild(){
+ const m=new Map(),arr=x=>Array.isArray(x)?x:parseJ(x,[]);
+ for(const r of S.raw.credito||[]){if(!r||!r[0])continue;
+  m.set(String(r[0]),{vence:cobOk(r[1])?r[1]:'',promesa:cobOk(r[2])?r[2]:'',nota:String(r[3]||''),recs:arr(r[4]).map(n0).filter(x=>x>0),por:String(r[5]||''),act:n0(r[6])})}
+ for(const o of S.outbox){const d=o&&o.d;if(o.k!=='venta'||!d||!cobOk(d.vence)||m.has(d.id))continue;m.set(d.id,{vence:d.vence,promesa:'',nota:'',recs:[],por:d.vendedor||'',act:d.t,pend:true})}
+ S.cred=m;
+ for(const v of S.ventas){if(!v.credito)continue;const c=m.get(v.id);
+  v.vence=c&&c.vence||cobSum(dk(v.t),COB_DEF);v.venceAuto=!(c&&c.vence);
+  v.promesa=c&&c.promesa||'';v.promNota=c&&c.nota||'';v.recs=c?c.recs.slice():[]}
+}
+ 
+function cobDeu(){
+ const hoy=cobHoy(),sem=cobSum(hoy,7);let venc=0,nVenc=0,semana=0,nSem=0,hoyN=0;
+ for(const d of D.deu){
+  const vs=d.ventas.filter(v=>v.saldo>0.004);
+  d.vence=vs.reduce((a,v)=>!a||v.vence<a?v.vence:a,'')||hoy;
+  d.atraso=cobDias(d.vence,hoy);
+  d.vencido=r2(vs.filter(v=>v.vence<hoy).reduce((s,v)=>s+v.saldo,0));
+  d.ultRec=Math.max(0,...vs.flatMap(v=>v.recs||[]));
+  const pr=vs.map(v=>v.promesa).filter(Boolean).sort();d.promesa=pr.length?pr[pr.length-1]:'';
+  d.promNota=(vs.find(v=>v.promesa===d.promesa)||{}).promNota||'';
+  d.tel=(d.id&&S.clientes.get(d.id)||{}).tel||'';
+  if(d.atraso>0){venc=r2(venc+d.vencido);nVenc++}
+  else if(d.vence<=sem){semana=r2(semana+d.saldo);nSem++}
+  if(d.atraso===0)hoyN++;
+ }
+ D.deu.sort((a,b)=>b.atraso-a.atraso||b.saldo-a.saldo);
+ D.cob={venc,nVenc,semana,nSem,hoyN,promHoy:D.deu.filter(d=>d.promesa&&d.promesa<=hoy&&d.promesa>=cobSum(hoy,-3))};
+}
+ 
+function cobEstado(atraso,vence){
+ if(atraso>0)return ['Vencido hace '+atraso+(atraso===1?' día':' días'),'bd'];
+ if(atraso===0)return ['Vence hoy','wa'];
+ if(atraso===-1)return ['Vence mañana','wa'];
+ if(atraso>=-7)return ['Vence en '+(-atraso)+' días','or'];
+ return ['Vence el '+cobCorta(vence),''];
+}
+const cobPill=v=>v&&v.credito&&v.saldo>0.004&&!v.anulada&&v.vence?pill(...cobEstado(cobDias(v.vence,cobHoy()),v.vence)):'';
+
+ 
+function cobPagos(){
+ const l=payList().map(x=>/^(efectivo|tarjeta|transferencia|dep[oó]sito|cheque)/i.test(x)?x.toLowerCase():x);const txt=l.length>1?l.slice(0,-1).join(', ')+' o '+l[l.length-1]:l[0]||'efectivo';
+ const cu=cuentasCfg().slice(0,3).map(k=>`${k.banco}${k.numero?' '+k.numero:''}${k.cci&&!k.numero?' (CCI '+k.cci+')':''}${k.titular?' a nombre de '+k.titular:''}`);
+ return 'Puede pagar en '+txt+'.'+(cu.length?'\n'+cu.map(x=>'• '+x).join('\n'):'');
+}
+function cobMsg(d){
+ const nom=d.id&&S.clientes.get(d.id)?S.clientes.get(d.id).nombre:d.nombre;
+ const vs=d.ventas.filter(v=>v.saldo>0.004).sort((a,b)=>a.t-b.t);
+ const tot='*'+S$(d.saldo)+'*',vk=d.vence,L=[saludoWA({cliente:nom}),''];
+ if(d.atraso>0)L.push(`Le informamos que su saldo de ${tot} venció el *${cobLarga(vk)}* (${d.atraso===1?'hace 1 día':'hace '+d.atraso+' días'}). Le agradeceremos regularizarlo a la brevedad.`);
+ else if(d.atraso===0)L.push(`Le recordamos que *hoy vence* su saldo pendiente de ${tot}.`);
+ else L.push(`Le recordamos amablemente que tiene un saldo pendiente de ${tot}, con fecha de pago el *${cobLarga(vk)}*.`);
+ L.push('');for(const v of vs)L.push(`• ${v.numero?'Nota N° '+v.numero:'Venta'} del ${fFecha(v.t)}: ${S$(v.saldo)}`);
+ L.push('',cobPagos());
+ if(d.atraso>0)L.push('Si necesita coordinar una fecha, responda a este mensaje.');
+ L.push('Si ya realizó el pago, por favor no tome en cuenta este mensaje.','¡Gracias por su preferencia!');
+ return L.join('\n');
+}
+ 
+function cobBtn(d,cls='btn sm ok'){
+ if(!d.tel)return d.id?`<button class="${cls.replace(' ok','')} ghost" data-act="editcli" data-id="${esc(d.id)}">${ic('edit')}Falta el celular<\/button>`:'';
+ const hoy=d.ultRec&&dk(d.ultRec)===cobHoy();
+ return `<a class="${cls}${hoy?' ghost':''}" href="${esc(waLink(d.tel,cobMsg(d)))}" target="_blank" rel="noopener" data-act="cobrec" data-k="${esc(d.k)}">${ic('wa')}${hoy?'Recordado hoy':'Recordar'}<\/a>`;
+}
+function cobAnotar(d){
+ const ids=d.ventas.filter(v=>v.saldo>0.004&&!v.pend).map(v=>v.id);if(!ids.length)return;
+ const t=Date.now();for(const v of d.ventas)if(ids.includes(v.id)){const c=S.cred.get(v.id)||{vence:'',promesa:'',nota:'',recs:[],por:'',act:t};c.recs=[...(c.recs||[]),t];S.cred.set(v.id,c);v.recs=c.recs.slice()}
+ d.ultRec=t;
+ API('recordarCredito',[{ventas:ids}]).then(()=>sync()).catch(()=>{});
+}
+
+ 
+function cobPlazoUI(on){
+ const box=$('#cred');if(!box)return;let el=$('#tk-plazo');
+ if(!el){el=document.createElement('div');el.id='tk-plazo';el.className='fld cob-plazo';box.appendChild(el)}
+ el.hidden=!on;if(!on)return;
+ const v=cobVenceVal(),k=[...COB_PLAZOS.map(String),'f'].join()+'|'+S.cobPlazo+'|'+S.cobFecha+'|'+cobHoy();
+ if(el.dataset.k===k)return;el.dataset.k=k;
+ el.innerHTML=`<span>¿Hasta cuándo paga?<\/span><div class="chips" role="group" aria-label="Plazo de pago">${COB_PLAZOS.map(n=>`<button type="button" class="chip" data-act="cobplazo" data-v="${n}" aria-pressed="${S.cobPlazo===n}">${n} días<\/button>`).join('')}<button type="button" class="chip" data-act="cobplazo" data-v="f" aria-pressed="${S.cobPlazo==='f'}">${ic('cal')}Otra fecha<\/button><\/div>
+ ${S.cobPlazo==='f'?`<input type="date" id="tk-cobf" min="${esc(cobSum(cobHoy(),1))}" value="${esc(S.cobFecha)}" aria-label="Fecha de pago">`:''}
+ <small class="cob-hasta">${v?'Paga hasta el '+esc(cobLarga(v)):'Elige la fecha de pago'}<\/small>`;
+}
+const cobVenceVal=()=>S.cobPlazo==='f'?(cobOk(S.cobFecha)&&S.cobFecha>cobHoy()?S.cobFecha:''):cobSum(cobHoy(),n0(S.cobPlazo)||COB_DEF);
+function cobVence(){const v=cobVenceVal();if(!v){toast('Elige una fecha de pago después de hoy.',true);const f=$('#tk-cobf');if(f)f.focus()}return v}
+function cobReset(){S.cobPlazo=COB_DEF;S.cobFecha='';const el=$('#tk-plazo');if(el)el.dataset.k=''}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='tk-cobf'){S.cobFecha=e.target.value;cobPlazoUI(true)}});
+
+ 
+function cobChips(nCli){
+ const n={deuda:D.deu.length,venc:D.cob.nVenc,semana:D.cob.nSem,sinrec:D.deu.filter(d=>!d.ultRec).length};
+ return [['deuda','Con deuda ('+n.deuda+')'],['venc','Vencidos ('+n.venc+')'],['semana','Vencen esta semana ('+n.semana+')'],['sinrec','Sin recordar ('+n.sinrec+')'],['todos','Todos los clientes ('+nCli+')']]
+  .map(([k,l])=>`<button class="chip" data-act="cf" data-k="${k}" aria-pressed="${S.cF===k}">${esc(l)}<\/button>`).join('');
+}
+function cobKpis(){
+ let el=$('#c-kpi');if(!el){el=document.createElement('div');el.id='c-kpi';el.className='kpis cob-kpi';$('#c-list').before(el)}
+ el.hidden=!D.deu.length;if(el.hidden)return;
+ el.innerHTML=[kpi('Vencido',S$(D.cob.venc),D.cob.nVenc?D.cob.nVenc+(D.cob.nVenc===1?' cliente':' clientes'):'nadie atrasado'),kpi('Esta semana',S$(D.cob.semana),D.cob.nSem+(D.cob.nSem===1?' cliente':' clientes')),kpi('Total',S$(D.porCobrar),D.deu.length+(D.deu.length===1?' cliente':' clientes'))].join('');
+ el.children[0]&&el.children[0].classList.toggle('cob-mal',D.cob.venc>0);
+}
+function cobLista(q){
+ const hoy=cobHoy(),sem=cobSum(hoy,7);
+ const ls=D.deu.filter(d=>(S.cF==='venc'?d.atraso>0:S.cF==='semana'?d.atraso<=0&&d.vence<=sem:S.cF==='sinrec'?!d.ultRec:true)&&match(d.nombre+' '+d.tel,q));
+ const cola=D.deu.filter(d=>d.atraso>0&&d.tel&&!(d.ultRec&&dk(d.ultRec)===hoy));
+ $('#c-list').innerHTML=(ls.length?`<div class="cob-l">${ls.map(cobFila).join('')}<\/div>`:empty(D.deu.length?'Nadie con este filtro.':'Nadie te debe. 👍'))
+  +(cola.length>1&&S.cF!=='semana'?`<button class="btn ok cob-cola" data-act="cobcola">${ic('wa')}Recordar a los ${cola.length} vencidos, uno tras otro<\/button>`:'');
+}
+function cobFila(d){
+ const[e,c]=cobEstado(d.atraso,d.vence),n=d.ventas.filter(v=>v.saldo>0.004).length;
+ const sub=[n+(n===1?' nota':' notas'),d.ultRec?'recordado '+cobHace(d.ultRec):'sin recordar',d.promesa?'promete pagar el '+cobCorta(d.promesa):''].filter(Boolean).join(' · ');
+ return `<div class="cob-r${d.atraso>0?' venc':''}">${d.id?`<button class="cob-n" data-act="cli" data-id="${esc(d.id)}">`:'<div class="cob-n">'}<span class="t1">${esc(d.nombre)}${d.id?'':' '+pill('sin ficha')}<\/span><span class="t2">${esc(sub)}<\/span><b>${esc(S$(d.saldo))}<\/b>${d.id?'<\/button>':'<\/div>'}
+ <div class="cob-a">${pill(e,c)}${d.vencido>0&&d.vencido<d.saldo-0.004?`<small>vencido ${esc(S$(d.vencido))}<\/small>`:''}${d.id?cobBtn(d):'<small>Cóbrala desde Ventas<\/small>'}<\/div><\/div>`;
+}
+ 
+function sheetCobCola(refresh){
+ const c=S.cobCola;if(!c)return;
+ const d=D.deu.find(x=>x.k===c.ks[c.i]);
+ if(!d||c.i>=c.ks.length){S.cobCola=null;closeSheet();toast(c.hechos?'Listo: recordaste a '+c.hechos+(c.hechos===1?' cliente.':' clientes.'):'Listo.');return}
+ const html=`${head('Recordar a los vencidos',(c.i+1)+' de '+c.ks.length)}
+ <div class="pbig"><b>${esc(S$(d.saldo))}<\/b><span>${esc(d.nombre)} · ${esc(cobEstado(d.atraso,d.vence)[0].toLowerCase())}<\/span><\/div>
+ <div class="cob-pre">${esc(cobMsg(d)).replace(/\*([^*\n]+)\*/g,'<b>$1<\/b>')}<\/div>
+ <p class="sub">Se abre WhatsApp con el mensaje listo: toca Enviar y vuelve aquí para el siguiente.<\/p>
+ <div class="row"><button class="btn" data-act="cobsalta">Saltar<\/button>${cobBtn(d,'btn ok grow').replace('data-act="cobrec"','data-act="cobcolarec"')}<\/div>`;
+ if(refresh){$('#sheet').innerHTML=html;return}
+ openSheet(html,{type:'cobcola'});
+}
+
+ 
+function sheetCobFecha(id){
+ const v=S.ventas.find(x=>x.id===id);if(!v||!v.credito)return;
+ openSheet(`<form data-form="credito" data-id="${esc(id)}" style="display:grid;gap:14px">${head('Fecha de pago',cliNom(v)+' · '+(v.numero||'Venta')+' · debe '+S$(v.saldo))}
+ <label class="fld">Debe pagar hasta<input type="date" name="vence" required value="${esc(v.vence)}"><\/label>
+ ${v.venceAuto?`<p class="note">Esta venta no tenía fecha: se tomó el plazo general de ${COB_DEF} días.<\/p>`:''}
+ <label class="fld">Prometió pagar el <small>(opcional)<\/small><input type="date" name="promesa" value="${esc(v.promesa)}"><\/label>
+ <label class="fld">Nota <small>(opcional)<\/small><input name="nota" maxlength="200" value="${esc(v.promNota)}" placeholder="Ej.: paga el viernes con Yape"><\/label>
+ ${formBtns('Guardar')}<\/form>`,{type:'form'});
+}
+async function cobGuardarForm(f,fd,fail){
+ if(needNet())return;
+ const id=f.dataset.id,T=k=>String(fd.get(k)||'').trim(),vence=T('vence'),prom=T('promesa');
+ if(!cobOk(vence))return fail('Elige la fecha de pago.');
+ if(prom&&!cobOk(prom))return fail('Revisa la fecha de la promesa.');
+ await call('guardarCredito',[{venta:id,vence,promesa:prom,nota:T('nota'),usuario:S.yo||''}]);
+ closeSheet();toast('Fecha guardada.');
+}
+
+ 
+function cobAvisos(){
+ const av=[];if(!D.cob)return av;
+ if(D.cob.nVenc)av.push(`<button class="aviso bd" data-act="cobver" data-k="venc"><span>${ic('users')} ${D.cob.nVenc} ${D.cob.nVenc===1?'cuenta vencida':'cuentas vencidas'} por cobrar<\/span><b>${esc(S$(D.cob.venc))}<\/b><\/button>`);
+ if(D.cob.hoyN)av.push(`<button class="aviso wa" data-act="cobver" data-k="semana"><span>${ic('cal')} Hoy ${D.cob.hoyN===1?'vence 1 cuenta':'vencen '+D.cob.hoyN+' cuentas'} por cobrar<\/span><b>Ver<\/b><\/button>`);
+ for(const d of D.cob.promHoy.slice(0,2))av.push(`<button class="aviso" data-act="cli" data-id="${esc(d.id||'')}"><span>${ic('cal')} ${esc(d.nombre)} prometió pagar ${d.promesa===cobHoy()?'hoy':'el '+esc(cobCorta(d.promesa))}<\/span><b>${esc(S$(d.saldo))}<\/b><\/button>`);
+ if(D.porCobrar>0)av.push(`<button class="aviso" data-act="qcobrar"><span>${ic('users')} Cuentas por cobrar · ${D.deu.length} ${D.deu.length===1?'cliente':'clientes'}<\/span><b>${esc(S$(D.porCobrar))}<\/b><\/button>`);
+ return av;
+}
+ 
+const cobResumen=()=>D.cob&&D.cob.nVenc?[`Cuentas vencidas: ${D.cob.nVenc} · ${S$(D.cob.venc)}`]:[];
+
+Object.assign(ACT,{
+ cobplazo:a=>{const v=a.dataset.v;S.cobPlazo=v==='f'?'f':n0(v);if(v==='f'&&!S.cobFecha)S.cobFecha=cobSum(cobHoy(),COB_DEF);cobPlazoUI(true);if(v==='f'){const f=$('#tk-cobf');if(f)f.focus()}},
+ cobrec:a=>{const d=D.deu.find(x=>x.k===a.dataset.k);if(d)cobAnotar(d);setTimeout(()=>{if(S.route==='clientes')rClientes();if(S.sheet&&S.sheet.type==='cli'&&S.sheet.refresh)S.sheet.refresh()},300)},
+ cobcola:()=>{const hoy=cobHoy();const ks=D.deu.filter(d=>d.atraso>0&&d.tel&&!(d.ultRec&&dk(d.ultRec)===hoy)).map(d=>d.k);if(!ks.length)return;S.cobCola={ks,i:0,hechos:0};sheetCobCola()},
+ cobcolarec:a=>{const c=S.cobCola;if(!c)return;const d=D.deu.find(x=>x.k===a.dataset.k);if(d)cobAnotar(d);c.i++;c.hechos++;setTimeout(()=>sheetCobCola(true),400)},
+ cobsalta:()=>{const c=S.cobCola;if(!c)return;c.i++;sheetCobCola(true)},
+ cobfecha:a=>sheetCobFecha(a.dataset.id),
+ cobver:a=>{S.cF=a.dataset.k||'deuda';go('clientes')},
+});
 
 
 
