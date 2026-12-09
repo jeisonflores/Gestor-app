@@ -2881,7 +2881,9 @@ const A={log:[],hist:[],pend:null,dlg:null,cola:Promise.resolve(),rec:null,mostr
  voz:{hablar:true,uri:'',vel:0.95,genero:'hombre',nube:true,nombre:'Asistente',...(LS.get('fn-voz',{})||{})}};
 
 const iaConVoz=()=>{const ia=S.cfg.ia||{};return !ia.on&&!ia.last4&&!!ia.vozPropia&&ia.vozOn!==false};
-const iaLista=()=>!!(S.srv&&S.cfg.ia&&S.cfg.ia.listo&&(S.cfg.ia.on||iaConVoz()));
+
+const iaIncluida=()=>{const ia=S.cfg.ia||{};return !!ia.incluida&&!ia.on&&!ia.last4&&!iaConVoz()};
+const iaLista=()=>!!(S.srv&&S.cfg.ia&&S.cfg.ia.listo&&(S.cfg.ia.on||iaConVoz()||iaIncluida()));
 const usrA=()=>(S.yo||'Vendedor')+' (asistente)';
 const panelAbierto=()=>{const p=$('#asp');return !!(p&&!p.hidden)};
 function chat(who,txt,extra){A.log.push({who,txt:String(txt||''),...(extra||{})});if(A.log.length>80)A.log.splice(0,A.log.length-80);if(S.route==='asist'||panelAbierto())asLog();else if(who==='ia'&&txt&&!A.mostrador)toast(String(txt).slice(0,140))}
@@ -3522,7 +3524,7 @@ document.addEventListener('input',e=>{const d=A.dict;if(!d||e.target!==d.el||d.t
 const enTodos=(sel,f)=>{for(const k of sel){const e=$(k);if(e)f(e)}};
 function rAsistSi(){if(S.route==='asist')rAsist();if(panelAbierto())rPanel()}
 function asEstado(){const ia=S.cfg.ia||{};
- const h=A.pensando?'<span class="dotp"><\/span> Pensando…':iaLista()?pill('IA activa · '+(ia.prov==='gemini'||iaConVoz()?'Gemini':'Claude'),'ok'):ia.on&&!ia.listo?pill('Modo básico · la IA se activa en el siguiente paso','wa'):pill('Modo básico · gratis y sin internet','');
+ const h=A.pensando?'<span class="dotp"><\/span> Pensando…':iaLista()?pill('IA activa · '+(ia.prov==='gemini'||iaConVoz()||iaIncluida()?'Gemini':'Claude'),'ok'):ia.on&&!ia.listo?pill('Modo básico · la IA se activa en el siguiente paso','wa'):pill('Modo básico · gratis y sin internet','');
  enTodos(['#as-modo','#asp-modo'],e=>e.innerHTML=h)}
 function updMic(){const mic=hayMic()&&!A.micNo;
  enTodos(['#as-mic','#asp-mic'],b=>{b.classList.toggle('on',!!A.rec&&!A.mostrador&&!A.atento);b.setAttribute('aria-pressed',String(!!A.rec&&!A.mostrador&&!A.atento));b.setAttribute('aria-label',!mic?'Dictar con el teclado':A.pausa?'Seguir escuchando':'Hablar')});
@@ -4989,6 +4991,7 @@ function rAjustesB(){
  const ia=S.cfg.ia||{},prov=ia.prov==='gemini'?'Gemini (Google)':'Claude (Anthropic)';
  const estado=ia.on&&ia.listo?`<p style="font-size:15px">${pill('Activa','ok')} Con <b>${prov}<\/b> · clave •••• ${esc(ia.last4)} · hoy ${n0(ia.hoy)} de ${n0(ia.lim)} consultas.<\/p>`
   :ia.on?`<p style="font-size:15px">${pill('Clave guardada','wa')} Falta un paso: dar el permiso de Google para que el sistema se conecte a la IA. Mientras tanto funciona el modo básico.<\/p>`
+  :ia.incluida&&!ia.last4&&!ia.vozPropia?`<p style="font-size:15px">${pill('Activa · incluida y gratis','ok')} El asistente ya conversa, responde cualquier pregunta y habla con voz natural${ia.voz?'':' (la apagaste)'}, sin configurar nada. Hoy ${n0(ia.hoy)} consultas.<\/p>`
   :ia.voz?`<p style="font-size:15px">${pill('Voz natural activa','ok')} El asistente habla con la voz natural de ${ia.vozProv==='openai'?'OpenAI':'Google'}. ${ia.vozPropia?'Con esa misma clave de Google también conversa con Gemini y responde cualquier pregunta.':'Para que además converse libremente, agrega una clave de IA.'}<\/p>`
   :`<p style="font-size:15px">Ahora funciona el <b>modo básico<\/b>: gratis, sin internet, entiende pedidos como «2 fierros de media» y preguntas frecuentes. Con una clave de IA conversa libremente, entiende cualquier forma de pedir y resuelve cualquier duda.<\/p>`;
  const iaDueno=SB?(S.cfg.rol==='dueno'||S.cfg.rol==='admin'):S.cfg.principal!==false;
@@ -5051,8 +5054,9 @@ async function guardarNegNuevo(f,fd,fail){
 function sheetIA(){
  const ia=S.cfg.ia||{},g=ia.prov==='gemini';
  openSheet(`<form data-form="ia" style="display:grid;gap:12px">${head('Asistente con IA','Solo el dueño')}
+  ${ia.incluida?'<p class="note"><b>No necesitas ninguna clave:<\/b> Gestor ya trae la IA gratis (conversa, responde cualquier pregunta y habla con voz natural de hombre). Pon una clave propia solo si quieres usar otra IA o más consultas por día.<\/p>':''}
   <label class="fld">Proveedor<select name="prov"><option value="claude"${g?'':' selected'}>Claude (Anthropic) · pago por uso, menos de 1 céntimo por pedido<\/option><option value="gemini"${g?' selected':''}>Gemini (Google) · tiene uso gratis con límites<\/option><\/select><\/label>
-  <label class="fld">Clave de la IA ${ia.last4?`<small>(guardada: •••• ${esc(ia.last4)}; escribe otra solo para cambiarla)<\/small>`:''}<input name="key" type="password" autocomplete="off" placeholder="${ia.last4?'••••••••':'Pega aquí tu clave'}" spellcheck="false"><\/label>
+  <label class="fld">Clave de la IA ${ia.incluida&&!ia.last4?'<small>(opcional)<\/small>':''}${ia.last4?`<small>(guardada: •••• ${esc(ia.last4)}; escribe otra solo para cambiarla)<\/small>`:''}<input name="key" type="password" autocomplete="off" placeholder="${ia.last4?'••••••••':'Pega aquí tu clave'}" spellcheck="false"><\/label>
   <div class="fgrid"><label class="fld">Modelo <small>(opcional)<\/small><input name="model" maxlength="60" placeholder="${g?'gemini-3.1-flash-lite':'claude-haiku-5-5'}" value="${esc(ia.model||'')}" spellcheck="false"><\/label><label class="fld">Límite por día<input name="lim" inputmode="numeric" maxlength="4" value="${n0(ia.lim)||300}"><\/label><\/div>
   <label class="ck"><input type="checkbox" name="on"${ia.on||!ia.last4?' checked':''}> Usar la IA en el asistente<\/label>
   <h3 style="margin:6px 0 0">Voz natural del asistente<\/h3>
@@ -5070,7 +5074,7 @@ function sheetIA(){
   <details><summary class="sub">¿Cómo saco la clave?<\/summary><p class="note"><b>OpenAI (voz):<\/b> entra a platform.openai.com, crea tu cuenta, recarga saldo (mínimo 5 dólares) y en «API keys» crea una clave. Cada respuesta hablada cuesta alrededor de un céntimo; lo que ya dijo antes vuelve a sonar gratis.<br><b>Claude:<\/b> entra a console.anthropic.com, crea tu cuenta, recarga saldo (mínimo 5 dólares, alcanza para miles de pedidos) y en «API Keys» crea una clave.<br><b>Gemini:<\/b> entra a aistudio.google.com con tu cuenta de Google y toca «Get API key». En el uso gratis, Google puede usar lo que se le manda para mejorar sus productos.<\/p><\/details>
   <p class="note">${SB?'La clave se guarda cifrada en el servidor de Gestor y nunca se vuelve a mostrar. El límite por día evita gastos si alguien abusa.':'La clave se guarda en tu servidor de Google y nunca se muestra en las pantallas. El límite por día evita gastos si alguien abusa del link.'}<\/p>
   <p class="err" hidden><\/p>
-  <div class="row wrap">${ia.last4?'<button type="button" class="btn dan sm" data-act="iaquitar">Quitar clave<\/button>':''}${ia.voz?`<button type="button" class="btn sm" data-act="iavozprobar">${ic('vol')}Probar voz<\/button>`:''}<button type="button" class="btn sm" data-act="iaprobar"${ia.listo&&ia.last4?'':' disabled'}>Probar<\/button><span class="grow"><\/span><button type="button" class="btn" data-act="close">Cancelar<\/button><button class="btn pri">Guardar<\/button><\/div><\/form>`,{type:'ia'});
+  <div class="row wrap">${ia.last4?'<button type="button" class="btn dan sm" data-act="iaquitar">Quitar clave<\/button>':''}${ia.voz?`<button type="button" class="btn sm" data-act="iavozprobar">${ic('vol')}Probar voz<\/button>`:''}<button type="button" class="btn sm" data-act="iaprobar"${ia.listo&&(ia.last4||ia.incluida)?'':' disabled'}>Probar<\/button><span class="grow"><\/span><button type="button" class="btn" data-act="close">Cancelar<\/button><button class="btn pri">Guardar<\/button><\/div><\/form>`,{type:'ia'});
  const sel=$('#sheet [name=vozProv]'),ver=()=>$$('#sheet [data-vp]').forEach(d=>d.hidden=d.dataset.vp!==sel.value);if(sel){sel.onchange=ver;ver()}
 }
 async function guardarIAForm(f,fd,fail){
@@ -5081,7 +5085,7 @@ async function guardarIAForm(f,fd,fail){
  if(vozKeyOa&&!/^sk-[A-Za-z0-9_\-]{20,300}$/.test(vozKeyOa))return fail('La clave de OpenAI empieza con «sk-»: cópiala completa, sin espacios.');
  if(vozProv==='openai'&&fd.get('vozOn')&&!vozKeyOa&&!(S.cfg.ia||{}).vozPropiaOa)return fail('Pega tu clave de OpenAI para la voz (o elige la voz de Google).');
  const ia=S.cfg.ia||{},prov=String(fd.get('prov'))==='gemini'?'gemini':'claude';
- if(!key&&(prov!==ia.prov||!ia.last4)&&fd.get('on'))return fail('Pega la clave de '+(prov==='gemini'?'Gemini':'Claude')+' (o desmarca «Usar la IA» si solo quieres la voz).');
+ if(!key&&(prov!==ia.prov||!ia.last4)&&fd.get('on')&&!ia.incluida)return fail('Pega la clave de '+(prov==='gemini'?'Gemini':'Claude')+' (o desmarca «Usar la IA» si solo quieres la voz).');
  if(needNet())return;
  const r=await call('guardarIA',[{prov,key,model:String(fd.get('model')||'').trim(),lim:Math.round(lim),on:!!fd.get('on'),vozKey,vozNombre:String(fd.get('vozNombre')||'Orus'),vozOn:!!fd.get('vozOn'),vozProv,vozKeyOa,vozNombreOa:String(fd.get('vozNombreOa')||'echo')}],'ajustes');
  if(r&&r.ia)S.cfg.ia=r.ia;closeSheet();render();
@@ -5101,7 +5105,7 @@ Object.assign(ACT,{
  iaconf:()=>{if(!SB&&!S.cfg.hasPin){infoSheet('Primero, una clave de dueño',['Para guardar la clave de la IA hace falta una clave de dueño.','Créala en Ajustes → Clave de dueño.']);return}sheetIA()},
  iavozprobar:()=>{if(needNet())return;probarVozIA('Hola... soy tu asistente. Dime qué vendemos y lo voy armando, ¿ya?')},
  iaprobar:async()=>{if(needNet())return;try{const r=await call('probarIA',[],'ajustes');toast(r&&r.texto?r.texto:'La IA respondió.')}catch(e){if(e.code!=='cancel')toast(errMsg(e),true)}},
- iaquitar:()=>ask('¿Quitar la clave de la IA?','El asistente seguirá funcionando en modo básico.','Quitar',async()=>{const ia=S.cfg.ia||{};try{const r=await call('guardarIA',[{prov:ia.prov,quitarClave:true,on:false,lim:n0(ia.lim)||300,model:ia.model||''}],'ajustes');if(r&&r.ia)S.cfg.ia=r.ia;render();toast('Clave quitada.')}catch(e){if(e.code!=='cancel')toast(errMsg(e),true)}})
+ iaquitar:()=>ask('¿Quitar la clave de la IA?',(S.cfg.ia||{}).incluida?'El asistente seguirá con la IA incluida y gratis de Gestor.':'El asistente seguirá funcionando en modo básico.','Quitar',async()=>{const ia=S.cfg.ia||{};try{const r=await call('guardarIA',[{prov:ia.prov,quitarClave:true,on:false,lim:n0(ia.lim)||300,model:ia.model||''}],'ajustes');if(r&&r.ia)S.cfg.ia=r.ia;render();toast('Clave quitada.')}catch(e){if(e.code!=='cancel')toast(errMsg(e),true)}})
 });
 
 
