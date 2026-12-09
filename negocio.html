@@ -4653,7 +4653,7 @@ function invCodSug(f){
  ci.placeholder=pre+'-'+String(mx+1).padStart(4,'0');ci.dataset.sug=ci.placeholder}
 function invFormInit(pre){
  const f=$('#sheet form[data-form="new"],#sheet form[data-form="edit"]');if(!f||!SB)return;
- invUbiPrev(f);invCodSug(f);
+ invUbiPrev(f);invCodSug(f);if(typeof nomInit==='function')nomInit(f);
  if(pre&&pre.presNueva){const l=$('#inv-pl');l.insertAdjacentHTML('beforeend',invPresFila(pre.presNueva));const i=l.lastElementChild.querySelector('[name=pf]');if(i)setTimeout(()=>i.focus(),120)}
  if(pre&&pre.codigoBarras&&f.dataset.form==='new')invBuscar(f,cbNorm(pre.codigoBarras));
 }
@@ -5103,6 +5103,258 @@ Object.assign(ACT,{
  iaprobar:async()=>{if(needNet())return;try{const r=await call('probarIA',[],'ajustes');toast(r&&r.texto?r.texto:'La IA respondió.')}catch(e){if(e.code!=='cancel')toast(errMsg(e),true)}},
  iaquitar:()=>ask('¿Quitar la clave de la IA?','El asistente seguirá funcionando en modo básico.','Quitar',async()=>{const ia=S.cfg.ia||{};try{const r=await call('guardarIA',[{prov:ia.prov,quitarClave:true,on:false,lim:n0(ia.lim)||300,model:ia.model||''}],'ajustes');if(r&&r.ia)S.cfg.ia=r.ia;render();toast('Clave quitada.')}catch(e){if(e.code!=='cancel')toast(errMsg(e),true)}})
 });
+
+
+
+
+
+
+
+
+
+const NOM_PUL=['1\/2"','3\/4"','1"','1 1\/4"','1 1\/2"','2"'];
+const NOM_DES=['1 1\/2"','2"','3"','4"','6"'];
+const NOM_CAT=[
+ ['Gasfitería','Tubería PVC agua','Unidad','Tubo PVC agua fría {m} x 5 m {c} {b}',{m:NOM_PUL,c:['C-10','C-7.5'],b:['Pavco','Nicoll','Matusita']},'tuberia caño'],
+ ['Gasfitería','Tubería PVC desagüe','Unidad','Tubo PVC desagüe {m} x 3 m {b}',{m:NOM_DES,b:['Pavco','Nicoll','Matusita','Koplast']},'tuberia caño'],
+ ['Gasfitería','Accesorios PVC','Unidad','Codo PVC desagüe {m} x {t} {b}',{m:NOM_DES,t:['90°','45°'],b:['Pavco','Nicoll','Matusita','Koplast']},''],
+ ['Gasfitería','Accesorios PVC','Unidad','Codo PVC agua {m} x {t} {c} {b}',{m:NOM_PUL,t:['90°','45°'],c:['SP','rosca'],b:['Pavco','Nicoll','Matusita']},''],
+ ['Gasfitería','Accesorios PVC','Unidad','Tee PVC desagüe {m} {b}',{m:NOM_DES,b:['Pavco','Nicoll','Matusita','Koplast']},'te t'],
+ ['Gasfitería','Accesorios PVC','Unidad','Tee PVC agua {m} {c} {b}',{m:NOM_PUL,c:['SP','rosca'],b:['Pavco','Nicoll','Matusita']},'te t'],
+ ['Gasfitería','Accesorios PVC','Unidad','Yee PVC desagüe {m} {b}',{m:['2"','3"','4"','4" x 2"','3" x 2"'],b:['Pavco','Nicoll','Matusita']},'ye y'],
+ ['Gasfitería','Accesorios PVC','Unidad','Reducción PVC desagüe {m} {b}',{m:['4" a 2"','4" a 3"','3" a 2"','2" a 1 1\/2"'],b:['Pavco','Nicoll']},'reduccion'],
+ ['Gasfitería','Accesorios PVC','Unidad','Unión PVC agua {m} {c} {b}',{m:NOM_PUL,c:['SP','rosca','universal'],b:['Pavco','Nicoll']},'union'],
+ ['Gasfitería','Accesorios PVC','Unidad','Niple PVC agua {m} x {l}',{m:NOM_PUL,l:['2"','3"','4"','6"']},''],
+ ['Gasfitería','Accesorios PVC','Unidad','Adaptador PVC agua {m} {b}',{m:NOM_PUL,b:['Pavco','Nicoll']},'adaptador'],
+ ['Gasfitería','Accesorios PVC','Unidad','Tapón PVC {t} {m}',{t:['hembra','macho','desagüe'],m:[...NOM_PUL,'3"','4"']},'tapon'],
+ ['Gasfitería','Accesorios PVC','Unidad','Sumidero de bronce {m}',{m:['2"','3"','4"']},''],
+ ['Gasfitería','Pegamentos','Unidad','Pegamento para PVC {l} {b}',{l:['1\/64 gl','1\/32 gl','1\/16 gl','1\/4 gl'],b:['Oatey','Pavco','Nicoll']},'cola'],
+ ['Gasfitería','Pegamentos','Rollo','Cinta teflón {m} x {l} {b}',{m:['1\/2"','3\/4"'],l:['10 m','12 m','20 m'],b:['']},'teflon'],
+ ['Gasfitería','Grifería','Unidad','Llave de paso {t} {m} {b}',{t:['de bola','esférica'],m:NOM_PUL.slice(0,4),b:['Cim','Vainsa','Italgrif']},'valvula'],
+ ['Gasfitería','Grifería','Unidad','Grifo {t} {b}',{t:['para lavatorio','para lavadero','de jardín'],b:['Vainsa','Italgrif','Trébol']},'cano cañito pila'],
+ ['Gasfitería','Grifería','Unidad','Mezcladora {t} {b}',{t:['para lavatorio','para ducha','para cocina'],b:['Vainsa','Italgrif','Trébol']},''],
+ ['Gasfitería','Grifería','Unidad','Ducha {t} {b}',{t:['cromada','eléctrica'],b:['Vainsa','Lorenzetti','Italgrif']},''],
+ ['Gasfitería','Grifería','Unidad','Tubo de abasto {t} {l}',{t:['flexible','de abasto'],l:['1\/2" x 40 cm','1\/2" x 60 cm']},'manguera'],
+ ['Gasfitería','Sanitarios','Unidad','Inodoro {t} {b}',{t:['one piece','de 2 piezas'],b:['Trébol','Celima']},'wc'],
+ ['Gasfitería','Sanitarios','Unidad','Lavatorio {t} {b}',{t:['con pedestal','sin pedestal','de colgar'],b:['Trébol','Celima']},''],
+ ['Gasfitería','Tanques','Unidad','Tanque de agua {l} {b}',{l:['600 L','1100 L','2500 L'],b:['Rotoplas','Eternit']},'cisterna'],
+ ['Electricidad','Cables','Metro','Cable {t} {m} {b}',{t:['THW','NH-80','vulcanizado'],m:['14 AWG','12 AWG','10 AWG','2.5 mm²','4 mm²','6 mm²'],b:['Indeco','Celsa']},'alambre electrico'],
+ ['Electricidad','Cables','Rollo','Cable mellizo {m} x 100 m {b}',{m:['2 x 16 AWG','2 x 14 AWG','2 x 12 AWG'],b:['Indeco','Celsa']},''],
+ ['Electricidad','Interruptores y tomas','Unidad','Interruptor {t} {b}',{t:['simple','doble','triple','de conmutación'],b:['Bticino','Schneider','Ticino']},'switch'],
+ ['Electricidad','Interruptores y tomas','Unidad','Tomacorriente {t} {b}',{t:['doble','triple','con línea a tierra','universal'],b:['Bticino','Schneider']},'enchufe toma'],
+ ['Electricidad','Tableros','Unidad','Interruptor termomagnético {m} {b}',{m:['2 x 16 A','2 x 20 A','2 x 25 A','2 x 32 A','2 x 40 A'],b:['Schneider','Bticino','ABB']},'llave termica breaker'],
+ ['Electricidad','Tableros','Unidad','Interruptor diferencial {m} {b}',{m:['2 x 25 A','2 x 40 A'],b:['Schneider','ABB']},''],
+ ['Electricidad','Iluminación','Unidad','Foco LED {m} {c} {b}',{m:['9 W','12 W','15 W','18 W'],c:['luz blanca','luz cálida'],b:['Philips','Opalux','Osram']},'bombilla lampara'],
+ ['Electricidad','Iluminación','Unidad','Fluorescente LED {m} {b}',{m:['T8 18 W 1.20 m','T8 9 W 0.60 m'],b:['Philips','Opalux']},'tubo'],
+ ['Electricidad','Tubería eléctrica','Unidad','Tubo PVC eléctrico {t} {m} x 3 m',{t:['SAP','SEL'],m:['5\/8"','3\/4"','1"']},'conduit'],
+ ['Electricidad','Accesorios','Unidad','Caja de pase {t} {m}',{t:['rectangular','octogonal','cuadrada'],m:['PVC','galvanizada']},''],
+ ['Electricidad','Accesorios','Rollo','Cinta aislante {c} {b}',{c:['negra','roja','azul'],b:['3M Temflex','Steren']},'cinta electrica'],
+ ['Electricidad','Accesorios','Unidad','Extensión eléctrica {l} {b}',{l:['3 m','5 m','10 m'],b:['Indeco','Kamasa']},'alargador'],
+ ['Construcción','Fierro','Varilla','Fierro corrugado {m} x 9 m {b}',{m:['6 mm','8 mm','3\/8"','12 mm','1\/2"','5\/8"','3\/4"','1"'],b:['Aceros Arequipa','Sider Perú']},'varilla acero'],
+ ['Construcción','Cemento y morteros','Bolsa','Cemento {t} x 42.5 kg {b}',{t:['tipo I','tipo IP','tipo MS','tipo V'],b:['Sol','Andino','Inka','Pacasmayo','Quisqueya']},'bolsa'],
+ ['Construcción','Cemento y morteros','Bolsa','Pegamento para cerámico {t} x 25 kg {b}',{t:['blanco','gris','porcelanato'],b:['Chema','Celima','Perfiles']},'pega'],
+ ['Construcción','Cemento y morteros','Bolsa','Fragua {c} x 1 kg {b}',{c:['blanca','gris','beige'],b:['Chema','Celima']},'fragua'],
+ ['Construcción','Cemento y morteros','Bolsa','Yeso {t} x {l}',{t:['de construcción','cerámico'],l:['5 kg','20 kg']},''],
+ ['Construcción','Agregados','Bolsa','{t} x {l}',{t:['Arena fina','Arena gruesa','Piedra chancada 1\/2"','Hormigón'],l:['bolsa 40 kg','m³']},''],
+ ['Construcción','Ladrillos','Unidad','Ladrillo {t} {b}',{t:['King Kong 18 huecos','pandereta','de techo 15 cm','de techo 12 cm'],b:['Lark','Pirámide']},''],
+ ['Construcción','Clavos y alambres','Kg','Clavo para madera con cabeza {m}',{m:['1"','1 1\/2"','2"','2 1\/2"','3"','4"']},'clavos'],
+ ['Construcción','Clavos y alambres','Kg','Clavo de calamina {m}',{m:['2 1\/2"','3"']},'clavos'],
+ ['Construcción','Clavos y alambres','Kg','Alambre {t}',{t:['negro N.° 16','negro N.° 8','galvanizado N.° 16']},'amarre'],
+ ['Construcción','Techos','Plancha','Calamina {t} {m}',{t:['galvanizada','zincalum'],m:['0.83 x 1.80 m','0.83 x 3.60 m']},'plancha'],
+ ['Construcción','Techos','Plancha','Teja andina {c} {b}',{c:['roja','gris'],b:['Eternit']},''],
+ ['Construcción','Techos','Plancha','Policarbonato {t} {m}',{t:['alveolar','ondulado'],m:['6 mm x 2.10 x 5.80 m','0.83 x 1.80 m']},''],
+ ['Construcción','Mallas','Rollo','Malla {t} {m}',{t:['de gallinero','raschel','electrosoldada','metálica cocada'],m:['1 m x 30 m','1.20 m x 30 m']},''],
+ ['Pinturas','Látex','Galón','Pintura látex {c} {l} {b}',{c:['blanco','marfil','gris perla','amarillo','azul'],l:['1 gl','4 gl'],b:['CPP','Vencedor','Tekno','American Colors']},'pintura galon balde'],
+ ['Pinturas','Esmaltes','Galón','Esmalte sintético {c} {l} {b}',{c:['blanco','negro','rojo','verde','azul'],l:['1\/4 gl','1 gl'],b:['CPP','Vencedor','Tekno']},'esmalte galon'],
+ ['Pinturas','Anticorrosivos','Galón','Pintura anticorrosiva {c} {l} {b}',{c:['gris','rojo óxido','negro'],l:['1\/4 gl','1 gl'],b:['CPP','Vencedor','Tekno']},'anticorrosivo galon'],
+ ['Pinturas','Imprimantes','Galón','Imprimante {l} {b}',{l:['1 gl','4 gl'],b:['CPP','Vencedor','Tekno']},'base'],
+ ['Pinturas','Accesorios','Litro','Thinner {t} {l}',{t:['acrílico','estándar'],l:['1 L','1\/4 gl','1 gl']},'tiner diluyente'],
+ ['Pinturas','Accesorios','Unidad','Brocha {m} {b}',{m:['1"','2"','3"','4"'],b:['Tumi','Truper']},''],
+ ['Pinturas','Accesorios','Unidad','Rodillo {t} {m} {b}',{t:['antigota','de felpa','de esponja'],m:['6"','9"'],b:['Tumi','Truper']},''],
+ ['Pinturas','Accesorios','Unidad','Lija {t} N.° {m}',{t:['para madera','para fierro','al agua'],m:['80','100','120','150','220']},''],
+ ['Pinturas','Selladores','Unidad','Silicona {t} {c} {l} {b}',{t:['acética','neutra'],c:['transparente','blanca'],l:['280 ml','300 ml'],b:['Sika','Pegafan','Soudal']},'sellador'],
+ ['Pinturas','Impermeabilizantes','Galón','Impermeabilizante {t} {l} {b}',{t:['para techos','para muros','aditivo'],l:['1 gl','4 kg'],b:['Sika','Chema']},''],
+ ['Herramientas','Manuales','Unidad','Martillo {t} {m} {b}',{t:['de uña','de bola','de goma'],m:['16 oz','20 oz','24 oz'],b:['Stanley','Truper','Bellota']},''],
+ ['Herramientas','Manuales','Unidad','Destornillador {t} {m} {b}',{t:['plano','estrella'],m:['1\/8 x 4"','1\/4 x 6"','5\/16 x 8"'],b:['Stanley','Truper']},'desarmador'],
+ ['Herramientas','Manuales','Unidad','Alicate {t} {m} {b}',{t:['universal','de corte','de punta','de presión'],m:['6"','8"','10"'],b:['Stanley','Truper','Bahco']},''],
+ ['Herramientas','Manuales','Unidad','Llave {t} {m} {b}',{t:['francesa','stilson','mixta'],m:['8"','10"','12"','14"','18"'],b:['Stanley','Truper','Bahco']},'llave de tubo'],
+ ['Herramientas','Manuales','Unidad','Wincha {l} {b}',{l:['3 m','5 m','8 m'],b:['Stanley','Truper']},'cinta metrica huincha flexometro'],
+ ['Herramientas','Manuales','Unidad','Nivel de burbuja {m} {b}',{m:['12"','24"','36"'],b:['Stanley','Truper']},''],
+ ['Herramientas','Manuales','Unidad','Serrucho {t} {m} {b}',{t:['para madera','costilla'],m:['18"','20"','22"'],b:['Stanley','Truper','Bellota']},''],
+ ['Herramientas','Manuales','Unidad','Arco de sierra {m} {b}',{m:['12"'],b:['Stanley','Truper']},''],
+ ['Herramientas','Manuales','Unidad','Hoja de sierra {t} {m} {b}',{t:['bimetálica','acero'],m:['12" 18 dientes','12" 24 dientes'],b:['Bahco','Stanley']},''],
+ ['Herramientas','Construcción','Unidad','Pala {t} {b}',{t:['cuchara','recta','de punta'],b:['Truper','Bellota','Herragro']},'lampa'],
+ ['Herramientas','Construcción','Unidad','Pico {t} {b}',{t:['con mango','sin mango'],b:['Truper','Bellota']},''],
+ ['Herramientas','Construcción','Unidad','Carretilla {t} {b}',{t:['buggy 5 p3','llanta neumática'],b:['Truper','Kamasa']},''],
+ ['Herramientas','Construcción','Unidad','Badilejo {m} {b}',{m:['7"','8"','10"'],b:['Truper','Bellota']},'paleta'],
+ ['Herramientas','Eléctricas','Unidad','Taladro percutor {m} {b}',{m:['1\/2" 550 W','1\/2" 750 W'],b:['Bosch','Dewalt','Makita','Truper']},'taladro'],
+ ['Herramientas','Eléctricas','Unidad','Amoladora {m} {b}',{m:['4 1\/2" 750 W','7" 2200 W'],b:['Bosch','Dewalt','Makita']},'esmeril'],
+ ['Herramientas','Accesorios','Unidad','Broca {t} {m} {b}',{t:['para concreto','para fierro','para madera'],m:['1\/4"','5\/16"','3\/8"','1\/2"','6 mm','8 mm','10 mm'],b:['Bosch','Truper']},''],
+ ['Herramientas','Accesorios','Unidad','Disco de corte {t} {m} {b}',{t:['para fierro','para concreto','diamantado'],m:['4 1\/2"','7"'],b:['Bosch','Norton','Truper']},''],
+ ['Fijaciones','Tornillos','Unidad','Tornillo {t} {m}',{t:['autorroscante','para madera','drywall','autoperforante'],m:['6 x 1"','8 x 1 1\/2"','8 x 2"','10 x 3"']},'tornillos'],
+ ['Fijaciones','Tarugos','Unidad','Tarugo {t} {m}',{t:['plástico','de expansión'],m:['1\/4"','5\/16"','3\/8"','6 mm','8 mm']},'taco'],
+ ['Fijaciones','Pernos','Unidad','Perno {t} {m}',{t:['hexagonal','coche','de anclaje'],m:['1\/4 x 2"','3\/8 x 2"','1\/2 x 3"']},''],
+ ['Ferretería','Cerrajería','Unidad','Candado {t} {m} {b}',{t:['de bronce','de acero','laminado'],m:['30 mm','40 mm','50 mm'],b:['Forte','Yale','Cantol']},''],
+ ['Ferretería','Cerrajería','Unidad','Cerradura {t} {b}',{t:['de sobreponer','de embutir','de perilla'],b:['Forte','Yale','Cantol']},'chapa'],
+ ['Ferretería','Bisagras','Unidad','Bisagra {t} {m}',{t:['capuchina','tipo libro','vaivén'],m:['3"','3 1\/2"','4"']},''],
+ ['Ferretería','Sogas y drizas','Metro','Soga {t} {m}',{t:['nylon','polipropileno'],m:['1\/4"','3\/8"','1\/2"','5\/8"']},'cuerda'],
+ ['Ferretería','Seguridad','Par','Guantes {t} {m}',{t:['de cuero','de jebe','de hilo'],m:['talla M','talla L']},''],
+ ['Ferretería','Seguridad','Unidad','Casco de seguridad {c}',{c:['blanco','amarillo','azul']},''],
+];
+
+ 
+const nomFon=w=>w.replace(/h/g,'').replace(/v/g,'b').replace(/[zs]/g,'c').replace(/ll/g,'y').replace(/qu/g,'k').replace(/c(?=[ou]|$)/g,'k').replace(/(.)\1+/g,'$1');
+const NOM_STOP=new Set(['de','del','la','el','los','las','para','con','x','y','a','en','por']);
+function nomToks(s){
+ const t=norm(s).replace(/(\d)\s*"/g,'$1"').replace(/(\d)\s*(mm|cm|kg|ml|gl|w|a|m|l)\b/g,'$1$2').replace(/[^a-z0-9\x2f"°.²³ñ-]+/g,' ').trim();
+ const out=[];for(const w of t.split(' ')){if(!w||NOM_STOP.has(w))continue;out.push(w.replace(/"$/,'').replace(/°$/,''))}
+ for(let i=0;i+1<out.length;i++)if(/^\d+$/.test(out[i])&&/^\d+\x2f\d+$/.test(out[i+1])){out.splice(i,2,out[i]+' '+out[i+1])}
+ return out}
+function nomDist(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;
+ const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1),i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]?d[i-2][j-2]+1:99):j}
+ return d[a.length][b.length]}
+ 
+function nomPar(q,w){
+ if(q===w)return 3;if(/\d/.test(q)||/\d/.test(w)){const u=x=>x.replace(/[a-z²³]+$/,'');return /\d/.test(q)&&u(q)===u(w)&&u(q)?2.8:0}
+ if(q.length>=3&&w.startsWith(q))return 2.6;
+ const gq=q.replace(/[ao]s?$/,''),gw=w.replace(/[ao]s?$/,'');if(gq.length>=4&&gq===gw)return 2.8;
+ const fq=nomFon(q),fw=nomFon(w);if(fq===fw)return 2.6;if(fq.length>=3&&fw.startsWith(fq))return 2.4;
+ const mx=q.length>=7?2:q.length>=4?1:0;if(mx&&nomDist(fq,fw,mx)<=mx)return 2;
+ return 0}
+let NOM_IDX=null;
+function nomIdx(){if(NOM_IDX)return NOM_IDX;
+ NOM_IDX=NOM_CAT.map(([fam,cat,u,pat,dims,alias],i)=>{
+  const fijo=nomToks(pat.replace(/\{\w\}/g,' ')+' '+alias);
+  const ds={};for(const k of Object.keys(dims))ds[k]=dims[k].map(v=>({v,t:nomToks(v)}));
+  return {i,fam,cat,u,pat,fijo,ds}});
+ return NOM_IDX}
+
+ 
+const nomArma=(x,val)=>x.pat.replace(/\{(\w)\}/g,(_,k)=>val[k]!=null?val[k]:'').replace(/\s+/g,' ').trim();
+function nomMarca(x,val){return val.b||''}
+
+ 
+function nomBuscar(q,max){
+ const qt=nomToks(q);if(!qt.length||norm(q).length<3)return [];
+ const res=[];
+ for(const x of nomIdx()){
+  let sc=0,falla=0;const fij={},dimsUsadas=new Set();
+  for(const t of qt){
+   let best=0,bk=null,bv=null;
+   for(const w of x.fijo){const s=nomPar(t,w);if(s>best){best=s;bk=null}}
+   for(const k of Object.keys(x.ds)){if(dimsUsadas.has(k)&&fij[k])continue;
+    for(const o of x.ds[k])for(const w of o.t){const s=t===w?3.2:nomPar(t,w)*(/\d/.test(t)?1:0.95);if(s>best){best=s;bk=k;bv=o.v}}}
+   if(best<=0){falla++;continue}
+   sc+=best;if(bk){if(!fij[bk]||best>=3)fij[bk]=bv;dimsUsadas.add(bk)}
+  }
+  if(!sc)continue;
+  const nq=qt.length;if(falla>(nq>=4?1:0))continue;
+  if(qt.some(t=>/\d/.test(t))&&!Object.keys(fij).some(k=>k!=='b'))continue;
+  if(!x.fijo.some(w=>qt.some(t=>nomPar(t,w)>=2)))continue;
+  const base=sc/nq-falla*0.8;
+   
+  const ks=Object.keys(x.ds);
+  const opciones=k=>fij[k]!=null?[fij[k]]:k==='b'?[...x.ds.b.map(o=>o.v)].slice(0,3):x.ds[k].map(o=>o.v);
+  let combos=[{}];
+  for(const k of ks){const os=opciones(k),n=[];for(const c of combos)for(const v of os.slice(0,k==='b'?3:6))n.push({...c,[k]:v});combos=n.slice(0,24)}
+  combos.forEach((val,j)=>res.push({n:nomArma(x,val),fam:x.fam,cat:x.cat,u:x.u,marca:val.b||'',x,val,sc:base-j*0.01}));
+ }
+ res.sort((a,b)=>b.sc-a.sc);
+ const tope=res.length?res[0].sc-1.2:0;
+ const vis=new Set(),out=[];for(const r of res){const k=norm(r.n);if(vis.has(k)||r.sc<tope)continue;vis.add(k);out.push(r);if(out.length>=(max||5))break}
+ return out}
+ 
+function nomPropios(q,max){
+ const qt=nomToks(q);if(!qt.length||norm(q).length<3)return [];
+ const out=[];
+ for(const p of D.list){const pt=nomToks([p.nombre,p.marca].join(' '));let sc=0,falla=0;
+  for(const t of qt){let b=0;for(const w of pt){const s=/\d/.test(t)?(t===w?3:0):nomPar(t,w);if(s>b)b=s}if(b)sc+=b;else falla++}
+  const pri=pt.some(w=>nomPar(qt[0],w)>=2);
+  if(sc&&pri&&falla<=(qt.length>=4?1:0))out.push({p,sc:sc/qt.length-falla})}
+ return out.sort((a,b)=>b.sc-a.sc).slice(0,max||2).map(x=>x.p)}
+
+ 
+const NOM={q:'',items:[],act:-1,ia:null,iaQ:'',iaCarga:false,antes:null,elegido:null,t:0};
+function nomCaja(f){let b=f.querySelector('#nom-sug');
+ if(!b){const i=f.querySelector('[name=nombre]');if(!i)return null;
+  i.setAttribute('autocomplete','off');i.setAttribute('role','combobox');i.setAttribute('aria-autocomplete','list');i.setAttribute('aria-controls','nom-sug');i.setAttribute('aria-expanded','false');
+  i.closest('label').insertAdjacentHTML('afterend','<div id="nom-sug" class="nom-sug full" role="listbox" aria-label="Sugerencias de nombre" hidden><\/div><div id="nom-var" class="nom-var full" hidden><\/div>');
+  b=f.querySelector('#nom-sug')}
+ return b}
+function nomPintar(f){
+ const b=nomCaja(f);if(!b)return;const i=f.querySelector('[name=nombre]'),q=i.value.trim();
+ if(q.length<3||!NOM.abierto){b.hidden=true;i.setAttribute('aria-expanded','false');return}
+ const cat=nomBuscar(q,4),prop=nomPropios(q,2).filter(p=>p.id!==f.dataset.id);
+ const ia=NOM.iaQ===q&&NOM.ia?NOM.ia:[];
+ const iaOk=typeof iaLista==='function'&&iaLista()&&S.online!==false;
+ NOM.items=[...cat.map(r=>({k:'cat',r})),...ia.map(r=>({k:'ia',r})),...prop.map(p=>({k:'prop',p})),{k:'yo',q}];
+ if(NOM.act>=NOM.items.length)NOM.act=NOM.items.length-1;
+ let h='',n=0;const opt=(it,html,cls)=>`<button type="button" role="option" id="nom-o${n}" class="nom-o${cls?' '+cls:''}${NOM.act===n?' on':''}" aria-selected="${NOM.act===n}" data-act="nomelegir" data-i="${n++}">${html}<\/button>`;
+ if(cat.length)h+=`<div class="nom-h">¿Quisiste decir?<\/div>`+cat.map(r=>opt(r,`<b>${esc(r.n)}<\/b><small>${esc(r.fam+' › '+r.cat+' · '+r.u)}<\/small>`)).join('');
+ if(ia.length)h+=`<div class="nom-h ia">${ic('bot')}Ideas de la IA<\/div>`+ia.map(r=>opt(r,`<b>${esc(r.n)}<\/b><small>${esc([r.fam&&r.cat?r.fam+' › '+r.cat:r.cat||r.fam,r.u].filter(Boolean).join(' · '))}<\/small>`,'ia')).join('');
+ else if(iaOk&&q.length>=4)h+=NOM.iaCarga&&NOM.iaQ===q?`<div class="nom-h ia">${ic('bot')}Pidiendo ideas a la IA…<\/div>`:`<button type="button" class="nom-ia" data-act="nomia">${ic('bot')}<span>${cat.length?'Más ideas con la IA':'Pedir ideas a la IA'}<\/span><\/button>`;
+ if(prop.length)h+=`<div class="nom-h">Ya lo tienes<\/div>`+prop.map(p=>opt(p,`<span><b>${esc(p.nombre)}<\/b><small>en tu inventario · ${esc(Q(p.s))} ${esc(uL(p.unidad,p.s))}${p.ubi?' · '+esc(p.ubi):''}<\/small><\/span><em>Abrir<\/em>`,'prop')).join('');
+ h+=opt(null,`${ic('edit')}<span>Usar lo que escribí: <b>«${esc(q)}»<\/b><\/span>`,'yo');
+ b.innerHTML=h;b.hidden=false;i.setAttribute('aria-expanded','true');
+ if(NOM.act>=0)i.setAttribute('aria-activedescendant','nom-o'+NOM.act);else i.removeAttribute('aria-activedescendant');
+ if(!cat.length&&iaOk&&q.length>=8&&NOM.iaQ!==q&&!NOM.iaCarga){clearTimeout(NOM.t);NOM.t=setTimeout(()=>{const f2=nomForm();if(f2&&f2.querySelector('[name=nombre]').value.trim()===q&&!nomBuscar(q,1).length)nomIA(f2)},900)}
+}
+const nomForm=()=>$('#sheet form[data-form="new"]');
+function nomCerrar(f){NOM.abierto=false;NOM.act=-1;const b=f&&f.querySelector('#nom-sug');if(b)b.hidden=true;const i=f&&f.querySelector('[name=nombre]');if(i){i.setAttribute('aria-expanded','false');i.removeAttribute('aria-activedescendant')}}
+function nomPoner(f,k,v,marcar){const e=f.querySelector(`[name=${k}]`);if(!e||v==null||v==='')return;
+ if(e.tagName==='SELECT'){if(![...e.options].some(o=>o.value===v))return;e.value=v}else e.value=v;
+ if(marcar){e.classList.add('nom-lleno');setTimeout(()=>e.classList.remove('nom-lleno'),2400)}
+ e.dispatchEvent(new Event('input',{bubbles:true}))}
+function nomElegir(f,idx){
+ const it=NOM.items[idx];if(!it)return;const i=f.querySelector('[name=nombre]');
+ if(it.k==='yo'){nomCerrar(f);NOM.elegido=null;nomVariantes(f);return}
+ if(it.k==='prop'){nomCerrar(f);closeSheet();setTimeout(()=>{if(typeof sheetProd==='function')sheetProd(it.p.id)},60);return}
+ const r=it.r;NOM.antes=i.value;i.value=r.n;
+ nomPoner(f,'cat',r.cat,true);nomPoner(f,'fam',r.fam,true);nomPoner(f,'marca',r.marca,true);nomPoner(f,'unidad',r.u,true);
+ NOM.elegido=it.k==='cat'?{x:r.x,val:{...r.val}}:null;
+ nomCerrar(f);nomVariantes(f,true);
+ const pc=f.querySelector('[name=pc]')||f.querySelector('[name=pv]');if(pc&&innerWidth>=900)setTimeout(()=>pc.focus(),60)}
+ 
+const NOM_DIM={m:'Medida',t:'Tipo',c:'Clase o color',l:'Largo o contenido',b:'Marca'};
+function nomVariantes(f,corr){
+ const v=f.querySelector('#nom-var');if(!v)return;const e=NOM.elegido;
+ if(!e&&!corr){v.hidden=true;v.innerHTML='';return}
+ let h=NOM.antes!=null&&corr!==false?`<p class="nom-ok">${ic('check')}<span>Corregido.<\/span><button type="button" class="lnk" data-act="nomdeshacer">Deshacer<\/button><\/p>`:'';
+ if(e)for(const k of Object.keys(e.x.ds)){const os=e.x.ds[k].map(o=>o.v).filter(Boolean);if(os.length<2)continue;
+  h+=`<div class="nom-d"><span>${NOM_DIM[k]||k}<\/span><div class="nom-ch">${os.map(o=>`<button type="button" class="chip" data-act="nomvar" data-k="${k}" data-v="${esc(o)}" aria-pressed="${e.val[k]===o}">${esc(o)}<\/button>`).join('')}<\/div><\/div>`}
+ v.innerHTML=h;v.hidden=!h}
+
+ 
+async function nomIA(f){
+ const i=f.querySelector('[name=nombre]'),q=i.value.trim();if(q.length<3||NOM.iaCarga)return;
+ NOM.iaCarga=true;NOM.iaQ=q;NOM.ia=null;NOM.abierto=true;nomPintar(f);
+ try{const r=await API('nombresIA',[{q,negocio:S.cfg.nombre||'',rubro:S.cfg.rubro||'',ejemplos:D.list.slice(0,12).map(p=>p.nombre)}]);
+  NOM.ia=(r&&Array.isArray(r.items)?r.items:[]).filter(x=>x&&x.n).slice(0,4).map(x=>({n:String(x.n).slice(0,90),fam:String(x.fam||'').slice(0,40),cat:String(x.cat||'').slice(0,40),marca:String(x.marca||'').slice(0,40),u:UNITS.includes(x.u)?x.u:''}));
+  if(S.cfg.ia&&r&&r.uso)S.cfg.ia.hoy=r.uso}
+ catch(e){NOM.ia=[];const m=String(e&&e.message||e&&e.code||'');toast(/IA_LIMITE/.test(m)?'La IA llegó a su límite de hoy.':/IA_(CLAVE|SALDO)/.test(m)?'La IA no está disponible: revisa su clave en Ajustes.':'No se pudo pedir ideas a la IA. Elige una sugerencia o escribe el nombre.',true)}
+ finally{NOM.iaCarga=false;const f2=nomForm();if(f2&&f2.querySelector('[name=nombre]').value.trim()===q)nomPintar(f2)}}
+
+function nomInit(f){if(!f||f.dataset.form!=='new')return;NOM.antes=null;NOM.elegido=null;NOM.ia=null;NOM.iaQ='';NOM.abierto=false;nomCaja(f)}
+
+Object.assign(ACT,{
+ nomelegir:a=>{const f=nomForm();if(f)nomElegir(f,+a.dataset.i)},
+ nomia:()=>{const f=nomForm();if(f)nomIA(f)},
+ nomdeshacer:()=>{const f=nomForm();if(!f||NOM.antes==null)return;f.querySelector('[name=nombre]').value=NOM.antes;NOM.antes=null;NOM.elegido=null;nomVariantes(f);f.querySelector('[name=nombre]').focus()},
+ nomvar:a=>{const f=nomForm(),e=NOM.elegido;if(!f||!e)return;e.val[a.dataset.k]=a.dataset.v;f.querySelector('[name=nombre]').value=nomArma(e.x,e.val);if(a.dataset.k==='b')nomPoner(f,'marca',a.dataset.v);nomVariantes(f,true)},
+});
+document.addEventListener('input',e=>{const t=e.target;if(!t||t.name!=='nombre')return;const f=t.closest('form[data-form="new"]');if(!f||!f.closest('#sheet'))return;
+ NOM.abierto=true;NOM.act=-1;if(NOM.elegido){NOM.elegido=null;NOM.antes=null;nomVariantes(f)}nomPintar(f)});
+document.addEventListener('keydown',e=>{const t=e.target;if(!t||t.name!=='nombre')return;const f=t.closest('form[data-form="new"]');if(!f)return;
+ const b=f.querySelector('#nom-sug');const abierto=b&&!b.hidden;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!abierto){if(t.value.trim().length>=3){NOM.abierto=true;nomPintar(f)}return}
+  e.preventDefault();const n=NOM.items.length;NOM.act=e.key==='ArrowDown'?(NOM.act+1)%n:(NOM.act<=0?n-1:NOM.act-1);nomPintar(f);
+  const o=$('#nom-o'+NOM.act);if(o)o.scrollIntoView({block:'nearest'});return}
+ if(e.key==='Escape'&&abierto){e.preventDefault();e.stopPropagation();nomCerrar(f);return}
+ if(e.key==='Enter'&&abierto&&NOM.act>=0){e.preventDefault();e.stopPropagation();nomElegir(f,NOM.act)}},true);
+document.addEventListener('focusout',e=>{const t=e.target;if(!t||t.name!=='nombre')return;const f=t.closest('form[data-form="new"]');if(!f)return;
+ setTimeout(()=>{const a=document.activeElement;if(!a||!f.contains(a)||!a.closest('#nom-sug'))if(a!==t)nomCerrar(f)},150)});
+ 
+document.addEventListener('mousedown',e=>{if(e.target&&e.target.closest&&e.target.closest('#nom-sug'))e.preventDefault()});
 
  
 const DOCQ={cache:new Map(),pend:new Map()};

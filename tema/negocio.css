@@ -356,3 +356,34 @@ input.inv-auto { background: var(--gx-esmeralda-fondo); }
 .con-i .qty button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--gx-linea); background: #fff; font-size: 20px; cursor: pointer; color: var(--ink); }
 .con-i .qty input { width: 70px; height: 40px; text-align: center; font-size: 17px; font-weight: 700; border-radius: 10px; border: 1px solid var(--gx-linea); }
 .ln-u .in-pr { display: inline-block; width: auto; min-width: 0; height: auto; min-height: 34px; padding: 4px 28px 4px 10px; font-size: 14px; font-weight: 600; border-radius: 10px; }
+
+/* Nuevo producto: sugerencias de nombre al escribir */
+.nom-sug { margin-top: -8px; background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; box-shadow: 0 12px 28px -12px rgba(15, 23, 42, .25); overflow: hidden auto; max-height: min(58vh, 460px); display: grid; }
+.nom-sug[hidden], .nom-var[hidden] { display: none; }
+.nom-h { display: flex; align-items: center; gap: 6px; padding: 10px 14px 6px; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #475569; border-top: 1px solid var(--gx-linea); }
+.nom-h:first-child { border-top: 0; }
+.nom-h.ia { color: #5b21b6; }
+.nom-h svg, .nom-ia svg, .nom-o svg { width: 16px; height: 16px; flex: none; }
+.nom-o { font: inherit; text-align: left; border: 0; border-top: 1px solid #eef2f7; background: #fff; color: var(--ink); padding: 10px 14px; min-height: 48px; display: grid; gap: 3px; cursor: pointer; }
+.nom-h + .nom-o { border-top: 0; }
+.nom-o b { font-size: 15px; font-weight: 600; }
+.nom-o small { font-size: 12px; color: #475569; }
+.nom-o:hover, .nom-o.on { background: #eaf1ff; }
+.nom-o.ia.on, .nom-o.ia:hover { background: #f5f3ff; }
+.nom-o.prop { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff7e8; }
+.nom-o.prop > span { display: grid; gap: 3px; min-width: 0; }
+.nom-o.prop small { color: #8a4b00; }
+.nom-o.prop em { font-style: normal; font-weight: 600; font-size: 13px; color: #8a4b00; }
+.nom-o.prop.on, .nom-o.prop:hover { background: #ffefcc; }
+.nom-o.yo { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--gx-linea); font-size: 14px; color: #334155; }
+.nom-o.yo b { font-size: 14px; }
+.nom-ia { font: inherit; display: flex; align-items: center; gap: 8px; border: 0; border-top: 1px solid var(--gx-linea); background: #fff; color: #5b21b6; font-weight: 600; font-size: 14px; padding: 12px 14px; min-height: 46px; cursor: pointer; text-align: left; }
+.nom-ia:hover { background: #f5f3ff; }
+.nom-var { margin-top: -6px; display: grid; gap: 8px; }
+.nom-ok { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: #0b5e4a; }
+.nom-ok svg { width: 16px; height: 16px; }
+.nom-ok .lnk { font: inherit; font-weight: 600; border: 0; background: none; color: var(--gx-cobalto); padding: 4px; cursor: pointer; text-decoration: underline; }
+.nom-d { display: grid; gap: 6px; }
+.nom-d > span { font-size: 12px; font-weight: 600; color: #475569; }
+.nom-ch { display: flex; flex-wrap: wrap; gap: 6px; }
+.nom-lleno { background: #f3fbf8 !important; border-color: #a7dcc9 !important; transition: background .4s; }

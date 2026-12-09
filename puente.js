@@ -133,7 +133,7 @@
   };
   // Asistente con IA y voz natural: la función del servidor «asistente» (claves cifradas del dueño, límite por día).
   // Responde como Apps Script; los errores llegan como código (IA_NO, IA_LIMITE, IA_CLAVE…) y la pantalla los explica.
-  var IA = { asistente: 1, voz: 1, guardarIA: 1, probarIA: 1 };
+  var IA = { asistente: 1, voz: 1, guardarIA: 1, probarIA: 1, nombresIA: 1 };
   function asistente(fn, args) {
     var cuerpo = { accion: fn, empresa: empresa, sucursal: sucursal, args: args || [] };
     return sb.functions.invoke('asistente', { body: cuerpo }).then(function (r) {
