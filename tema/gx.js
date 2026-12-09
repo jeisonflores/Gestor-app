@@ -45,7 +45,7 @@
     var ph = el('div', 'gx-higgs-ph');
     ph.appendChild(iconoPlay());
     ph.appendChild(el('strong', null, 'Gestor'));
-    ph.appendChild(el('span', null, 'Vende, factura y controla tu negocio'));
+    ph.appendChild(el('span', null, 'Vende, cobra y controla tu negocio'));
     v.appendChild(ph);
     // si la imagen llegó, el recuadro de espera ya no hace falta
     var img = new Image();

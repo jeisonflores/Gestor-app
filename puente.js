@@ -95,6 +95,13 @@
       return { ok: false, error: 'SERVIDOR' };
     }, function () { return { ok: false, error: 'RED' }; });
   };
+  // Código de barras que no está en Open Food Facts: la función «buscar-codigo» lo pide a UPCitemdb (herramientas,
+  // ferretería, electrónica), que no acepta pedidos desde el navegador. Guarda lo encontrado para no repetir. null = nada.
+  window.__SB_CODIGO = function (codigo) {
+    return sb.functions.invoke('buscar-codigo', { body: { codigo: String(codigo || '') } }).then(function (r) {
+      return r.data && typeof r.data === 'object' && r.data.ok ? r.data : null;
+    }, function () { return null; });
+  };
   // Resumen del día por correo: «Enviarme uno de prueba ahora» (función «avisos-correo»; el servidor revisa el rol).
   window.__SB_AVISO_PRUEBA = function () {
     return sb.functions.invoke('avisos-correo', { body: { prueba: true, empresa: empresa } }).then(function (r) {

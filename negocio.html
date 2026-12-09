@@ -1409,13 +1409,13 @@ function docHtml(d){
  <p class="pd-foot">${esc(fFecha(Date.now())+' '+hora(Date.now()))}<\/p><\/div>`;
 }
  
-const TIPOS_CTA=['Cuenta corriente','Ahorros','Detracciones','Otra'];
+const TIPOS_CTA=['Cuenta corriente','Ahorros','Otra'];
 function rAjustesBanco(){
  const b=$('#aj-banco-b');if(!b)return;const f=b.querySelector('form');if(f&&(f.contains(document.activeElement)||f.dataset.dirty))return;
  const l=(S.cfg.cuentas||[]).slice(0,4),n=Math.min(4,l.length+1),adm=isAdmin();
  b.innerHTML=`<form data-form="banco" style="display:grid;gap:12px">${Array.from({length:n},(_,i)=>{const k=l[i]||{};return `<fieldset class="fgrid" style="border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin:0"><legend class="sub" style="padding:0 6px">Cuenta ${i+1}<\/legend>
   <label class="fld">Banco<input name="b${i}" maxlength="40" value="${esc(k.banco||'')}" placeholder="BCP, BBVA, Interbank…"><\/label>
-  <label class="fld">Tipo de cuenta<select name="t${i}">${TIPOS_CTA.map(t=>`<option${(k.tipo||'Cuenta corriente')===t?' selected':''}>${esc(t)}<\/option>`).join('')}<\/select><\/label>
+  <label class="fld">Tipo de cuenta<select name="t${i}">${[...TIPOS_CTA,...(k.tipo&&!TIPOS_CTA.includes(k.tipo)?[k.tipo]:[])].map(t=>`<option${(k.tipo||'Cuenta corriente')===t?' selected':''}>${esc(t)}<\/option>`).join('')}<\/select><\/label>
   <label class="fld">Número de cuenta<input name="n${i}" maxlength="30" inputmode="numeric" value="${esc(k.numero||'')}"><\/label>
   <label class="fld">CCI <small>(20 números)<\/small><input name="c${i}" maxlength="30" inputmode="numeric" value="${esc(k.cci||'')}"><\/label>
   <label class="fld full">Titular <small>(opcional)<\/small><input name="h${i}" maxlength="80" value="${esc(k.titular||'')}" placeholder="${esc(S.cfg.nombre||'')}"><\/label><\/fieldset>`}).join('')}
@@ -1996,7 +1996,7 @@ function prodFields(p,isNew){const cats=[...new Set([...CATS,...D.cats])];
  return `<div class="fgrid"><label class="fld full">Nombre del producto<input name="nombre" maxlength="90" required value="${esc(p.nombre||'')}" ${isNew?'autofocus':''} placeholder="Ej.: ${esc(EJ().prod)}"><\/label>
  <label class="fld">Categoría<input name="cat" list="cats-dl" maxlength="40" required value="${esc(p.cat||'')}"><\/label><datalist id="cats-dl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}<\/datalist>
  <label class="fld">Se vende por<select name="unidad">${UNITS.map(u=>`<option${(p.unidad||'Unidad')===u?' selected':''}>${u}<\/option>`).join('')}<\/select><\/label>
- <label class="fld full">Presentación <small>(opcional, ej.: caja de 25 kg)<\/small><input name="presentacion" maxlength="60" value="${esc(p.presentacion||'')}"><\/label>
+ <label class="fld full">${SB?'Contenido o medida <small>(opcional, ej.: 34 g, 1 L, 1\/2", 25 kg)<\/small>':'Presentación <small>(opcional, ej.: caja de 25 kg)<\/small>'}<input name="presentacion" maxlength="60" value="${esc(p.presentacion||'')}"><\/label>
  ${SB?`<label class="fld full">Código de barras <small>(opcional)<\/small><span class="cbrow"><input name="cb" maxlength="40" autocomplete="off" autocapitalize="characters" value="${esc(p.cb||p.codigoBarras||'')}" placeholder="Escanéalo o escríbelo">${ESC?`<button type="button" class="btn" data-act="cbscan">${ic('scan')}Escanear<\/button>`:''}<\/span><\/label>`:''}
  ${isNew?`<label class="fld">Stock inicial<input name="ini" inputmode="decimal" required value="${esc(p.stockInicial??0)}"><\/label>`:''}
  <label class="fld">Stock mínimo <small>(avisa para reponer)<\/small><input name="min" inputmode="decimal" value="${isNew?'':esc(p.stockMin??0)}" placeholder="${isNew?'Automático: '+esc(n0(S.cfg.minPct??20))+'% del inicial':''}"><\/label>
@@ -2706,6 +2706,8 @@ const GUIA=[
  ['sin internet|offline|se fue el internet|sin señal','Sin internet','Puedes seguir vendiendo: las ventas se guardan en el equipo y se envían solas al volver la conexión. Lo demás necesita internet.'],
  ['asistente|voz|hablar|microfono|dictar|mostrador|manos libres','El asistente','Escríbeme o díctame. «Modo mostrador» escucha mientras atiendes y va armando la venta. «Conversar» te responde en voz alta y vuelve a escuchar. Si el micrófono no funciona aquí, usa el del teclado del celular.']
 ];
+ 
+window.__gxGuia=()=>GUIA.map(g=>g[1]+': '+g[2]).join('\n');
 
 function ayudaTexto(){const l=[];for(const c of document.querySelectorAll('#v-ayuda .help > .card')){const h=c.querySelector('h2'),t=(c.innerText||c.textContent||'').replace(/\s+/g,' ').trim();if(t)l.push('['+(h?h.textContent.trim():'Ayuda')+'] '+t.slice(h?h.textContent.trim().length:0).trim())}return l.join('\n')}
 const guiaTexto=()=>GUIA.map(g=>g[1]+': '+g[2]).join('\n')+'\nPANTALLA AYUDA:\n'+ayudaTexto();
@@ -3573,9 +3575,9 @@ function guiaPon(tit,claves,txt,nuevo){const g=GUIA.find(x=>x[1]===tit||x[1]===n
 guiaPon('El asistente','asistente|voz|hablar|microfono|dictar|mostrador|manos libres|oye asistente|siempre atento|conversar','Escríbeme o díctame con el micrófono 🎙️. «Conversar» te responde en voz alta y vuelve a escuchar; «Siempre atento» espera a que digas «oye asistente»; «Modo mostrador» escucha mientras atiendes y va armando la venta. Si el celular corta el micrófono, tócalo y sigo escuchando. Si aquí no funciona, usa el 🎙️ del teclado.');
  guiaPon('Asesor del negocio','asesor|contador|leyes|impuestos|consulta|analiza|recomienda|regimen|planilla|igv a pagar','Pregúntame como a tu contador o administrador: cuánto IGV te tocaría pagar este mes, qué régimen te conviene, cuánto pagar de CTS o gratificación, qué productos no se mueven, cómo mejorar tu margen o cómo hacer un contrato. Uso los datos reales de tu negocio y, en las dudas legales importantes, te digo cuándo confirmarlo con tu contador. Necesita la IA activada en Ajustes.');
 if(NOSUNAT){
- guiaPon('Boleta o factura','boleta|factura|comprobante|emitir|emito|electronica|enviar a sunat|sunat|bizner|nubefact','Gestor no emite boletas ni facturas y no se conecta con SUNAT: cada venta saca su nota de venta, que es tu control interno. Si el cliente pide boleta o factura, emítela en SUNAT o en tu sistema de facturación.');
- guiaPon('Boleta o factura: cuál dar','diferencia|cual uso|cual le doy|cuando factura|cuando boleta|dar factura|necesita dni|pide dni|lleva dni|700|consumidor final|ruc del cliente|credito fiscal|ruc 10|ruc 20','Boleta: para el consumidor final; si pasa de S\/ 700 lleva el DNI y el nombre del cliente. Factura: para clientes con RUC que usan el crédito fiscal (RUC 10 es persona con negocio, RUC 20 es empresa). Las dos se emiten fuera de Gestor, en SUNAT o en tu sistema de facturación.');
- guiaPon('Anular o corregir un comprobante','nota de credito|notas de credito|anular boleta|anular factura|anulo una boleta|anulo la boleta|anulo una factura|anulo la factura|anular la boleta|anular la factura|anular un comprobante|boleta mal|factura mal','Una boleta o factura ya emitida no se borra: se anula o corrige con una nota de crédito, en el mismo sistema donde la emitiste (SUNAT o tu facturador). En Gestor anula la venta en «Ventas» para que el stock regrese.');
+ guiaPon('Boleta o factura','boleta|factura|comprobante|emitir|emito|electronica|enviar a sunat|sunat|bizner|nubefact','Gestor no emite boletas ni facturas: cada venta saca su nota de venta, que es tu control interno y no es comprobante de pago. Si el cliente pide boleta o factura, emítela en tu sistema de facturación.');
+ guiaPon('Boleta o factura: cuál dar','diferencia|cual uso|cual le doy|cuando factura|cuando boleta|dar factura|necesita dni|pide dni|lleva dni|700|consumidor final|ruc del cliente|credito fiscal|ruc 10|ruc 20','Boleta: para el consumidor final; si pasa de S\/ 700 lleva el DNI y el nombre del cliente. Factura: para clientes con RUC que usan el crédito fiscal (RUC 10 es persona con negocio, RUC 20 es empresa). Gestor no las emite: si el cliente pide boleta o factura, emítela en tu sistema de facturación.');
+ guiaPon('Anular o corregir un comprobante','nota de credito|notas de credito|anular boleta|anular factura|anulo una boleta|anulo la boleta|anulo una factura|anulo la factura|anular la boleta|anular la factura|anular un comprobante|boleta mal|factura mal','Una boleta o factura ya emitida no se borra: se anula o corrige con una nota de crédito, en el mismo sistema donde la emitiste. En Gestor anula la venta en «Ventas» para que el stock regrese.');
  guiaPon('Nota de venta','nota de venta|notas de venta|documento interno|sin comprobante','Cada venta saca una nota de venta numerada (NV-000001…). La imprimes en ticket o A4, o la mandas por WhatsApp desde «Ventas». Es tu control interno: no es comprobante de pago.');
  guiaPon('IGV','igv|impuesto|18%|18 por ciento|sin igv|valor de venta|base imponible|incluye igv','El IGV es 18 % y en Gestor los precios ya lo incluyen. Para separar el valor sin IGV divide entre 1.18: de S\/ 118, el valor es S\/ 100 y el IGV S\/ 18.');
  guiaPon('Mi cuenta','mi cuenta|perfil|cambiar de sucursal|editar empresa|cerrar sesion|seguridad','Toca tu nombre arriba a la derecha: en «Mi cuenta» ves tu nombre y correo, editas la empresa, cambias de sucursal o de empresa, tu contraseña y cierras sesión.');
@@ -3727,13 +3729,22 @@ function stockScan(code){
  openSheet(`${head('Código sin producto',c)}<p style="font-size:16px">Ningún producto tiene el código <b>${esc(c)}<\/b>. Puedes crearlo ahora, o abrir un producto, tocar <b>Editar<\/b> y escanear el código ahí.<\/p>
  <div class="row"><button class="btn" data-act="close">Cerrar<\/button>${cbValido(c)?`<button class="btn pri grow" data-act="cbnuevo" data-cb="${esc(c)}">${ic('plus')}Crear producto<\/button>`:''}<\/div>`,{type:'confirm'});
 }
+ 
+function cbLeido(f,avisar){
+ const i=f&&f.querySelector('[name=cb]');if(!i)return;const v=cbNorm(i.value);i.value=v;if(!v)return;
+ const o=porCodigoX(v);
+ if(o&&o.p.id!==f.dataset.id){toast('Ojo: ese código ya lo tiene '+o.p.nombre+'.',true);return}
+ if(f.dataset.form==='new'&&SB&&typeof invBuscar==='function'&&cbValido(v)&&f.dataset.buscado!==v){invBuscar(f,v);return}
+ if(avisar)toast('Código leído: '+v)}
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||!t||!t.form||(t.name!=='cb'&&t.name!=='pcb'))return;
+ e.preventDefault();if(t.name==='cb')cbLeido(t.form,false);else{t.value=cbNorm(t.value);const n=t.closest('.inv-pf');const x=n&&n.querySelector('[name=ppv]');if(x&&!x.value)x.focus()}});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.form&&t.name==='cb')cbLeido(t.form,false)});
 Object.assign(ACT,{
  postab:a=>{S.posTab=a.dataset.t==='scan'?'scan':'cat';LS.set('fn-postab',S.posTab);escPosSync()},
  stkscan:()=>{if(!ESC)return;ESC.abrir({titulo:'Buscar producto por su código'}).then(c=>{if(c)stockScan(c)})},
  cbnuevo:a=>{const c=a.dataset.cb;closeSheet();sheetNew({codigoBarras:c})},
  cbscan:a=>{if(!ESC)return;const f=a.closest('form');ESC.abrir({titulo:'Escanear el código del producto'}).then(c=>{if(!c||!f||!document.contains(f))return;
-  const v=cbNorm(c),i=f.querySelector('[name=cb]');i.value=v;const o=porCodigoX(v);
-  if(o&&o.p.id!==f.dataset.id)toast('Ojo: ese código ya lo tiene '+o.p.nombre+'.',true);else toast('Código leído: '+v)})},
+  const i=f.querySelector('[name=cb]');i.value=cbNorm(c);cbLeido(f,true)})},
 });
 
  
@@ -4589,7 +4600,7 @@ function invInit(){
 
  
 function invPresFila(x){x=x||{};
- return `<div class="inv-pf"><input name="pn" list="inv-pres-dl" maxlength="20" value="${esc(x.n||'')}" placeholder="Caja" aria-label="Presentación"><label class="inv-px"><span>x<\/span><input name="pf" inputmode="decimal" value="${x.f!=null?esc(x.f):''}" placeholder="24" aria-label="Cuántas unidades trae"><\/label><input name="ppv" inputmode="decimal" value="${x.pv!=null?esc(x.pv):''}" placeholder="Precio S\/" aria-label="Precio de la presentación"><input name="pcb" maxlength="40" autocomplete="off" value="${esc(x.cb||'')}" placeholder="Código de la caja (opcional)" aria-label="Código de barras de la presentación"><button type="button" class="icbtn" data-act="invpdel" aria-label="Quitar presentación">${ic('x')}<\/button><\/div>`}
+ return `<div class="inv-pf"><input name="pn" list="inv-pres-dl" maxlength="20" value="${esc(x.n||'')}" placeholder="Caja" aria-label="Presentación"><label class="inv-px"><span>x<\/span><input name="pf" inputmode="decimal" value="${x.f!=null?esc(x.f):''}" placeholder="24" aria-label="Cuántas unidades trae"><\/label><input name="ppv" inputmode="decimal" value="${x.pv!=null?esc(x.pv):''}" placeholder="Precio S\/" aria-label="Precio de la presentación"><span class="inv-pcb"><input name="pcb" maxlength="40" autocomplete="off" value="${esc(x.cb||'')}" placeholder="Código de la caja (opcional)" aria-label="Código de barras de la presentación">${ESC?`<button type="button" class="icbtn" data-act="invpscan" aria-label="Escanear el código de esta presentación">${ic('scan')}<\/button>`:''}<\/span><button type="button" class="icbtn" data-act="invpdel" aria-label="Quitar presentación">${ic('x')}<\/button><\/div>`}
 function invCampos(p){
  const fams=[...new Set(D.list.map(x=>x.fam).filter(Boolean))].sort(),marcas=[...new Set(D.list.map(x=>x.marca).filter(Boolean))].sort();
  const zonas=[...new Set(D.list.map(x=>(x.ubi||'').split('-')[0]).filter(Boolean))].sort();
@@ -4665,10 +4676,12 @@ function gs1Check(d){let s=0;for(let i=0;i<d.length;i++)s+=(+d[d.length-1-i])*(i
 function gs1Unidad(c){if(!/^[1-8]\d{13}$/.test(c))return null;const b=c.slice(1,13);if(gs1Check(c.slice(0,13))!==c[13])return null;return b+gs1Check(b)}
 const gs1Pais=c=>/^775\d{10}$/.test(c)?'Es un producto hecho en Perú (código 775).':'';
 
- 
+
+
 async function invBuscar(f,c){
+ const prev=f.querySelector('.inv-hall');if(prev)prev.remove();
  const box=document.createElement('div');box.className='inv-hall';box.setAttribute('aria-live','polite');
- f.querySelector('.fgrid').before(box);
+ f.querySelector('.fgrid').before(box);f.dataset.buscado=c;
  const caja=gs1Unidad(c),dueno=caja?porCodigo(caja):null;
  if(dueno){box.className='inv-hall ok';box.innerHTML=`<span>Este código es de una <b>caja<\/b> de <b>${esc(dueno.nombre)}<\/b>, que ya tienes.<\/span><button type="button" class="btn sm pri" data-act="invcomocaja" data-id="${esc(dueno.id)}" data-cb="${esc(c)}">Agregarlo como caja de ese producto<\/button>`;return}
  const arch=[...D.all.values()].find(x=>x.activo===false&&x.cb===c);
@@ -4676,30 +4689,76 @@ async function invBuscar(f,c){
  if(S.online===false){box.innerHTML='<span>Sin internet: escribe los datos del producto.<\/span>';return}
  box.innerHTML=`<span>Buscando el código ${esc(c)} en internet…<\/span>`;
  const r=await invInternet(caja||c);
- if(!document.contains(f))return;
+ if(!document.contains(f)||f.dataset.buscado!==c)return;
  const pais=gs1Pais(caja||c);
- if(!r){box.innerHTML=`<span>No encontramos este código en internet: escribe el nombre. Desde ahora Gestor ya lo reconoce al escanearlo.${pais?' '+esc(pais):''}<\/span>`;return}
- const put=(k,v)=>{const i=f.querySelector(`[name=${k}]`);if(i&&v&&!i.value.trim()){i.value=v;i.classList.add('inv-auto')}};
- put('nombre',r.nombre);put('marca',r.marca);put('cat',r.cat);
- box.className='inv-hall ok';box.innerHTML=`<span><b>Lo encontramos y llenamos los datos.<\/b> Fuente: ${esc(r.fuente)}. Revisa y cambia lo que quieras.${pais?' '+esc(pais):''}<\/span>`;
+ if(!r){box.innerHTML=`<span>No encontramos este código en internet: escribe el nombre. Al guardarlo, Gestor ya lo reconoce cada vez que lo escanees.${pais?' '+esc(pais):''}<\/span>`;
+  const n=f.querySelector('[name=nombre]');if(n&&!n.value.trim())n.focus();return}
+ const puestos=[];
+ const put=(k,v,et)=>{const i=f.querySelector(`[name=${k}]`);if(i&&v&&!String(i.value).trim()){i.value=v;i.classList.add('inv-auto');puestos.push(et)}};
+ put('nombre',r.nombre,'nombre');put('marca',r.marca,'marca');put('cat',r.cat,'categoría');put('fam',r.fam,'familia');put('presentacion',r.cont,'contenido');
+ 
+ if(caja){const cbi=f.querySelector('[name=cb]');if(cbi&&cbNorm(cbi.value)===c)cbi.value=caja;const l=$('#inv-pl');if(l&&!l.querySelector('[name=pcb]')?.value){l.insertAdjacentHTML('beforeend',invPresFila({n:'Caja',cb:c}));puestos.push('caja')}}
+ else if(r.pack>1){const u=f.querySelector('[name=unidad]');if(u&&u.value==='Unidad'&&[...u.options].some(o=>o.value==='Paquete')){u.value='Paquete';u.classList.add('inv-auto');puestos.push('se vende por paquete')}}
+ box.className='inv-hall ok';
+ box.innerHTML=`<span><b>Lo encontramos y llenamos ${esc(puestos.length?puestos.join(', '):'los datos')}.<\/b> Fuente: ${esc(r.fuente)}.${r.pack>1&&!caja?' Este código es de un paquete de '+esc(r.pack)+'.':''}${caja?' Es el código de una caja: escribe cuántas unidades trae.':''} Revisa y cambia lo que quieras: falta el precio${f.querySelector('[name=ini]')?' y cuántos tienes':''}.${pais?' '+esc(pais):''}<\/span>`;
  invCodSug(f);invUbiPrev(f);
+ if(caja){const i=$('#inv-pl .inv-pf:last-child [name=pf]');if(i)i.focus()}
+ else{const pv=f.querySelector('[name=pv]');if(pv&&innerWidth>=900)pv.focus()}
 }
-const INV_BASES=[['world.openfoodfacts.org','Open Food Facts'],['world.openproductsfacts.org','Open Products Facts']];
+ 
+const INV_CATS=[
+ [/crackers|soda.?biscuit|saltine|galletas.?(de )?soda|cream.?crackers/,'Galletas','Abarrotes'],[/biscuit|cookie|wafer|galleta/,'Galletas','Abarrotes'],
+ [/beer|cerveza/,'Cervezas','Licores'],[/\bwines?\b|\bvinos?\b/,'Vinos','Licores'],[/spirit|liquor|whisk|\brum\b|vodka|pisco|licor/,'Licores','Licores'],
+ [/soda|soft.?drink|carbonated|\bcolas?\b|gaseosa/,'Gaseosas','Bebidas'],[/energy.?drink|sports?.?drink/,'Bebidas energéticas','Bebidas'],[/water|agua/,'Agua','Bebidas'],[/juice|nectar|jugo|refresco/,'Jugos','Bebidas'],[/beverage|drink|bebida/,'Bebidas','Bebidas'],
+ [/chocolate|candies|candy|confection|caramel|\bgum|golosina|dulce/,'Golosinas','Golosinas'],[/yogurt|yoghurt/,'Yogurt','Lácteos'],[/cheese|queso/,'Quesos','Lácteos'],[/milk|leche|dairy|lacteo/,'Leche','Lácteos'],[/butter|margarine|mantequilla/,'Mantequillas','Lácteos'],
+ [/chips|crisps|salty.?snack|popcorn|piqueo|snack/,'Snacks','Abarrotes'],
+ [/pasta|noodle|spaghetti|fideo/,'Fideos','Abarrotes'],[/\brice|arroz/,'Arroz','Abarrotes'],[/\boils?\b|aceite/,'Aceites','Abarrotes'],[/sugar|azucar/,'Azúcar','Abarrotes'],[/flour|harina/,'Harinas','Abarrotes'],
+ [/tuna|sardine|canned.?fish|atun|conserva|canned/,'Conservas','Abarrotes'],[/mayonnaise|ketchup|mustard|sauce|condiment|seasoning|spice|salsa|sazon/,'Salsas y condimentos','Abarrotes'],
+ [/coffee|cafe/,'Café','Abarrotes'],[/\bteas?\b|infusion|herbal|\bte\b/,'Infusiones','Abarrotes'],[/cereal|\boats?\b|avena/,'Cereales','Abarrotes'],[/bread|\bpan\b|toast/,'Panes','Abarrotes'],[/baby|infant|bebe/,'Bebés','Abarrotes'],[/ice.?cream|helado/,'Helados','Abarrotes'],[/\bsalt\b|\bsal\b/,'Sal','Abarrotes'],
+ [/detergent|laundry|bleach|cleaning|cleaner|\bdish|lejia|limpieza/,'Limpieza','Limpieza'],[/toilet.?paper|paper.?towel|tissue|papel/,'Papel higiénico y toallas','Limpieza'],
+ [/shampoo|soap|tooth|deodorant|cosmetic|personal.?care|hygiene|jabon|champu/,'Cuidado personal','Cuidado personal'],
+ [/hammer|martillo/,'Martillos','Herramientas'],[/screwdriver|destornillador/,'Destornilladores','Herramientas'],[/plier|alicate/,'Alicates','Herramientas'],[/wrench|spanner|llave/,'Llaves','Herramientas'],
+ [/drill|taladro|power.?tool|grinder|amoladora|sander/,'Herramientas eléctricas','Herramientas'],[/\bsaws?\b|sierra|serrucho/,'Sierras','Herramientas'],[/tape.?measure|measuring|wincha|flexometro/,'Medición','Herramientas'],
+ [/paint|pintura|primer|varnish|barniz|esmalte/,'Pinturas','Pinturas'],[/brush|roller|brocha|rodillo/,'Brochas y rodillos','Pinturas'],
+ [/glue|adhesive|sealant|silicone|pegamento|silicona/,'Pegamentos','Gasfitería'],[/plumb|pipe|faucet|valve|fitting|tuberia|grifo|llave.?de.?paso/,'Gasfitería','Gasfitería'],
+ [/light.?bulb|\blamps?\b|lighting|\bled\b|foco|bombilla/,'Iluminación','Electricidad'],[/electric|wire|cable|outlet|switch|plug|extension|tomacorriente|interruptor/,'Electricidad','Electricidad'],
+ [/\b(pad)?locks?\b|candado|cerradura/,'Cerrajería','Cerrajería'],[/screw|nail|bolt|fastener|anchor|tornillo|clavo|perno|tarugo/,'Clavos y tornillos','Ferretería'],
+ [/\btape|cinta/,'Cintas','Ferretería'],[/glove|safety|guante|seguridad/,'Seguridad','Ferretería'],[/hand.?tool|tool|herramienta/,'Herramientas','Herramientas'],[/hardware|ferreter/,'Ferretería','Ferretería'],
+];
+function invCatEs(lista,comida){
+ const t=' '+lista.map(x=>norm(String(x||'').replace(/\b(en|es|fr):/g,' ').replace(/[-_>,]/g,' '))).join(' | ')+' ';
+ for(const [re,c,f] of INV_CATS)if(re.test(t))return {cat:c,fam:f};
+ return comida?{cat:'',fam:'Abarrotes'}:{cat:'',fam:''}}
+ 
+const invPack=q=>{const m=String(q||'').match(/^\s*(\d{1,3})\s*[x×]\s*\d/i);return m?+m[1]:0};
+ 
+function invNombre(n,marca,cont){
+ n=String(n||'').replace(/\s+/g,' ').trim();
+ if(marca&&!norm(n).includes(norm(marca)))n+=' '+marca;
+ if(cont&&!norm(n).includes(norm(cont)))n+=' '+cont;
+ return n.replace(/^./,x=>x.toUpperCase()).slice(0,90)}
+const INV_BASES=[['world.openfoodfacts.org','Open Food Facts',true],['world.openproductsfacts.org','Open Products Facts',false]];
 async function invInternet(c){
  if(!/^\d{8,14}$/.test(c))return null;
- for(const [h,nom] of INV_BASES){
+ for(const [h,nom,comida] of INV_BASES){
   try{
    const ctl=typeof AbortController==='function'?new AbortController():null,tm=setTimeout(()=>{if(ctl)ctl.abort()},6000);
-   const r=await fetch('https:'+'\/'+'\/'+h+'\/api\/v2\/product\/'+c+'.json?fields=product_name,product_name_es,generic_name_es,brands,quantity,categories_tags',{signal:ctl?ctl.signal:undefined});
+   const r=await fetch('https:'+'\/'+'\/'+h+'\/api\/v2\/product\/'+c+'.json?fields=product_name,product_name_es,generic_name_es,brands,quantity,categories_tags&lc=es',{signal:ctl?ctl.signal:undefined});
    clearTimeout(tm);if(!r.ok)continue;
    const j=await r.json();const p=j&&j.status===1&&j.product;if(!p)continue;
-   let n=String(p.product_name_es||p.product_name||p.generic_name_es||'').trim();if(!n)continue;
-   const qn=String(p.quantity||'').trim();if(qn&&!norm(n).includes(norm(qn)))n+=' '+qn;
-   const marca=String(p.brands||'').split(',')[0].trim();
-   if(marca&&!norm(n).includes(norm(marca)))n=n+' '+marca;
-   const tag=(p.categories_tags||[]).map(t=>String(t)).find(t=>/^es:/.test(t));
-   const cat=tag?tag.slice(3).replace(/-/g,' ').replace(/^./,x=>x.toUpperCase()).slice(0,40):'';
-   return {nombre:n.slice(0,90),marca:marca.slice(0,40),cat,fuente:nom};
+   const n=String(p.product_name_es||p.product_name||p.generic_name_es||'').trim();if(!n)continue;
+   const cont=String(p.quantity||'').replace(/\s+/g,' ').trim().slice(0,40),marca=String(p.brands||'').split(',')[0].trim().slice(0,40);
+   const tags=(p.categories_tags||[]).map(t=>String(t));
+   const es=tags.filter(t=>/^es:/.test(t)).pop(),k=invCatEs([...tags.slice().reverse(),n],comida);
+   const cat=es?es.slice(3).replace(/-/g,' ').replace(/^./,x=>x.toUpperCase()).slice(0,40):k.cat;
+   return {nombre:invNombre(n,marca,invPack(cont)?'':cont),marca,cat,fam:k.fam,cont,pack:invPack(cont),fuente:nom};
+  }catch(e){}
+ }
+ 
+ if(typeof window.__SB_CODIGO==='function'){
+  try{const r=await window.__SB_CODIGO(c);
+   if(r&&r.ok&&r.nombre){const cont=String(r.cantidad||'').slice(0,40),marca=String(r.marca||'').slice(0,40),k=invCatEs([...String(r.categoria||'').split('>').reverse(),r.nombre],false);
+    return {nombre:invNombre(r.nombre,marca,''),marca,cat:k.cat,fam:k.fam,cont,pack:invPack(cont),fuente:r.fuente||'UPCitemdb'}}
   }catch(e){}
  }
  return null}
@@ -4716,6 +4775,10 @@ function invFicha(p){
 
 Object.assign(ACT,{
  invpadd:()=>{const l=$('#inv-pl');if(!l)return;if(l.children.length>=6){toast('Máximo 6 presentaciones.',true);return}l.insertAdjacentHTML('beforeend',invPresFila());const i=l.lastElementChild.querySelector('input');if(i)i.focus()},
+ invpscan:a=>{if(!ESC)return;const r=a.closest('.inv-pf'),f=a.closest('form');ESC.abrir({titulo:'Escanear el código de la caja o paquete'}).then(c=>{if(!c||!r||!document.contains(r))return;
+  const v=cbNorm(c),o=porCodigoX(v);r.querySelector('[name=pcb]').value=v;
+  if(o&&o.p.id!==f.dataset.id){toast('Ojo: ese código ya lo tiene '+o.p.nombre+'.',true);return}
+  const u=gs1Unidad(v),pf=r.querySelector('[name=pf]');toast(u?'Código de caja leído. Escribe cuántas unidades trae.':'Código leído: '+v);if(pf&&!pf.value)pf.focus()})},
  invpdel:a=>{const r=a.closest('.inv-pf');if(r)r.remove()},
  invubiusar:a=>{const f=a.closest('form'),u=String(a.dataset.u||'').split('-');['uz','up','ue','un'].forEach((k,i)=>{const x=f.querySelector(`[name=${k}]`);if(x&&u[i]!=null&&i<u.length)x.value=u[i]});invUbiPrev(f);const n=f.querySelector('[name=un]');if(n)n.focus()},
  invcomocaja:a=>{const id=a.dataset.id,cb=a.dataset.cb;closeSheet();sheetEdit(id);setTimeout(()=>{const l=$('#inv-pl');if(!l)return;l.insertAdjacentHTML('beforeend',invPresFila({n:'Caja',cb}));const i=l.lastElementChild.querySelector('[name=pf]');if(i)i.focus();toast('Escribe cuántas unidades trae la caja y su precio.')},80)},
@@ -5095,7 +5158,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.name==='td'&&t.form
  
 function rAjustesDoc(){const b=$('#aj-doc-b');if(!b)return;const d=S.cfg.doc||{};
  if(d.sb){const jefe=S.cfg.rol==='dueno'||S.cfg.rol==='admin';
-  b.innerHTML=`<p style="font-size:15px">${pill('Activo','ok')} Escribes el DNI o RUC del cliente y aparece solo su nombre (RENIEC) o su razón social y dirección (SUNAT). Lo pone Gestor: no necesitas token.<\/p><p class="note">Hoy tu negocio lleva ${n0(d.hoy)} de ${n0(d.lim)} consultas nuevas · este mes ${n0(d.mes)}. Un número que ya se consultó antes sale guardado y no cuenta. Si la búsqueda falla, escribe el nombre a mano.<\/p>${jefe?'<div class="row wrap"><button class="btn ghost" data-act="docprobar">Probar<\/button><\/div>':''}`;return}
+  b.innerHTML=`<p style="font-size:15px">${pill('Activo','ok')} Escribes el DNI o RUC del cliente y aparece solo su nombre o su razón social y dirección. Lo pone Gestor: no necesitas token.<\/p><p class="note">Hoy tu negocio lleva ${n0(d.hoy)} de ${n0(d.lim)} consultas nuevas · este mes ${n0(d.mes)}. Un número que ya se consultó antes sale guardado y no cuenta. Si la búsqueda falla, escribe el nombre a mano.<\/p>${jefe?'<div class="row wrap"><button class="btn ghost" data-act="docprobar">Probar<\/button><\/div>':''}`;return}
  const est=d.on?`<p style="font-size:15px">${pill('Activo','ok')} Con <b>${esc(d.provNombre||'APIsPERU')}<\/b> · token •••• ${esc(d.last4)} · este mes ${n0(d.mes)} consultas${d.gratis?' (gratis hasta '+n0(d.gratis).toLocaleString('es-PE')+')':''} · hoy ${n0(d.hoy)} de ${n0(d.lim)}.<\/p>`
   :d.last4?`<p style="font-size:15px">${pill('Apagado','wa')} El token está guardado pero la consulta está apagada.<\/p>`
   :`<p style="font-size:15px">Escribes el DNI o RUC del cliente y aparece solo su nombre (RENIEC) o su razón social y dirección (SUNAT), como en el sistema de SUNAT. Necesita un token gratis.<\/p>`;
@@ -5517,7 +5580,7 @@ function sbGenerico(){
  const ay=$('#v-ayuda .vh .sub');if(ay)ay.textContent='Cómo usar Gestor en tu negocio, paso a paso.';
  if(NOSUNAT)gAyudaSet('Nota de venta, boleta y factura',`<p>Cada venta saca una <b>nota de venta<\/b> numerada (NV-000001…) que imprimes en ticket o en A4, o mandas por WhatsApp. Es tu control interno: <b>no es comprobante de pago<\/b> y así lo dice el papel.<\/p>
   <p>Las <b>cotizaciones<\/b> se hacen en <a href="#cotiz">Cotizaciones<\/a> y, cuando el cliente acepta, se convierten en nota de venta con un toque.<\/p>
-  <p>Gestor <b>no emite boletas ni facturas<\/b> y no se conecta con SUNAT. Si tu cliente pide boleta o factura, emítela en SUNAT o en tu sistema de facturación.<\/p>`,'Nota de venta y cotizaciones');
+  <p>Gestor <b>no emite boletas ni facturas<\/b>. Si tu cliente pide boleta o factura, emítela en tu sistema de facturación.<\/p>`,'Nota de venta y cotizaciones');
  else gAyudaSet('Nota de venta, boleta y factura',`<p>En <a href="#vender">Vender<\/a>, antes de registrar, elige <b>Boleta<\/b> o <b>Factura<\/b> y escribe el DNI o RUC del cliente: Gestor trae su nombre solo. Al registrar, la venta se envía a SUNAT y te queda el ticket, el PDF y el botón de WhatsApp.<\/p>
   <p>Si eliges <b>Nota de venta<\/b>, sale un documento interno numerado (NV-000001…): <b>no es comprobante de pago<\/b>. Si luego el cliente lo pide, emite su boleta o factura desde <b>Comprobantes<\/b>.<\/p>
   <ul><li>Boleta de más de S\/ 700: pide el DNI del cliente.<\/li><li>Para anular o corregir una boleta o factura, emite una nota de crédito desde Comprobantes.<\/li><li>Cada sucursal tiene sus propias series (B001, F001…), y debe estar registrada en SUNAT como establecimiento anexo.<\/li><\/ul>`);
