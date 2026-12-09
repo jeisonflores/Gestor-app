@@ -111,6 +111,26 @@
       return { ok: false, error: 'RED' };
     }, function () { return { ok: false, error: 'RED' }; });
   };
+  // Avisos con Gestor cerrado (Web Push, función «avisos-push»): la llave pública del servidor, guardar o quitar
+  // este equipo (solo dueño o administrador; lo revisa la base) y el aviso de prueba.
+  function pushFn(cuerpo) {
+    return sb.functions.invoke('avisos-push', { body: cuerpo }).then(function (r) {
+      if (r.data && typeof r.data === 'object' && !r.error) return r.data;
+      var ctx = r.error && r.error.context;
+      if (ctx && typeof ctx.json === 'function') return ctx.json().then(function (j) { return j && typeof j === 'object' ? j : { ok: false, error: 'SERVIDOR' }; }, function () { return { ok: false, error: 'SERVIDOR' }; });
+      return { ok: false, error: 'RED' };
+    }, function () { return { ok: false, error: 'RED' }; });
+  }
+  window.__SB_PUSH = {
+    clave: function () { return pushFn({ accion: 'clave' }).then(function (r) { return r && r.ok ? r.clave : ''; }); },
+    probar: function () { return pushFn({ accion: 'probar', empresa: empresa, sucursal: sucursal }); },
+    guardar: function (sus) {
+      return sb.rpc('push_guardar', { p_empresa: empresa, p_sucursal: sucursal, p_sus: sus }).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; });
+    },
+    quitar: function (endpoint) {
+      return sb.rpc('push_quitar', { p_endpoint: endpoint }).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; });
+    }
+  };
   // Asistente con IA y voz natural: la función del servidor «asistente» (claves cifradas del dueño, límite por día).
   // Responde como Apps Script; los errores llegan como código (IA_NO, IA_LIMITE, IA_CLAVE…) y la pantalla los explica.
   var IA = { asistente: 1, voz: 1, guardarIA: 1, probarIA: 1 };

@@ -3,10 +3,12 @@
    - Con internet siempre se usa lo más nuevo del servidor (primero la red), y la copia se actualiza sola.
    - Sin internet se usa la última copia guardada. Las ventas se guardan en el equipo y se envían solas al volver.
    - Los archivos con huella en el nombre (assets/…-abc123.js) no cambian nunca: se sirven desde la copia.
-   - Nunca guarda nada de Supabase (datos, sesión) ni el video. */
-const VERSION = 'gestor-v5';
+   - Nunca guarda nada de Supabase (datos, sesión) ni el video.
+   - Avisos con Gestor cerrado (Web Push, función «avisos-push»): los muestra y, al tocarlos, abre Gestor. */
+const VERSION = 'gestor-v6';
 const BASICOS = ['./', './index.html', './negocio.html', './puente.js', './icon.svg', './tema/base.css', './tema/gx.js',
-  './tema/negocio.css', './tema/caja.css', './tema/cobranza.css', './media/presentacion-v5.jpg'];
+  './tema/negocio.css', './tema/caja.css', './tema/cobranza.css', './media/presentacion-v5.jpg',
+  './manifest.webmanifest', './icono-192.png'];
 
 self.addEventListener('install', ev => {
   ev.waitUntil(caches.open(VERSION).then(c => Promise.all(BASICOS.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
@@ -53,4 +55,26 @@ self.addEventListener('fetch', ev => {
   if (/\.(mp4|webm|apk|aab)$/i.test(url.pathname) || req.headers.has('range')) return;
   if (/\/assets\/[^/]+-[\w-]{6,}\.\w+$/.test(url.pathname)) { ev.respondWith(primeroCopia(req)); return; }
   ev.respondWith(primeroRed(req, req.mode === 'navigate' ? 6000 : 0));
+});
+
+// aviso del servidor (cifrado para este navegador; aquí ya llega descifrado): { titulo, cuerpo, url, tag }
+self.addEventListener('push', ev => {
+  let d = {};
+  try { d = ev.data ? ev.data.json() : {}; } catch (e) { d = { cuerpo: ev.data ? ev.data.text() : '' }; }
+  const url = new URL(d.url || './', self.registration.scope).href;
+  ev.waitUntil(self.registration.showNotification(d.titulo || 'Gestor', {
+    body: d.cuerpo || 'Tienes avisos nuevos.', tag: d.tag || 'gestor', renotify: true,
+    icon: './icono-192.png', badge: './icono-192.png', lang: 'es', data: { url },
+  }));
+});
+
+// al tocar el aviso: usa la ventana de Gestor que ya esté abierta, o abre una
+self.addEventListener('notificationclick', ev => {
+  ev.notification.close();
+  const url = (ev.notification.data && ev.notification.data.url) || self.registration.scope;
+  ev.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(vs => {
+    const v = vs.find(c => c.url.startsWith(self.registration.scope) && 'focus' in c);
+    if (v) return v.navigate(url).then(c => (c || v).focus()).catch(() => v.focus());
+    return self.clients.openWindow(url);
+  }));
 });

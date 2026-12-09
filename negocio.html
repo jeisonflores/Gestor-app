@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gestor">
 <script src="./vendor/supabase.js"></script>
 <script>window.GESTOR_SB={"url":"https://licjeywdhqvhptmpgesq.supabase.co","key":"sb_publishable_3cv2KwV6CqWlbaH3xtkHAw_ToTb_fnO"};</script>
 <script src="./puente.js"></script>
@@ -1298,7 +1303,7 @@ function derive(){
  D={now,all:new Map(all.map(p=>[p.id,p])),list,cats:[...new Set(list.map(p=>p.cat||'Otros'))],ventas,live,movs:S.movs,valorVenta:vv,valorCompra:vc,nSinPV:list.filter(p=>p.pv==null).length,nSinPC:list.filter(p=>p.pc==null).length,ke:null,
   deu:[...deu.values()].sort((a,b)=>b.saldo-a.saldo),ppag:[...ppag.values()].sort((a,b)=>b.saldo-a.saldo),caja:cajaState()};
  D.porCobrar=r2(D.deu.reduce((s,d)=>s+d.saldo,0));D.porPagar=r2(D.ppag.reduce((s,d)=>s+d.saldo,0));
- if(SB){cobDeu();avBadge()}
+ if(SB){cobDeu();avBadge();puTrasSync()}
 }
 function agg(vs){
  const a={n:0,total:0,gan:0,costo:0,sinCosto:0,credito:0,byP:new Map(),byPay:new Map(),byCat:new Map(),byDay:new Map(),byVend:new Map(),byCli:new Map()};
@@ -4884,6 +4889,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(!t||t.id!=='con-q'||
 
 
 
+
 ICON.bell='<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"\/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"\/>';
 S.avCorreo=null;
 
@@ -4918,11 +4924,13 @@ function sheetAvisos(refresh){
  const L=avLista(),vis=avVistos(),now=Date.now();
  const html=`${head('Avisos',L.length?L.length+(L.length===1?' cosa por atender':' cosas por atender'):'Todo en orden')}
  ${L.length?`<div class="av-l">${L.map(x=>`<button class="av-i ${x.cls}${vis[x.k]?'':' nuevo'}" data-act="avir" data-a="${esc(x.act)}" data-id="${esc(x.id)}"><span class="av-ic">${ic(x.i)}<\/span><span><b>${esc(x.t)}<\/b><small>${esc(x.s)}<\/small><\/span><\/button>`).join('')}<\/div>`:empty('No hay nada pendiente. 👍')}
+ <div class="av-co" id="av-pu" hidden><\/div>
  <div class="av-co" id="av-co">${avCorreoHTML()}<\/div>
  <button class="btn ghost" data-act="resumen">${ic('wa')}Enviar el resumen del día ${S.cfg.whatsDueno?'a mi WhatsApp':'por WhatsApp'}<\/button>`;
  if(refresh){$('#sheet').innerHTML=html}else openSheet(html,{type:'avisos'});
  
  const nv={};for(const[k,t]of Object.entries(vis))if(now-n0(t)<30*DAY)nv[k]=t;for(const x of L)if(!nv[x.k])nv[x.k]=now;LS.set('av-vistos',nv);avBadge();
+ puEstado().then(puPintar);
  if(!S.avCorreo&&S.online!==false)API('leerAvisos',[]).then(r=>{S.avCorreo=r||null;const el=$('#av-co');if(el)el.innerHTML=avCorreoHTML()}).catch(()=>{});
 }
 function avCorreoHTML(){
@@ -5200,6 +5208,202 @@ Object.assign(ACT,{
  docconf:()=>{if(!G&&!S.cfg.hasPin){infoSheet('Primero, una clave de dueño',['Para guardar el token hace falta una clave de dueño.','Créala en Ajustes → Clave de dueño.']);return}sheetDoc()},
  docprobar:()=>probarDoc(),
  docquitar:()=>ask('¿Quitar el token?','El nombre ya no saldrá solo: habrá que escribirlo a mano. Lo ya consultado sigue en tu hoja.','Quitar',async()=>{const d=S.cfg.doc||{};try{const r=await call(G?'gDoc':'guardarDoc',[{prov:d.prov||'apisperu',quitarClave:true,on:false,lim:n0(d.lim)||100}],'ajustes');if(r&&r.doc)S.cfg.doc=r.doc;DOCQ.cache.clear();closeSheet();render();toast('Token quitado.')}catch(e){if(e.code!=='cancel')toast(errMsg(e),true)}})
+});
+
+
+
+
+
+
+
+
+
+const PU_LS={get(k){try{return localStorage.getItem('gestor-push-'+k)||''}catch(e){return ''}},set(k,v){try{v?localStorage.setItem('gestor-push-'+k,v):localStorage.removeItem('gestor-push-'+k)}catch(e){}}};
+const PU_IDS=Array.from({length:14},(_,i)=>7100+i);
+S.pu=null; 
+
+function puNativo(){const c=window.Capacitor;return !!(c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.LocalNotifications)&&c.Plugins.LocalNotifications}
+const puIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const puInstalada=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
+const puJefe=()=>!S.rol||S.rol==='dueno'||S.rol==='admin';
+function puModo(){
+ if(puNativo())return 'nativo';
+ if(!puJefe())return 'no';
+ if('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&window.isSecureContext)return 'web';
+ if(puIOS()&&!puInstalada())return 'ios';
+ return 'no';
+}
+async function puReg(){
+ const r=await navigator.serviceWorker.getRegistration('.\/');
+ return r||navigator.serviceWorker.register('.\/sw.js');
+}
+async function puEstado(){
+ const modo=puModo();let estado='no';
+ try{
+  if(modo==='nativo'){const p=(await puNativo().checkPermissions()).display;estado=p==='granted'?(PU_LS.get('off')?'no':'si'):p==='denied'?'bloqueado':'preguntar'}
+  else if(modo==='web'){const p=Notification.permission;
+   if(p==='denied')estado='bloqueado';else if(p==='default')estado='preguntar';
+   else{const r=await navigator.serviceWorker.getRegistration('.\/');const s=r&&await r.pushManager.getSubscription();estado=s?'si':'no'}}
+ }catch(e){estado='no'}
+ S.pu={modo,estado};return S.pu;
+}
+
+ 
+function puPlan(){
+ if(!D||!D.deu)return [];
+ const hoy=cobHoy(),ahora=new Date(),L=[];
+ const ag=D.list?D.list.filter(p=>p.st==='agotado').length:0;
+ for(let i=0;i<14;i++){
+  const dia=cobSum(hoy,i),[y,m,d]=dia.split('-').map(Number),at=new Date(y,m-1,d,9,0,0);
+  if(at<=ahora)continue;
+  let nh=0,mh=0,nv=0,mv=0;const quien=[];
+  for(const c of D.deu){
+   const vs=c.ventas.filter(v=>v.saldo>0.004);
+   const h=vs.filter(v=>v.vence===dia),x=vs.filter(v=>v.vence<dia);
+   if(h.length){nh++;mh=r2(mh+h.reduce((s,v)=>s+v.saldo,0))}
+   if(x.length){nv++;mv=r2(mv+x.reduce((s,v)=>s+v.saldo,0));if(quien.length<2)quien.push(String(c.nombre||'').split(' ')[0])}
+  }
+  if(!nh&&!nv)continue;
+  const lin=[nh?'Vencen hoy: '+nh+(nh===1?' cliente · ':' clientes · ')+S$(mh):'',nv?'Vencidas: '+nv+(nv===1?' cliente · ':' clientes · ')+S$(mv)+(quien.length?' ('+quien.join(', ')+(nv>2?'…':'')+')':''):'',
+   !L.length&&ag?ag+(ag===1?' producto agotado':' productos agotados'):''].filter(Boolean);
+  L.push({id:PU_IDS[i],title:'Cuentas por cobrar de hoy',body:lin.join('\n'),largeBody:lin.join('\n'),
+   schedule:{at,allowWhileIdle:true},extra:{av:1},smallIcon:'ic_stat_gestor',iconColor:'#1d4ed8'});
+ }
+ return L;
+}
+let puProgT=0;
+function puProgramar(){
+ const LN=puNativo();if(!LN||!SB||!S.got)return;
+ clearTimeout(puProgT);
+ puProgT=setTimeout(async()=>{
+  try{
+   if((await LN.checkPermissions()).display!=='granted'||PU_LS.get('off'))return;
+   const plan=puPlan(),firma=JSON.stringify(plan.map(n=>[n.id,+n.schedule.at,n.body]));
+   if(firma===PU_LS.get('plan'))return;
+   await LN.cancel({notifications:PU_IDS.map(id=>({id}))});
+   if(plan.length)await LN.schedule({notifications:plan});
+   PU_LS.set('plan',firma);
+  }catch(e){ }
+ },1500);
+}
+let puOyendo=false;
+function puOir(){
+ const LN=puNativo();if(!LN||puOyendo)return;puOyendo=true;
+ try{LN.addListener('localNotificationActionPerformed',()=>setTimeout(()=>{if(S.got)sheetAvisos()},300))}catch(e){}
+}
+
+ 
+function puClave(b64){const t=(b64+'='.repeat((4-b64.length%4)%4)).replace(/-/g,'+').replace(/_/g,'\/'),s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+const puEquipo=()=>(puIOS()?'iPhone':/Android/.test(navigator.userAgent)?'Android':'Computadora')+(puInstalada()?' (app)':'');
+async function puActivar(){
+ const modo=puModo();
+ if(modo==='nativo'){
+  const LN=puNativo(),p=await LN.requestPermissions();
+  if(p.display!=='granted'){await puEstado();return 'bloqueado'}
+  PU_LS.set('off','');PU_LS.set('plan','');puProgramar();await puEstado();return 'si';
+ }
+ if(modo!=='web')return modo;
+ const p=await Notification.requestPermission();
+ if(p!=='granted'){await puEstado();return p==='denied'?'bloqueado':'preguntar'}
+ if(needNet())return 'red';
+ const P=window.__SB_PUSH;if(!P)return 'error';
+ const clave=await P.clave();if(!clave)return 'error';
+ const reg=await puReg();await navigator.serviceWorker.ready;
+ let sub=await reg.pushManager.getSubscription();
+ if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:puClave(clave)});
+ const j=sub.toJSON();
+ await P.guardar({endpoint:j.endpoint,keys:j.keys,equipo:puEquipo()});
+ PU_LS.set('off','');await puEstado();return 'si';
+}
+async function puApagar(){
+ const modo=puModo();
+ if(modo==='nativo'){const LN=puNativo();PU_LS.set('off','1');PU_LS.set('plan','');try{await LN.cancel({notifications:PU_IDS.map(id=>({id}))})}catch(e){}}
+ else if(modo==='web'){
+  const r=await navigator.serviceWorker.getRegistration('.\/'),s=r&&await r.pushManager.getSubscription();
+  if(s){const ep=s.endpoint;await s.unsubscribe().catch(()=>{});if(window.__SB_PUSH)await window.__SB_PUSH.quitar(ep).catch(()=>{})}
+ }
+ return puEstado();
+}
+const PU_ERR={LIMITE:'Ya hiciste 10 pruebas hoy. Intenta mañana.',ROL:'Solo el dueño o el administrador recibe estos avisos.',SIN_EQUIPO:'Este equipo no tiene los avisos activados. Actívalos primero.',ENVIO:'El servicio de avisos no respondió. Intenta más tarde.',RED:'Sin internet.',SESION:'Tu sesión terminó. Vuelve a ingresar.'};
+async function puProbar(){
+ const modo=puModo();
+ if(modo==='nativo'){
+  await puNativo().schedule({notifications:[{id:7199,title:'Avisos activados',body:'Así le llegarán los recordatorios de Gestor: a las 9:00 a. m., las cuentas que vencen ese día y las vencidas.',schedule:{at:new Date(Date.now()+3000),allowWhileIdle:true},extra:{av:1},smallIcon:'ic_stat_gestor',iconColor:'#1d4ed8'}]});
+  return toast('En unos segundos llega el aviso de prueba. Puedes cerrar la app para verlo.');
+ }
+ if(needNet()||!window.__SB_PUSH)return;
+ const r=await window.__SB_PUSH.probar();
+ toast(r&&r.ok?'Aviso de prueba enviado. Llega en unos segundos.':PU_ERR[r&&r.error]||'No se pudo enviar. Intenta otra vez.',!(r&&r.ok));
+}
+
+ 
+const PU_TXT={
+ nativo:'Te recordamos a las 9:00 a. m. las cuentas que vencen ese día y las vencidas, aunque la app esté cerrada.',
+ web:'A las 9:00 a. m., las cuentas por cobrar del día; a las 8:00 p. m., el resumen de ventas, cobros y productos por reponer. Llegan aunque Gestor esté cerrado.',
+};
+function puBloqueadoTxt(){
+ if(puModo()==='nativo')return 'Los avisos están bloqueados. Actívalos en Ajustes del teléfono → Apps → Gestor → Notificaciones.';
+ if(puIOS())return 'Los avisos están bloqueados. Actívalos en Ajustes del iPhone → Notificaciones → Gestor.';
+ return 'Los avisos están bloqueados en este navegador. Toca el candado junto a la dirección → Notificaciones → Permitir.';
+}
+function puIOSPasos(){
+ return `<ol class="pu-pasos"><li>Abre Gestor en <b>Safari<\/b>.<\/li><li>Toca <b>Compartir<\/b> (el cuadrado con la flecha hacia arriba).<\/li><li>Elige <b>Agregar a inicio<\/b> y luego <b>Agregar<\/b>.<\/li><li>Abre Gestor desde su ícono en la pantalla de inicio y activa los avisos desde la campana.<\/li><\/ol>`;
+}
+
+function puHTML(){
+ const p=S.pu;if(!p||p.modo==='no')return '';
+ let t='',b='',sub='';
+ if(p.modo==='ios'){t='Avisos en este iPhone';sub='Para recibir avisos con Gestor cerrado, agrégalo a la pantalla de inicio.';b=`<button class="btn sm pri" data-act="puios">Cómo hacerlo<\/button>`}
+ else if(p.estado==='si'){t='Avisos en este '+(p.modo==='nativo'||puIOS()||/Android/.test(navigator.userAgent)?'celular':'equipo');sub='Activados'+(p.modo==='web'?' · 9:00 a. m. y 8:00 p. m.':' · 9:00 a. m.');b=`<button class="btn sm ghost" data-act="puprobar">Probar<\/button><button class="btn sm ghost" data-act="puapagar">Apagar<\/button>`}
+ else if(p.estado==='bloqueado'){t='Avisos en este equipo';sub=puBloqueadoTxt()}
+ else{t='Avisos con la app cerrada';sub=PU_TXT[p.modo]||'';b=`<button class="btn sm pri" data-act="puactivar">Activar<\/button>`}
+ return `<div class="av-coh"><span><b>${esc(t)}<\/b><small>${esc(sub)}<\/small><\/span><span class="pu-bt">${b}<\/span><\/div>`;
+}
+function puPintar(){const el=$('#av-pu');if(el){const h=puHTML();el.innerHTML=h;el.hidden=!h}}
+
+function sheetPush(){
+ const m=puModo();
+ openSheet(`${head('Activa los avisos','Para no olvidar ningún cobro')}
+ <div class="pu-hero">${ic('bell')}<\/div>
+ ${m==='ios'?`<p class="sub">En el iPhone, los avisos llegan cuando Gestor está en la pantalla de inicio:<\/p>${puIOSPasos()}`
+ :`<p class="sub">${esc(PU_TXT[m]||'')}<\/p><ul class="pu-lista"><li>Cuentas que vencen hoy y las vencidas<\/li>${m==='web'?'<li>Resumen del día: ventas, cobros y productos por reponer<\/li>':'<li>Productos agotados<\/li>'}<li>Puedes apagarlos cuando quieras desde la campana 🔔<\/li><\/ul>`}
+ <div class="pu-acc">${m==='ios'?`<button class="btn pri" data-act="close">Entendido<\/button>`:`<button class="btn pri" data-act="puactivar" data-cerrar="1">${ic('bell')}Activar avisos<\/button><button class="btn ghost" data-act="close">Ahora no<\/button>`}<\/div>`,{type:'push'});
+}
+function puOfrecer(){
+ if(!SB||!S.got||PU_LS.get('ofrecido'))return;
+ if(navigator.webdriver&&!PU_LS.get('prueba'))return; 
+ puEstado().then(p=>{
+  if(PU_LS.get('ofrecido')||p.modo==='no'||p.estado==='si'||p.estado==='bloqueado')return;
+  if(p.modo==='web'&&p.estado==='no'&&Notification.permission==='granted')return; 
+  setTimeout(()=>{if(PU_LS.get('ofrecido')||!$('#ov').hidden)return;PU_LS.set('ofrecido',String(Date.now()));sheetPush()},2500);
+ });
+}
+
+function puDesdeAviso(){
+ try{const u=new URL(location.href);if(u.searchParams.get('av')!=='1')return;u.searchParams.delete('av');history.replaceState(history.state,'',u.pathname+u.search+u.hash);
+  setTimeout(()=>{if(S.got)sheetAvisos()},400)}catch(e){}
+}
+
+let puIni=false;
+function puTrasSync(){
+ if(!SB)return;
+ if(!puIni){puIni=true;puOir();puDesdeAviso();puOfrecer()}
+ puProgramar();
+}
+
+Object.assign(ACT,{
+ puactivar:async a=>{a.disabled=true;
+  try{const r=await puActivar();
+   if(a.dataset.cerrar)closeSheet();
+   if(r==='si'){toast(puModo()==='nativo'?'Listo: te avisaremos a las 9:00 a. m. aunque la app esté cerrada.':'Listo: te llegarán los avisos aunque Gestor esté cerrado.')}
+   else if(r==='bloqueado')toast(puBloqueadoTxt(),true);
+   else if(r==='preguntar')toast('No se activaron los avisos. Puedes hacerlo luego desde la campana 🔔.');
+   else if(r!=='red')toast('No se pudieron activar los avisos. Intenta otra vez.',true);
+  }catch(e){toast('No se pudieron activar los avisos. Intenta otra vez.',true)}
+  finally{if(document.contains(a))a.disabled=false;puPintar()}},
+ puapagar:async()=>{await puApagar();puPintar();toast('Avisos apagados en este equipo.')},
+ puprobar:async a=>{a.disabled=true;try{await puProbar()}catch(e){toast('No se pudo enviar. Intenta otra vez.',true)}finally{if(document.contains(a))a.disabled=false}},
+ puios:()=>openSheet(`${head('Avisos en el iPhone','Agrega Gestor a la pantalla de inicio')}${puIOSPasos()}<button class="btn pri" data-act="close">Entendido<\/button>`,{type:'push'}),
 });
 
  
