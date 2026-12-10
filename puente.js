@@ -133,22 +133,37 @@
   };
   // Asistente con IA y voz natural: la función del servidor «asistente» (claves cifradas del dueño, límite por día).
   // Responde como Apps Script; los errores llegan como código (IA_NO, IA_LIMITE, IA_CLAVE…) y la pantalla los explica.
-  var IA = { asistente: 1, voz: 1, guardarIA: 1, probarIA: 1, nombresIA: 1 };
+  // «vozStream»: la voz natural por pedacitos; llega como flujo (Response) y la pantalla la va tocando mientras llega.
+  var IA = { asistente: 1, voz: 1, vozStream: 1, guardarIA: 1, probarIA: 1, nombresIA: 1 };
+  // cuánto se espera a la función: la IA piensa hasta ~100 s en una consulta experta; la voz por pedacitos, hasta que
+  // empieza a llegar el audio (lo demás lo vigila la pantalla). Si no responde a tiempo: IA_ERROR (no se queda colgado)
+  var IA_ESPERA = { asistente: 115000, voz: 40000, vozStream: 9500, guardarIA: 30000, probarIA: 60000, nombresIA: 30000 };
+  // sin cupo de Google: «IA_LIMITE:segundos» (cuánto falta para que Google lo renueve)
+  function codigoIA(j) {
+    var c = String((j && j.error) || 'IA_ERROR');
+    return c === 'IA_LIMITE' && j && Number(j.espera) > 0 ? 'IA_LIMITE:' + Math.round(Number(j.espera)) : c;
+  }
   function asistente(fn, args) {
     var cuerpo = { accion: fn, empresa: empresa, sucursal: sucursal, args: args || [] };
-    return sb.functions.invoke('asistente', { body: cuerpo }).then(function (r) {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var reloj = ctl ? setTimeout(function () { ctl.abort(); }, IA_ESPERA[fn] || 60000) : 0;
+    var op = { body: cuerpo };
+    if (ctl) op.signal = ctl.signal;
+    return sb.functions.invoke('asistente', op).then(function (r) {
+      clearTimeout(reloj);
       if (r.data && typeof r.data === 'object' && !r.error && !r.data.error) return r.data;
-      if (r.data && r.data.error) throw new Error(String(r.data.error));
+      if (r.data && r.data.error) throw new Error(codigoIA(r.data));
       var ctx = r.error && r.error.context;
       if (ctx && typeof ctx.json === 'function') {
         return ctx.json().then(function (j) { return j; }, function () { return null; }).then(function (j) {
-          var c = String((j && j.error) || 'IA_ERROR');
+          var c = codigoIA(j);
           if (c === 'SESION') setTimeout(function () { volver('ingreso'); }, 1200);
           if (c === 'SIN_NEGOCIO') setTimeout(sinNegocio, 2500);
           throw new Error(c);
         });
       }
       var m = String((r.error && r.error.message) || '');
+      if (ctl && ctl.signal.aborted) throw new Error('IA_ERROR (sin respuesta a tiempo)');
       if (RED.test(m) || /FunctionsFetchError|Failed to send/i.test((r.error && r.error.name) + ' ' + m)) throw new Error('network ' + m);
       throw new Error('IA_ERROR');
     });
