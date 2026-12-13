@@ -101,11 +101,13 @@ main{padding:18px 16px 40px}
 <tr><td>Seguridad y uso</td><td>Sesiones abiertas, ingresos, intentos fallidos y cambios de contraseña (los registra el servicio de cuentas para proteger tu cuenta).</td><td>Sí, para proteger tu cuenta.</td></tr>
 <tr><td>Tu negocio</td><td>Nombre, RUC, razón social, rubro, sucursales (nombre, código del local y dirección), teléfono, logo, las cuentas bancarias que quieras mostrar en tus notas y cotizaciones, y lo que registres: productos, ventas, cotizaciones, caja, gastos, compras, clientes y proveedores.</td><td>Solo el nombre del negocio. Lo demás lo decides tú.</td></tr>
 <tr><td>Pagos recibidos (solo si activas «Confirmar pagos solo» en un celular Android)</td><td>Del aviso de pago recibido de las apps que eliges (por ejemplo Yape o tu banco): el monto, el nombre de quien te pagó, la app y la hora. Gestor no guarda el texto del aviso ni lee los avisos de otras apps (WhatsApp, mensajes, etc.). Sirve solo para marcar pagada la venta que espera ese monto.</td><td>No. Es opcional y lo apagas cuando quieras, en Gestor o en los ajustes de Android.</td></tr>
+<tr><td>Foto del pago (solo si confirmas un pago a mano con «Ya me pagó»)</td><td>La foto o captura del pago que te muestra el cliente, quién lo confirmó y cuándo. Sirve para que el dueño revise los pagos confirmados a mano.</td><td>Solo para confirmar un pago a mano.</td></tr>
+<tr><td>Avisos en el celular Android (solo si los activas)</td><td>Un código que Firebase de Google le da a tu celular para mandarle avisos (por ejemplo, de stock bajo) y el tipo de equipo. No incluye tu ubicación ni otros datos del celular.</td><td>No. Lo quitas apagando los avisos o cerrando sesión.</td></tr>
 <tr><td>Tu equipo de trabajo</td><td>Correo y nombre de las personas que invitas, su rol (dueño o vendedor) y el nombre de quien hizo cada venta.</td><td>Solo si invitas a alguien.</td></tr>
 <tr><td>Asistente con IA</td><td>Lo que le dices o escribes al asistente, sus respuestas y los datos de tu negocio que necesita para responder (por ejemplo, ventas, productos, clientes y lo que deben). Para sugerir el nombre de un producto nuevo, lo que escribes y algunos de tus productos como ejemplo.</td><td>No: solo si usas el asistente o las ideas de nombres.</td></tr>
 </tbody>
 </table>
-<p>No pedimos ni guardamos tu ubicación, tus contactos, tus fotos (salvo el logo que tú subas) ni datos de tarjetas (las cuentas bancarias de tu negocio se guardan solo si las escribes para mostrarlas en tus documentos). La cámara se usa solo para leer códigos de barras en tu equipo: no guardamos fotos ni video. Si usas el dictado por voz, el reconocimiento lo hace el servicio de voz de tu equipo o de tu navegador (por ejemplo, de Google o Apple): Gestor recibe solo el texto y no guarda audio.</p>
+<p>No pedimos ni guardamos tu ubicación, tus contactos, tus fotos (salvo el logo que tú subas y la foto de un pago que confirmes a mano) ni datos de tarjetas (las cuentas bancarias de tu negocio se guardan solo si las escribes para mostrarlas en tus documentos). La cámara se usa para leer códigos de barras y, si confirmas un pago a mano, para la foto de ese pago: no guardamos otras fotos ni video. Si usas el dictado por voz, el reconocimiento lo hace el servicio de voz de tu equipo o de tu navegador (por ejemplo, de Google o Apple): Gestor recibe solo el texto y no guarda audio.</p>
 
 <h2 id="para">3. Para qué los usamos</h2>
 <ul>
@@ -134,6 +136,7 @@ main{padding:18px 16px 40px}
 <tr><td>Google LLC (Google Play) y Apple Inc. (App Store)</td><td>Descargar e instalar la app y sus actualizaciones. Ellos tratan sus propios datos según sus políticas.</td><td>Estados Unidos y otros países.</td></tr>
 <tr><td>Google LLC (Gemini, plan gratuito)</td><td>Hacer funcionar el asistente con IA: entender lo que le dices, responder, leer en voz alta sus respuestas y sugerir nombres de productos. Recibe tu mensaje y los datos del negocio que hacen falta para responder. En el plan gratuito, <b>Google puede usar ese contenido para mejorar sus productos y personas de Google pueden revisarlo</b> (ver «El asistente con inteligencia artificial», más abajo).</td><td>Estados Unidos y otros países donde Google opera.</td></tr>
 <tr><td>Anthropic, OpenAI o Google, solo si tu negocio pone su propia clave</td><td>Si en «Ajustes → Asistente con IA» pones la clave de una cuenta tuya, el asistente usa ese proveedor bajo el contrato de tu cuenta con él.</td><td>Estados Unidos y otros países.</td></tr>
+<tr><td>Google LLC (Firebase Cloud Messaging)</td><td>Llevar los avisos de Gestor (por ejemplo, de stock bajo) a tu celular Android aunque la app esté cerrada. Recibe el código de avisos de tu celular y el texto del aviso.</td><td>Estados Unidos y otros países donde Google opera.</td></tr>
 <tr><td>Open Food Facts y UPCitemdb</td><td>Buscar el nombre de un producto por su código de barras cuando lo escaneas. Reciben solo el código.</td><td>Francia y Estados Unidos.</td></tr>
 <tr><td>Proveedor de consultas RUC/DNI (por ejemplo, APIsPERU o Decolecta)</td><td>Cuando escribes un RUC o DNI, recibe solo ese número y devuelve los datos públicos del padrón de RUC o de RENIEC para completar el formulario.</td><td>Servicio que opera en el Perú.</td></tr>
 </tbody>
@@ -162,6 +165,8 @@ main{padding:18px 16px 40px}
 <tr><td>Sesiones</td><td>Hasta que cierres sesión. El acceso se renueva cada hora; al cambiar o recuperar tu contraseña se cierran tus otras sesiones.</td></tr>
 <tr><td>Registro de seguridad</td><td>Lo guarda el servicio de cuentas solo para detectar abusos y no lo usamos para otra cosa.</td></tr>
 <tr><td>Pagos recibidos («Confirmar pagos solo»)</td><td>60 días.</td></tr>
+<tr><td>Fotos de pagos confirmados a mano</td><td>90 días.</td></tr>
+<tr><td>Código de avisos del celular Android</td><td>Hasta que apagues los avisos, cierres sesión o el código deje de servir.</td></tr>
 <tr><td>Datos de tu negocio</td><td>Mientras exista el negocio. Si lo borras (o borras tu cuenta y eras su único dueño), pasan a la papelera y se eliminan definitivamente dentro de los 30 días siguientes.</td></tr>
 </tbody>
 </table>
