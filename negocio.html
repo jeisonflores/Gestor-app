@@ -508,6 +508,8 @@ textarea{min-height:84px;resize:vertical;line-height:1.4}
 .pd-bank-g div{margin-top:3px}
 .pd-bank-g span,.pd-bank-g b{display:block}
 .pd-foot{margin-top:8px;text-align:center;font-size:10px;color:#333}
+/* no partir entre dos hojas el recuadro de cuentas o de QR, los totales ni una fila de productos */
+.pd-bank,.pd-fin,.pd-tot,.pd-items tr,.pd-firma,.pd-h{break-inside:avoid;page-break-inside:avoid}
 @media print{
  body.printing>*:not(#print-area){display:none!important}
  body.printing #print-area{display:block!important}
@@ -526,7 +528,9 @@ textarea{min-height:84px;resize:vertical;line-height:1.4}
 /* hoja A4 / carta: diseño de documento con la identidad de Gestor */
 @media print and (min-width:110.01mm){
  #print-area{padding:11mm 13mm}
- .pd{font-size:12px;color:#0F172A;min-height:274mm;display:flex;flex-direction:column}
+ /* alto de la hoja menos el relleno: 100vh en impresión es el alto útil de la página, así el recuadro de Yape/Plin
+    queda al pie aun si el navegador pone sus propios márgenes (Edge, Chrome); nunca más que una A4 sin márgenes */
+ .pd{font-size:12px;color:#0F172A;min-height:min(calc(100vh - 23mm),274mm);display:flex;flex-direction:column}
  .pd *{color:#0F172A}
  .pd-h{display:flex;gap:16px;align-items:center;text-align:left;border-bottom:2px solid #1F4FD8;padding-bottom:10px;margin-bottom:6px}
  .pd-biz{flex:1;min-width:0}
