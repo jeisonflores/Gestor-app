@@ -387,3 +387,9 @@ input.inv-auto { background: var(--gx-esmeralda-fondo); }
 .nom-d > span { font-size: 12px; font-weight: 600; color: #475569; }
 .nom-ch { display: flex; flex-wrap: wrap; gap: 6px; }
 .nom-lleno { background: #f3fbf8 !important; border-color: #a7dcc9 !important; transition: background .4s; }
+
+/* pago mixto («+ Otro medio») */
+.mx-add { color: var(--gx-cobalto); }
+.in-mix.auto { background: var(--gx-esmeralda-fondo); border-color: var(--gx-esmeralda); }
+.mx-res { background: var(--gx-esmeralda-fondo); color: var(--gx-esmeralda); }
+.mx-res.falta { background: var(--gx-pendiente-fondo); color: var(--gx-pendiente); }
