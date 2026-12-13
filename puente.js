@@ -48,6 +48,8 @@
   });
   // cada sucursal guarda su propia copia en el equipo (ventas sin internet incluidas)
   window.__NEG = sucursal.replace(/-/g, '').slice(0, 12);
+  // la sucursal abierta (para pasar mercadería a otra)
+  window.__SUC = sucursal;
   var RED = /Failed to fetch|NetworkError|Load failed|fetch failed|network|ERR_INTERNET/i;
   // DNI y RUC: los consulta la función del servidor «consultar-doc» (token secreto + caché compartida).
   // Responde como Apps Script ({ ok, motivo… }); si no hay red, la pantalla deja escribir el nombre a mano.
@@ -129,7 +131,40 @@
     },
     quitar: function (endpoint) {
       return sb.rpc('push_quitar', { p_endpoint: endpoint }).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; });
+    },
+    // app de Android: ¿el servidor ya tiene la llave de Firebase?, y guardar o quitar el código de este celular
+    fcm: function () { return pushFn({ accion: 'clave' }).then(function (r) { return !!(r && r.ok && r.fcm); }); },
+    guardarFcm: function (token, equipo) {
+      return sb.rpc('push_fcm_guardar', { p_empresa: empresa, p_sucursal: sucursal, p_token: token, p_equipo: equipo || '' })
+        .then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; });
+    },
+    quitarFcm: function (token) {
+      return sb.rpc('push_fcm_quitar', { p_token: token }).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; });
     }
+  };
+  // Cobro automático (Yape, Plin y bancos): la caja pregunta qué ventas esperan pago y cuáles ya llegaron; el
+  // celular Android que lee los avisos se activa con una llave propia (CobroAuto la guarda y la usa sin sesión).
+  function cobroRpc(fn, args) {
+    return sb.rpc(fn, Object.assign({ p_empresa: empresa, p_sucursal: sucursal }, args || {})).then(function (r) {
+      if (!r.error) return r.data;
+      var m = String(r.error.message || r.error.code || 'server');
+      if (!r.error.code && RED.test(m + ' ' + (r.error.details || ''))) throw new Error('network ' + m);
+      throw new Error(m);
+    }, function (e) { throw new Error('network ' + ((e && e.message) || '')); });
+  }
+  window.__SB_COBRO = {
+    url: cfg.url,
+    key: cfg.key,
+    estado: function () { return cobroRpc('cobro_estado'); },
+    confirmar: function (venta, pago) { return cobroRpc('cobro_confirmar', { p_venta: venta, p_pago: pago || null }); },
+    ignorar: function (pago) { return cobroRpc('cobro_ignorar', { p_pago: pago }); },
+    deshacer: function (venta) { return cobroRpc('cobro_deshacer', { p_venta: venta }); },
+    equipoNuevo: function (nombre) { return cobroRpc('cobro_equipo_nuevo', { p_nombre: nombre || '' }); },
+    equipoQuitar: function (id) { return cobroRpc('cobro_equipo_quitar', { p_id: id }); },
+    aMano: function (venta, foto, por) { return cobroRpc('cobro_a_mano', { p_venta: venta, p_foto: foto, p_por: por || '' }); },
+    aManoLista: function () { return cobroRpc('cobro_a_mano_lista'); },
+    aManoFoto: function (venta) { return cobroRpc('cobro_a_mano_foto', { p_venta: venta }); },
+    aManoRevisado: function (venta, por) { return cobroRpc('cobro_a_mano_revisado', { p_venta: venta, p_por: por || '' }); }
   };
   // Asistente con IA y voz natural: la función del servidor «asistente» (claves cifradas del dueño, límite por día).
   // Responde como Apps Script; los errores llegan como código (IA_NO, IA_LIMITE, IA_CLAVE…) y la pantalla los explica.

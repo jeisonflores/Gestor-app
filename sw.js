@@ -4,7 +4,8 @@
    - Sin internet se usa la última copia guardada. Las ventas se guardan en el equipo y se envían solas al volver.
    - Los archivos con huella en el nombre (assets/…-abc123.js) no cambian nunca: se sirven desde la copia.
    - Nunca guarda nada de Supabase (datos, sesión) ni el video.
-   - Avisos con Gestor cerrado (Web Push, función «avisos-push»): los muestra y, al tocarlos, abre Gestor. */
+   - Avisos con Gestor cerrado (Web Push, función «avisos-push»): los muestra y, al tocarlos, abre Gestor
+     (el de stock bajo trae el botón «Armar pedido»). */
 const VERSION = 'gestor-v6';
 const BASICOS = ['./', './index.html', './negocio.html', './puente.js', './icon.svg', './tema/base.css', './tema/gx.js',
   './tema/negocio.css', './tema/caja.css', './tema/cobranza.css', './media/presentacion-v5.jpg',
@@ -57,21 +58,29 @@ self.addEventListener('fetch', ev => {
   ev.respondWith(primeroRed(req, req.mode === 'navigate' ? 6000 : 0));
 });
 
-// aviso del servidor (cifrado para este navegador; aquí ya llega descifrado): { titulo, cuerpo, url, tag }
+// aviso del servidor (cifrado para este navegador; aquí ya llega descifrado): { titulo, cuerpo, url, tag, acciones? }
+// acciones: botones del aviso, p. ej. «Armar pedido» en el de stock bajo (el iPhone no muestra botones: al tocar el
+// aviso se abre su pantalla normal).
 self.addEventListener('push', ev => {
   let d = {};
   try { d = ev.data ? ev.data.json() : {}; } catch (e) { d = { cuerpo: ev.data ? ev.data.text() : '' }; }
   const url = new URL(d.url || './', self.registration.scope).href;
-  ev.waitUntil(self.registration.showNotification(d.titulo || 'Gestor', {
+  const acc = (Array.isArray(d.acciones) ? d.acciones : []).filter(a => a && a.accion && a.titulo).slice(0, 2);
+  const urls = {};
+  for (const a of acc) urls[a.accion] = new URL(a.url || d.url || './', self.registration.scope).href;
+  const opc = {
     body: d.cuerpo || 'Tienes avisos nuevos.', tag: d.tag || 'gestor', renotify: true,
-    icon: './icono-192.png', badge: './icono-192.png', lang: 'es', data: { url },
-  }));
+    icon: './icono-192.png', badge: './icono-192.png', lang: 'es', data: { url, urls },
+  };
+  if (acc.length) opc.actions = acc.map(a => ({ action: String(a.accion), title: String(a.titulo) }));
+  ev.waitUntil(self.registration.showNotification(d.titulo || 'Gestor', opc));
 });
 
-// al tocar el aviso: usa la ventana de Gestor que ya esté abierta, o abre una
+// al tocar el aviso (o uno de sus botones): usa la ventana de Gestor que ya esté abierta, o abre una
 self.addEventListener('notificationclick', ev => {
   ev.notification.close();
-  const url = (ev.notification.data && ev.notification.data.url) || self.registration.scope;
+  const datos = ev.notification.data || {};
+  const url = (ev.action && datos.urls && datos.urls[ev.action]) || datos.url || self.registration.scope;
   ev.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(vs => {
     const v = vs.find(c => c.url.startsWith(self.registration.scope) && 'focus' in c);
     if (v) return v.navigate(url).then(c => (c || v).focus()).catch(() => v.focus());

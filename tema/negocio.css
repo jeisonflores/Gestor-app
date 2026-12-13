@@ -387,9 +387,74 @@ input.inv-auto { background: var(--gx-esmeralda-fondo); }
 .nom-d > span { font-size: 12px; font-weight: 600; color: #475569; }
 .nom-ch { display: flex; flex-wrap: wrap; gap: 6px; }
 .nom-lleno { background: #f3fbf8 !important; border-color: #a7dcc9 !important; transition: background .4s; }
+/* fechas de vencimiento */
+.vnc { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border-radius: 8px; font-size: 12.5px; font-weight: 700; }
+.vnc svg { width: 13px; height: 13px; }
+.vnc.wa { background: var(--wab); color: var(--wa); }
+.vnc.bd { background: var(--bdb); color: var(--bd); }
+.vnc-l.wa { color: var(--wa); font-weight: 700; }
+.vnc-l.bd { color: var(--bd); font-weight: 700; }
+.vnc-h input[type=date], .cp-vl input[type=date] { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--ln); border-radius: 8px; background: var(--bg); color: inherit; min-height: 36px; }
+.cp-vl { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12.5px; color: #475569; font-weight: 600; }
+/* traslados entre sucursales */
+.trs-l > div { align-items: center; }
+.trs-qw { display: flex; align-items: center; gap: 6px; }
+.trs-qw .qty input { width: 64px; text-align: center; }
+.trs-h { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--ln); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.trs-h small { display: block; color: #64748b; font-size: 13px; }
+.trs-h.an { opacity: .6; }
+/* QR de Yape y Plin */
+.tk-qr { width: 100%; justify-content: center; margin-top: 8px; }
+.qr-big { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.qr-img { width: min(78vw, 340px); min-height: 200px; display: grid; place-items: center; background: #fff; border-radius: 16px; padding: 10px; box-shadow: 0 6px 24px -12px rgba(15, 23, 42, .35); }
+.qr-img img { width: 100%; height: auto; image-rendering: crisp-edges; }
+.qr-monto { font-size: 34px; font-weight: 800; margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+.qr-num { font-size: 18px; margin: 0; }
+.qr-f fieldset { grid-template-columns: 120px minmax(0, 1fr); align-items: start; }
+.qr-prev { width: 120px; height: 120px; display: grid; place-items: center; border: 1px dashed var(--ln); border-radius: 12px; background: #fff; overflow: hidden; }
+.qr-prev img { width: 100%; height: 100%; object-fit: contain; }
+.qr-up { justify-self: start; cursor: pointer; }
+@media (max-width: 520px) { .qr-f fieldset { grid-template-columns: 1fr; } .qr-prev { justify-self: center; } }
 
 /* pago mixto («+ Otro medio») */
 .mx-add { color: var(--gx-cobalto); }
 .in-mix.auto { background: var(--gx-esmeralda-fondo); border-color: var(--gx-esmeralda); }
 .mx-res { background: var(--gx-esmeralda-fondo); color: var(--gx-esmeralda); }
 .mx-res.falta { background: var(--gx-pendiente-fondo); color: var(--gx-pendiente); }
+
+/* cobro automático: esperando el pago, pagado solo, ¿de cuál venta es? y activarlo en Ajustes */
+.cb-wait { display: grid; justify-items: center; gap: 8px; text-align: center; border: 2px dashed var(--gx-cobalto); border-radius: 16px; padding: 14px; background: #eff6ff; }
+.cb-w-t { font-size: 19px; font-weight: 800; margin: 0; }
+.cb-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--gx-cobalto); margin-right: 8px; vertical-align: middle; animation: cb-latir 1.4s ease-in-out infinite; }
+@keyframes cb-latir { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
+@media (prefers-reduced-motion: reduce) { .cb-dot { animation: none; } }
+.cb-qr { width: min(64vw, 260px); min-height: 160px; }
+.cb-btns { display: grid; gap: 8px; margin-top: 12px; }
+.cb-btns .btn { justify-content: center; }
+.cb-btns .btn.dan { justify-self: center; }
+.cb-ok { display: grid; justify-items: center; gap: 2px; text-align: center; background: var(--gx-esmeralda-fondo); border: 2px solid var(--gx-esmeralda); border-radius: 18px; padding: 14px; margin-bottom: 10px; }
+.cb-ok-i .ic { width: 46px; height: 46px; stroke: var(--gx-esmeralda); stroke-width: 3; }
+.cb-ok-m { font-size: 32px; font-weight: 800; margin: 0; font-variant-numeric: tabular-nums; }
+.cb-ok p { margin: 0; }
+.cb-dq { font-size: 15px; margin: 0 0 6px; }
+.cb-ops { display: grid; gap: 10px; margin: 8px 0 12px; }
+.cb-op { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--ln); border-radius: 14px; padding: 10px 12px; }
+.cb-op small { color: #475569; }
+.cb-bar { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fef3c7; border: 2px solid #f59e0b; color: #0f172a; border-radius: 14px; padding: 10px 12px; box-shadow: 0 10px 30px -12px rgba(15, 23, 42, .45); font-size: 15px; }
+.cb-bar .ic { width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; }
+.cb-esp { margin-left: auto; align-self: center; white-space: nowrap; }
+.cb-st { display: flex; gap: 8px; align-items: flex-start; border-radius: 12px; padding: 10px 12px; font-size: 15px; }
+.cb-st.ok { background: var(--gx-esmeralda-fondo); }
+.cb-st.wa { background: #fef3c7; }
+.cb-st .ic { flex: none; width: 20px; height: 20px; margin-top: 1px; }
+.cb-aviso { font-size: 15px; line-height: 1.45; }
+.cb-apps { display: grid; margin: 8px 0; }
+.cb-sw { display: flex; justify-content: space-between; align-items: center; padding: 12px 2px; border-bottom: 1px solid var(--ln); font-weight: 600; font-size: 16px; cursor: pointer; }
+.cb-sw input { width: 22px; height: 22px; accent-color: var(--gx-esmeralda); }
+.cb-eq { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--ln); }
+.cb-mano-t { margin: 0; text-align: center; font-size: 14px; }
+.cb-foto { display: grid; place-items: center; min-height: 120px; border: 2px dashed var(--ln); border-radius: 14px; padding: 8px; margin: 8px 0 12px; background: #f8fafc; }
+.cb-foto img { max-width: 100%; max-height: 42vh; border-radius: 10px; }
+.cb-foto.big img { max-height: 70vh; }
+.cb-up { justify-content: center; cursor: pointer; }
+.cb-op.rev { opacity: .7; background: #f8fafc; }
