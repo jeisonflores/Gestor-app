@@ -1030,7 +1030,6 @@ body.g-vend #v-ajustes .ajg{display:none}
     <div class="row wrap as-tools">
      <button class="btn sm" id="as-most" data-act="asmost" aria-pressed="false" type="button"><i data-ic="users"></i><span>Modo mostrador</span></button>
      <button class="btn sm" id="as-manos" data-act="asmanos" aria-pressed="false" type="button"><i data-ic="mic"></i><span>Conversar</span></button>
-     <button class="btn sm" id="as-atento" data-act="asatento" aria-pressed="false" type="button"><i data-ic="bot"></i><span>Siempre atento</span></button>
      <button class="btn sm" id="as-hablar" data-act="ashablar" aria-pressed="true" type="button"></button>
      <button class="icbtn" data-act="asvoz" type="button" aria-label="Voz del asistente"><i data-ic="gear"></i></button>
     </div>
@@ -3729,14 +3728,15 @@ const enModo=()=>A.mostrador||A.atento||A.manos;
 
 const CONECTOR=/\b(y|e|o|u|ni|de|del|con|sin|a|al|en|para|por|pero|que|mas|tambien|ademas|el|la|los|las|un|una|unos|unas|su|sus|mi|mis|como|cual|cuanto|cuanta|cuantos|cuantas|quiero|dame|deme|ponle|pon|agrega|agregale|anade|necesito|cotiza|cotizame|cotizacion|otro|otra|otros|otras|este|esta|ese|esa|tipo|marca|medida|precio|cada|hasta|desde|entre|sobre)$/;
 const PREGUNTA=/^(que|cual|cuales|cuando|cuanto|cuanta|cuantos|cuantas|como|donde|quien|quienes|por que|porque|dime|hay|tienes|sabes|puedes|me ayudas|explica|explicame)\b/;
+
 function silencioMs(t,final){const n=pre(t),w=n?n.split(' ').length:0;if(!w)return 1500;
- if(/[,;:]\s*$/.test(String(t))||CONECTOR.test(n)||/\d$/.test(n))return final?2200:2800;   
- if(/[?¿]/.test(String(t))||PREGUNTA.test(n))return final?800:1300;                    
+ if(/[,;:]\s*$/.test(String(t))||CONECTOR.test(n)||/\d$/.test(n))return final?2400:2900;   
+ if(/[?¿]/.test(String(t))||PREGUNTA.test(n))return final?1200:1600;                   
  const ped=pedidos(n).filter(x=>x.q!=null).length;
- if(ped>=2||/\b(cotiz|lista|pedido|presupuesto|proforma)/.test(n))return final?1700:2300;   
- if(ped)return final?1300:1900;                                                         
- if(w<=3)return final?650:1100;
- return final?1000:1600}
+ if(ped>=2||/\b(cotiz|lista|pedido|presupuesto|proforma)/.test(n))return final?1900:2400;   
+ if(ped)return final?1600:2000;                                                         
+ if(w<=3)return final?1100:1500;
+ return final?1500:1900}
 const dicTxt=d=>((d.fin||'')+' '+(d.tmp||'')).replace(/\s+/g,' ').trim();
 function dicVer(){const d=A.dic;if(!d)return;const t=dicTxt(d);
  if(A.mostrador||A.atento){const o=$('#as-oido');if(o&&t)o.textContent=t}else{const i=campoAs();if(i)i.value=t}}
@@ -3777,7 +3777,7 @@ function finDeSesion(){const d=A.dic;if(!d){seguirEscuchando();return}
  if(d.tmp){d.fin=(d.fin+' '+d.tmp).trim();d.tmp=''}
  const t=dicTxt(d);if(!t){A.dic=null;seguirEscuchando();return}
  const nuevo=d.v!==d.vSes;d.vSes=d.v;d.final=true;
- if(A.recYa||A.hablando||(nuevo&&silencioMs(t,true)<=1000)){dicListo();return}
+ if(A.recYa||A.hablando||(nuevo&&silencioMs(t,true)<=1500)){dicListo();return}
  if(nuevo)d.ult=Date.now();
  dicArmar();
  if(!A.pausa&&!A.micNo)setTimeout(()=>{if(A.dic===d&&!A.rec&&!A.hablando&&!A.pausa)escuchar(A.mostrador||A.atento,true)},IOS?120:60)}
@@ -3961,7 +3961,7 @@ document.addEventListener('submit',e=>{const f=e.target;if(f&&(f.id==='as-form'|
 
  
 function guiaPon(tit,claves,txt,nuevo){const g=GUIA.find(x=>x[1]===tit||x[1]===nuevo);if(g){if(claves)g[0]=claves;g[1]=nuevo||tit;g[2]=txt}else GUIA.push([claves,nuevo||tit,txt])}
-guiaPon('El asistente','asistente|voz|hablar|microfono|dictar|mostrador|manos libres|oye asistente|siempre atento|conversar','Escríbeme o díctame con el micrófono 🎙️. «Conversar» te responde en voz alta y vuelve a escuchar; «Siempre atento» espera a que digas «oye asistente»; «Modo mostrador» escucha mientras atiendes y va armando la venta. Si el celular corta el micrófono, tócalo y sigo escuchando. Si aquí no funciona, usa el 🎙️ del teclado.');
+guiaPon('El asistente','asistente|voz|hablar|microfono|dictar|mostrador|manos libres|oye asistente|siempre atento|conversar','Escríbeme o díctame con el micrófono 🎙️: habla tranquilo, espero a que termines (o toca el micrófono otra vez para mandarlo ya). «Conversar» te responde en voz alta y vuelve a escuchar; «Modo mostrador» escucha mientras atiendes y va armando la venta. Si el celular corta el micrófono, tócalo y sigo escuchando. Si aquí no funciona, usa el 🎙️ del teclado.');
  guiaPon('Asesor del negocio','asesor|contador|leyes|impuestos|consulta|analiza|recomienda|regimen|planilla|igv a pagar','Pregúntame como a tu contador o administrador: cuánto IGV te tocaría pagar este mes, qué régimen te conviene, cuánto pagar de CTS o gratificación, qué productos no se mueven, cómo mejorar tu margen o cómo hacer un contrato. Uso los datos reales de tu negocio y, en las dudas legales importantes, te digo cuándo confirmarlo con tu contador. Necesita la IA activada en Ajustes.');
 if(NOSUNAT){
  guiaPon('Boleta o factura','boleta|factura|comprobante|emitir|emito|electronica|enviar a sunat|sunat|bizner|nubefact','Gestor no emite boletas ni facturas: cada venta saca su nota de venta, que es tu control interno y no es comprobante de pago. Si el cliente pide boleta o factura, emítela en tu sistema de facturación.');
@@ -6566,7 +6566,7 @@ async function puAvisarStock(LN){
 
 
 
-const PU_FCM=false;
+const PU_FCM=true;
 function puFcmPlug(){const c=window.Capacitor;return (PU_FCM&&/Android/.test(navigator.userAgent)&&c&&c.Plugins&&c.Plugins.PushNotifications)||null}
 const puFcmActivo=()=>!!(puFcmPlug()&&PU_LS.get('fcm'));
 let puFcmOye=false,puFcmListo=null;
